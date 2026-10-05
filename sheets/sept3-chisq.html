@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DATA 602 — Distribution of the Sample Variance (Chi-Square)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F5F6FA;
+    --card:#FFFFFF;
+    --ink:#1E212B;
+    --ink-soft:#4C5361;
+    --ink-faint:#727A89;
+    --indigo:#3936A0;
+    --indigo-deep:#2A2878;
+    --indigo-tint:#ECEBFB;
+    --indigo-line:#C8C6EE;
+    --amber:#8A4E08;
+    --amber-bg:#FBF2E4;
+    --amber-line:#E2B067;
+    --green:#0C6E56;
+    --green-bg:#E6F3EE;
+    --code-bg:#15171F;
+    --code-ink:#E7E9F0;
+    --code-dim:#8A90A0;
+    --code-key:#8FB7FF;
+    --code-str:#8FD6A9;
+    --code-num:#E6B673;
+    --rule:#DCDFE9;
+    --maxw:820px;
+  }
+  *{box-sizing:border-box;}
+  html{-webkit-text-size-adjust:100%;}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:"Newsreader",Georgia,serif;
+    font-size:17.5px;
+    line-height:1.62;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:var(--maxw);margin:0 auto;padding:0 22px 90px;}
+
+  /* ---------- HERO ---------- */
+  .hero{padding:54px 0 30px;border-bottom:2px solid var(--ink);}
+  .kicker{
+    font-family:"Space Grotesk",sans-serif;
+    font-weight:500;font-size:.82rem;letter-spacing:.02em;
+    color:var(--indigo);margin:0 0 14px;
+  }
+  .kicker span{color:var(--ink-faint);}
+  h1{
+    font-family:"Space Grotesk",sans-serif;
+    font-weight:700;font-size:2.35rem;line-height:1.08;
+    margin:0 0 18px;letter-spacing:-0.015em;
+  }
+  .lede{font-size:1.12rem;color:var(--ink-soft);margin:0 0 26px;max-width:60ch;}
+  .identity{
+    display:flex;align-items:center;gap:24px;flex-wrap:wrap;
+    background:var(--indigo-deep);color:#fff;border-radius:14px;
+    padding:22px 26px;
+  }
+  .identity .eq{
+    font-family:"JetBrains Mono",monospace;font-size:1.5rem;font-weight:500;
+    letter-spacing:.01em;line-height:1.2;
+  }
+  .identity .eq sup,.identity .eq sub{font-size:.62em;}
+  .identity .caption{
+    font-family:"Space Grotesk",sans-serif;font-size:.8rem;font-weight:400;
+    color:#BFBEEA;max-width:26ch;line-height:1.45;
+  }
+  .curve{flex:0 0 auto;margin-left:auto;}
+
+  /* ---------- SECTIONS ---------- */
+  section{padding:38px 0 4px;border-bottom:1px solid var(--rule);}
+  section:last-of-type{border-bottom:none;}
+  h2{
+    font-family:"Space Grotesk",sans-serif;
+    font-weight:600;font-size:1.5rem;line-height:1.15;
+    margin:0 0 6px;letter-spacing:-0.01em;
+  }
+  .sub{color:var(--ink-faint);font-size:.95rem;margin:0 0 20px;font-style:italic;}
+  h3{
+    font-family:"Space Grotesk",sans-serif;
+    font-weight:600;font-size:1.06rem;margin:26px 0 8px;
+  }
+  p{margin:0 0 15px;}
+  strong{font-weight:600;color:var(--ink);}
+  em{font-style:italic;}
+  .soft{color:var(--ink-soft);}
+  code.inl{
+    font-family:"JetBrains Mono",monospace;font-size:.86em;
+    background:#EAEBF2;padding:1px 6px;border-radius:5px;color:var(--indigo-deep);
+  }
+  var{
+    font-family:"JetBrains Mono",monospace;font-style:normal;font-size:.92em;
+    color:var(--indigo-deep);font-weight:500;
+  }
+
+  /* ---------- RESULT / FORMULA BOX ---------- */
+  .result{
+    background:var(--indigo-tint);border:1px solid var(--indigo-line);
+    border-radius:12px;padding:20px 22px;margin:18px 0;
+  }
+  .result .big{
+    font-family:"JetBrains Mono",monospace;font-size:1.25rem;font-weight:500;
+    color:var(--indigo-deep);text-align:center;margin:4px 0 14px;line-height:1.4;
+  }
+  .result .big sup,.result .big sub{font-size:.62em;}
+  .paramrow{
+    display:flex;gap:14px;flex-wrap:wrap;justify-content:center;
+    font-family:"Space Grotesk",sans-serif;
+  }
+  .param{
+    background:#fff;border:1px solid var(--indigo-line);border-radius:9px;
+    padding:9px 16px;text-align:center;min-width:118px;
+  }
+  .param .lab{font-size:.72rem;color:var(--ink-faint);display:block;margin-bottom:3px;}
+  .param .val{font-family:"JetBrains Mono",monospace;font-size:1.02rem;color:var(--indigo-deep);font-weight:600;}
+
+  /* ---------- TRAP / WARNING ---------- */
+  .trap{
+    background:var(--amber-bg);border:1px solid var(--amber-line);
+    border-left:5px solid var(--amber-line);border-radius:10px;
+    padding:16px 20px;margin:18px 0;
+  }
+  .trap h3{color:var(--amber);margin-top:0;}
+  .trap ul{margin:8px 0 0;padding-left:20px;}
+  .trap li{margin:0 0 9px;}
+  .trap li::marker{color:var(--amber-line);}
+
+  /* ---------- CALLOUT (green / robust) ---------- */
+  .keep{
+    background:var(--green-bg);border-left:5px solid var(--green);
+    border-radius:8px;padding:13px 18px;margin:16px 0;
+    font-size:1rem;
+  }
+  .keep b{color:var(--green);font-weight:600;}
+
+  /* ---------- TABLE ---------- */
+  .tablewrap{overflow-x:auto;margin:16px 0;-webkit-overflow-scrolling:touch;}
+  table{border-collapse:collapse;width:100%;font-size:.96rem;min-width:460px;}
+  th,td{text-align:left;padding:11px 14px;vertical-align:top;border-bottom:1px solid var(--rule);}
+  thead th{
+    font-family:"Space Grotesk",sans-serif;font-weight:600;font-size:.9rem;
+    background:var(--indigo-deep);color:#fff;border-bottom:none;
+  }
+  thead th:first-child{border-radius:8px 0 0 0;}
+  thead th:last-child{border-radius:0 8px 0 0;}
+  tbody tr:nth-child(even){background:#F4F5FA;}
+  td.rowlab{font-family:"Space Grotesk",sans-serif;font-weight:600;color:var(--indigo-deep);white-space:nowrap;}
+
+  /* ---------- STEPS ---------- */
+  .steps{counter-reset:step;list-style:none;padding:0;margin:16px 0;}
+  .steps li{
+    position:relative;padding:2px 0 16px 48px;margin:0;
+  }
+  .steps li::before{
+    counter-increment:step;content:counter(step);
+    position:absolute;left:0;top:0;
+    width:32px;height:32px;border-radius:50%;
+    background:var(--indigo);color:#fff;
+    font-family:"Space Grotesk",sans-serif;font-weight:600;font-size:.95rem;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .steps li:not(:last-child)::after{
+    content:"";position:absolute;left:15px;top:34px;bottom:2px;width:2px;background:var(--indigo-line);
+  }
+  .steps .st{font-family:"Space Grotesk",sans-serif;font-weight:600;display:block;margin-bottom:2px;}
+
+  /* ---------- CODE ---------- */
+  pre{
+    background:var(--code-bg);color:var(--code-ink);
+    border-radius:11px;padding:17px 18px;margin:16px 0;
+    overflow-x:auto;font-family:"JetBrains Mono",monospace;
+    font-size:.83rem;line-height:1.72;-webkit-overflow-scrolling:touch;
+  }
+  pre .k{color:var(--code-key);}
+  pre .s{color:var(--code-str);}
+  pre .n{color:var(--code-num);}
+  pre .c{color:var(--code-dim);font-style:italic;}
+  .codelabel{
+    font-family:"Space Grotesk",sans-serif;font-weight:600;font-size:.9rem;
+    color:var(--ink-soft);margin:20px 0 -6px;
+  }
+
+  /* ---------- FOOTER ---------- */
+  .foot{margin-top:34px;padding-top:20px;border-top:2px solid var(--ink);
+    font-family:"Space Grotesk",sans-serif;font-size:.82rem;color:var(--ink-faint);}
+  .foot b{color:var(--ink-soft);font-weight:600;}
+
+  @media (max-width:560px){
+    body{font-size:16.5px;}
+    h1{font-size:1.95rem;}
+    .identity .eq{font-size:1.2rem;}
+    .curve{display:none;}
+    .identity{padding:18px 18px;}
+  }
+  @media print{
+    :root{--paper:#fff;}
+    body{font-size:11pt;}
+    .wrap{max-width:100%;}
+    section,.result,.trap,.keep,pre,.identity{break-inside:avoid;}
+    pre{font-size:8.5pt;}
+    a{color:inherit;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <p class="kicker">DATA 602 &nbsp;<span>·&nbsp; September 3 lecture &nbsp;·&nbsp; reference sheet</span></p>
+    <h1>The Distribution of the Sample Variance</h1>
+    <p class="lede">Any number squeezed out of a random sample is itself random, so it has its own distribution. The CLT handled the sample mean and proportion. This lecture handles the sample variance — and the answer is the chi-square.</p>
+    <div class="identity">
+      <div>
+        <div class="eq">(n&minus;1)S<sup>2</sup> / &sigma;<sup>2</sup> &nbsp;~&nbsp; &chi;<sup>2</sup><sub>n&minus;1</sub></div>
+        <div class="caption" style="margin-top:10px;">The one result the whole lecture builds toward.</div>
+      </div>
+      <svg class="curve" width="132" height="76" viewBox="0 0 132 76" fill="none" aria-hidden="true">
+        <path d="M4 70 C 20 70, 26 12, 44 12 C 60 12, 70 40, 90 54 C 108 65, 120 68, 128 69" stroke="#BFBEEA" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+        <path d="M4 70 C 20 70, 26 12, 44 12 C 60 12, 70 40, 90 54 C 108 65, 120 68, 128 69 L 128 70 L 4 70 Z" fill="#4B49B0" opacity="0.35"/>
+        <line x1="4" y1="70" x2="128" y2="70" stroke="#7d7cc9" stroke-width="1"/>
+      </svg>
+    </div>
+  </header>
+
+  <!-- MAP -->
+  <section>
+    <h2>The map: two families of distribution</h2>
+    <p class="sub">why there are "so many" — and where chi-square sits</p>
+    <p>Every distribution answers one question: <em>this thing is random — what values can it take, and how often?</em> They differ because the <strong>random thing</strong> differs, and there are two kinds of random thing. Most confusion comes from not noticing you've crossed from one to the other.</p>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>&nbsp;</th><th>Family 1 — describes the world</th><th>Family 2 — describes a sample summary</th></tr></thead>
+        <tbody>
+          <tr><td class="rowlab">The random thing</td><td>one raw outcome (one flight's distance, one person's height)</td><td>a number built from a <em>whole sample</em> (its mean, variance, proportion)</td></tr>
+          <tr><td class="rowlab">Why they differ</td><td>the real-world situation differs</td><td>you summarise the same data in different ways</td></tr>
+          <tr><td class="rowlab">Examples</td><td>Binomial, Poisson, Normal, Exponential</td><td>x&#772; &rarr; Normal (that's the CLT); &nbsp;S<sup>2</sup> &rarr; <strong>chi-square</strong> (this lecture)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Your Modules I &amp; II were almost all Family 1 — the shapes of raw randomness in the world. The CLT dragged you into Family 2. This lecture just asks the Family-2 question about the <em>next</em> statistic in line.</p>
+    <div class="keep"><b>The fork in one line:</b> which statistic you ask about decides which distribution you land in. Ask about the <em>spread</em> &rarr; you land on chi-square.</div>
+  </section>
+
+  <!-- CORE RESULT -->
+  <section>
+    <h2>The core result</h2>
+    <p class="sub">standardise the sample variance and it becomes chi-square</p>
+    <p>Take the sample variance, multiply by <var>n&minus;1</var>, divide by the population variance <var>&sigma;<sup>2</sup></var>. The <var>&sigma;<sup>2</sup></var> strips the units (miles&sup2; over miles&sup2; &rarr; a pure number), and the result lands on the chi-square curve:</p>
+    <div class="result">
+      <div class="big">(n&minus;1)S<sup>2</sup> / &sigma;<sup>2</sup> &nbsp;~&nbsp; &chi;<sup>2</sup><sub>df&nbsp;=&nbsp;n&minus;1</sub></div>
+      <div class="paramrow">
+        <div class="param"><span class="lab">degrees of freedom</span><span class="val">n &minus; 1</span></div>
+        <div class="param"><span class="lab">mean</span><span class="val">n &minus; 1</span></div>
+        <div class="param"><span class="lab">standard deviation</span><span class="val">&radic;(2(n&minus;1))</span></div>
+      </div>
+    </div>
+    <p><strong>One knob.</strong> Chi-square has a single parameter — <var>df</var> — and it sets everything: the mean, the spread, and the shape all follow from it. (Contrast the Normal, which needs two: mean and sd.)</p>
+    <p><strong>Why it's chi-square (your Z-value question, answered).</strong> Clear the denominator and divide by <var>&sigma;<sup>2</sup></var> and the expression becomes a sum of squared standardised deviations:</p>
+    <div class="result"><div class="big" style="margin-bottom:4px;">(n&minus;1)S<sup>2</sup>/&sigma;<sup>2</sup> &nbsp;=&nbsp; &Sigma; ( (x<sub>i</sub> &minus; x&#772;) / &sigma; )<sup>2</sup></div></div>
+    <p>Each term is a Z-score — how many standard deviations a point sits from the centre — <em>squared</em>. And a sum of squared standard normals <em>is</em> a chi-square. The algebra forces it. (This is exactly the "squared normals" definition from your distributions chat.)</p>
+    <p class="soft"><strong>Condition to watch:</strong> the clean chi-square shape needs the parent population to be roughly <strong>Normal</strong>. Flight distances are heavily right-skewed, so for them the result is only <em>approximate</em> — which is why the notes say "can be <em>approximated</em> by." It sharpens as <var>n</var> grows.</p>
+  </section>
+
+  <!-- N-1 DF -->
+  <section>
+    <h2>Why n&minus;1 degrees of freedom, not n</h2>
+    <p class="sub">the constraint that gives away the spent degree of freedom</p>
+    <p>If the deviations used the <em>true</em> mean &mu;, you'd have <var>n</var> independent standard normals and <var>n</var> degrees of freedom. But you don't know &mu; — you used <strong>x&#772;, computed from the same data</strong>. That quietly spends one degree of freedom.</p>
+    <p><strong>The everyday version.</strong> Five scores average 80. I tell you four of them. The fifth is <em>forced</em> — it's whatever makes the total come to 400. It had no freedom. Fixing the average removes one free value.</p>
+    <p><strong>The fingerprint in the variance.</strong> The deviations from x&#772; are locked to sum to zero, for every sample:</p>
+    <div class="result"><div class="big">&Sigma; (x<sub>i</sub> &minus; x&#772;) = 0 &nbsp;&nbsp;<span style="font-size:.6em;color:var(--ink-faint);">always</span></div></div>
+    <p>So once you know <var>n&minus;1</var> of the deviations, the last one is pinned down. Only <var>n&minus;1</var> carry independent information &rarr; chi-square with <var>n&minus;1</var> df.</p>
+    <div class="keep"><b>Universal rule:</b> every parameter you estimate from the data costs one degree of freedom. You estimated the mean, so you paid one — hence n&minus;1. (In regression you'll estimate two things and pay two. Same accounting.)</div>
+  </section>
+
+  <!-- S vs S2 -->
+  <section>
+    <h2>S versus S&sup2;: the one that trips everyone</h2>
+    <p class="sub">the variance is honest; the standard deviation runs low</p>
+    <p>The puzzle from the simulation: the average S came out <em>below</em> the true &sigma; (639 and 692, both under 702) — yet S&sup2; averages <em>exactly</em> on &sigma;&sup2;. How can squaring a thing that's reliably too small come out exactly right?</p>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>&nbsp;</th><th>S&sup2; &nbsp;(sample variance)</th><th>S &nbsp;(sample standard deviation)</th></tr></thead>
+        <tbody>
+          <tr><td class="rowlab">On average</td><td>E(S&sup2;) = &sigma;&sup2; &nbsp;— <strong>unbiased</strong></td><td>E(S) &lt; &sigma; &nbsp;— <strong>biased low</strong></td></tr>
+          <tr><td class="rowlab">Why</td><td>the n&minus;1 divisor is engineered to make it land dead on &sigma;&sup2;</td><td>the square root is a distorting lens (see below)</td></tr>
+          <tr><td class="rowlab">Effect of larger n</td><td>none — already centred at every n</td><td>shrinks the gap, never closes it</td></tr>
+          <tr><td class="rowlab">Use it for</td><td>all the theory &amp; formulas</td><td>talking to humans (original units: miles, not miles&sup2;)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <h3>The square-root lens</h3>
+    <p>&radic; is steep near zero and flat further out: it stretches small numbers and squashes large ones. S&sup2; wobbles symmetrically around &sigma;&sup2; — but the downward wobbles survive the root while the upward ones get flattened, so the average of S gets dragged <em>down</em>.</p>
+    <p><strong>See it in three lines.</strong> Let &sigma;&sup2; = 100, so &sigma; = 10. Say S&sup2; is 4 half the time, 196 half the time:</p>
+    <div class="result">
+      <div class="big" style="font-size:1rem;line-height:1.9;">
+        avg of S&sup2; = (4 + 196)/2 = <span style="color:var(--green);">100</span> &nbsp;&#10003; exactly &sigma;&sup2;<br>
+        &radic;4 = 2, &nbsp; &radic;196 = 14 &nbsp;&rarr;&nbsp; avg of S = (2+14)/2 = <span style="color:var(--amber);">8</span>, &nbsp;not 10
+      </div>
+    </div>
+    <p>S&sup2; is textbook-perfect, yet S undershoots by 20% — purely from the crooked lens. And the wider S&sup2; wobbles, the worse S undershoots: that's why small <var>n</var> (violent wobble) undershoots harder than large <var>n</var>.</p>
+    <div class="keep"><b>Keeper:</b> &radic;(average) &ne; average(&radic;). Work at the S&sup2; level to stay honest; the square root is the corrupting step — which is exactly why every formula here is built on S&sup2;, never S.</div>
+  </section>
+
+  <!-- NOISE VS BIAS -->
+  <section>
+    <h2>Noise versus bias</h2>
+    <p class="sub">two different dials — do not fuse them</p>
+    <p>When a simulated average comes out "off," ask which dial is responsible. They behave oppositely.</p>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Dial</th><th>What it is</th><th>Effect</th><th>Fixable by computing more?</th></tr></thead>
+        <tbody>
+          <tr><td class="rowlab">B <span class="soft">(iterations)</span></td><td>how many samples you simulate</td><td>blur only — the true centre is already correct</td><td><strong style="color:var(--green);">yes</strong> — noise washes out</td></tr>
+          <tr><td class="rowlab">n <span class="soft">(sample size)</span></td><td>how big each sample is</td><td>a real property of the estimator (bites S; does <em>not</em> bite S&sup2;)</td><td>n/a — it's a property, not noise</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="keep"><b>The whole diagnostic:</b> noise washes out as you compute more; bias doesn't. Crank B — if the shortfall shrinks toward zero, it was noise. If it sits there forever, it's bias.</div>
+    <p class="soft">The camera-shake picture: the target (&sigma;&sup2;) never moves. A low B just gives a shaky photo of it. More B steadies the camera until the photo reads true — it does not drag the average anywhere.</p>
+  </section>
+
+  <!-- WORKFLOW -->
+  <section>
+    <h2>The workflow: a question about S</h2>
+    <p class="sub">translate the S-question onto the chi-square scale, answer it there</p>
+    <p>Every tool here computes on the chi-square scale, but questions come phrased in <var>S</var> (plain miles). Three steps bridge the gap.</p>
+    <ol class="steps">
+      <li><span class="st">Square the bounds &nbsp;(S &rarr; S&sup2;)</span>You can't work with S directly (the lens). Squaring is order-preserving: P(700 &le; S &le; 725) = P(700&sup2; &le; S&sup2; &le; 725&sup2;).</li>
+      <li><span class="st">Apply (n&minus;1)/&sigma;&sup2; &nbsp;(S&sup2; &rarr; chi-square scale)</span>Hit all parts of the inequality with the same factor. The middle becomes your &chi;&sup2;<sub>n&minus;1</sub> variable; the outer two become plain numbers.</li>
+      <li><span class="st">Compute with pchisq</span>A middle band = (area left of upper) &minus; (area left of lower). A right tail (S &gt; c) = 1 &minus; pchisq. Same "subtract the cumulatives" move you use with pnorm.</li>
+    </ol>
+  </section>
+
+  <!-- R REFERENCE -->
+  <section>
+    <h2>R reference</h2>
+    <p class="sub">the chi-square family — and the one parameterisation trap</p>
+    <p>The family is <code class="inl">dchisq</code> / <code class="inl">pchisq</code> / <code class="inl">qchisq</code>, plus <code class="inl">xpchisq</code> in <code class="inl">mosaic</code> for a shaded picture. In every one, <strong>the degrees of freedom is the second argument</strong>.</p>
+
+    <div class="codelabel">Left-tail probability &nbsp;P(&chi;&sup2; &le; value)</div>
+<pre><span class="k">pchisq</span>(q, df)
+<span class="c"># q  &mdash; the chi-square value you're asking about</span>
+<span class="c"># df &mdash; degrees of freedom = n &minus; 1  (NOT sigma, NOT variance)</span></pre>
+
+    <div class="codelabel">Density height (for drawing the curve)</div>
+<pre><span class="k">dchisq</span>(x, df)
+<span class="c"># x  &mdash; where you want the curve's height</span>
+<span class="c"># df &mdash; degrees of freedom = n &minus; 1</span></pre>
+
+    <div class="codelabel">Right-tail  P(&chi;&sup2; &gt; value), and shaded version</div>
+<pre><span class="n">1</span> - <span class="k">pchisq</span>(q, df)          <span class="c"># the complement gives the upper tail</span>
+<span class="k">xpchisq</span>(q, df)              <span class="c"># mosaic: same number + a shaded plot</span>
+<span class="c"># q  &mdash; the chi-square value</span>
+<span class="c"># df &mdash; degrees of freedom = n &minus; 1</span></pre>
+
+    <div class="trap">
+      <h3>Parameterisation traps &amp; things to watch</h3>
+      <ul>
+        <li><strong>df is the 2nd argument of <code class="inl">pchisq</code></strong> — not &sigma;, not the variance. A single number, <var>n&minus;1</var>.</li>
+        <li><strong>Never standardise via the square root.</strong> Convert S &rarr; S&sup2; first, then transform. Working in S invites the lens.</li>
+        <li><strong>mean = n&minus;1 is robust; the shape / sd = &radic;(2(n&minus;1)) is only approximate.</strong> If <code class="inl">favstats</code> on real skewed data gives a mean near n&minus;1 but an sd fatter than &radic;(2(n&minus;1)), that's non-normality leaking through, not an error.</li>
+        <li><strong>n and B are different dials.</strong> n shapes the distribution; B only sharpens the photo of it.</li>
+        <li><strong>Notes' worked-answer slips (Example 1):</strong> the underbrace labels read 1062.9356 / 990.8935 but the real bounds are 1065.53 / 993.32; and a stray "0.4879" contradicts the computed 0.4742. The <em>code</em> is right — trust it over the hand-math annotations.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- WORKED EXAMPLE -->
+  <section>
+    <h2>Worked example</h2>
+    <p class="sub">Example 1 — P(700 &le; S &le; 725), n = 1000, &sigma; = 702</p>
+    <p>One real sample of 1000 NYC flights, observed S = 716.39. How likely is another sample's S to land between 700 and 725 miles? Follow the three steps.</p>
+
+    <div class="codelabel">Translate the two bounds onto the chi-square scale</div>
+<pre><span class="k">pchisq</span> setup:
+lower = (<span class="n">999</span> &times; <span class="n">700</span><span class="k">^2</span>) / <span class="n">702</span><span class="k">^2</span>  <span class="c"># = 993.32</span>
+upper = (<span class="n">999</span> &times; <span class="n">725</span><span class="k">^2</span>) / <span class="n">702</span><span class="k">^2</span>  <span class="c"># = 1065.53</span>
+<span class="c"># 999   &mdash; n &minus; 1, the degrees of freedom</span>
+<span class="c"># 700, 725 &mdash; the S bounds, squared to reach S-squared units</span>
+<span class="c"># 702^2 &mdash; sigma-squared, divides out the units</span></pre>
+
+    <div class="codelabel">Answer it as a middle band</div>
+<pre><span class="k">pchisq</span>(<span class="n">1065.53</span>, <span class="n">999</span>) - <span class="k">pchisq</span>(<span class="n">993.32</span>, <span class="n">999</span>)
+<span class="c"># first arg  &mdash; the chi-square cutoff (upper, then lower)</span>
+<span class="c"># second arg &mdash; df = n &minus; 1 = 999</span>
+<span class="c"># result: 0.4742  &rarr;  about a 47% chance</span></pre>
+    <p class="soft">Right-tail variant (Example 2, P(S &gt; 716.40)): same square-then-transform, then <code class="inl">1 - pchisq(cutoff, 999)</code> or <code class="inl">xpchisq(cutoff, 999)</code>.</p>
+  </section>
+
+  <!-- TIES -->
+  <section>
+    <h2>Ties to what you already know</h2>
+    <p class="sub">this lecture didn't arrive from nowhere</p>
+    <p><strong>Module III (sampling distributions, CLT).</strong> Same machine — repeat a sample, compute a statistic, watch the distribution of that statistic. The CLT did it for x&#772; and p&#772;; this does it for S&sup2;.</p>
+    <p><strong>Your distributions chat (chi-square as squared normals).</strong> That "sum of squared standard normals" definition is precisely what the &Sigma;((x&minus;x&#772;)/&sigma;)&sup2; decomposition produces here. The theory you built explains why this transform <em>has</em> to be chi-square.</p>
+    <p><strong>The individual-vs-sample distinction.</strong> One slot on the shelf is <em>one sample's</em> statistic; averaging the whole shelf is a separate move that finds the centre. Keep those two levels apart — same discipline as knowing when to use &sigma; versus &sigma;/&radic;n.</p>
+  </section>
+
+  <div class="foot">
+    <p><b>DATA 602 &mdash; Distribution of the Sample Variance (Chi-Square).</b> Pre-class reference for the September 3 lecture. Companion to the running R distributions cheatsheet.</p>
+  </div>
+
+</div>
+</body>
+</html>

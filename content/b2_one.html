@@ -1,0 +1,867 @@
+<!-- ======================= mean-t ======================= -->
+<template data-tool="mean-t" data-tab="workflow">
+<h2>Signals that point here</h2>
+<div class="signal-grid">
+  <div class="box">
+    <p class="box-label">Question wording</p>
+    <ul>
+      <li>“Compute a 95% confidence interval for the mean ___ of all ___.”</li>
+      <li>“Is the mean ___ more than / less than / different from 25,000?” (a claimed value μ₀)</li>
+      <li>“On average, do flights leave on time?”</li>
+    </ul>
+  </div>
+  <div class="box">
+    <p class="box-label">Data layout</p>
+    <p>One numeric column from one random sample, for example <code>enmax_bill</code> or <code>dep_delay</code>. No group label, no pairing.</p>
+  </div>
+</div>
+
+<h2 data-anchor="conditions">Conditions and how to check them</h2>
+<ol>
+  <li><b>One random sample</b> of independent values from the population. Nothing in R checks this; it comes from how the data were collected.</li>
+  <li><b>Normal-looking data when the sample is small.</b> Draw a QQ plot (chunk 2 below). The notes treat samples under about 25 as small: there the points must sit close to the line. With a large sample the CLT makes \(\bar X\) close to Normal even when the data are skewed; the American Airlines sample (n = 100) is strongly right-skewed and the notes still use t.</li>
+  <li><b>σ unknown → t.</b> Every course example estimates σ with S, so the multiplier comes from the t distribution with n − 1 df. If a question gives you σ itself, the multiplier comes from the Normal instead (see the end of the interval steps, and the Theory tab).</li>
+</ol>
+
+<div class="chunk">
+<pre data-script="1 · Packages and data"><code class="r">library(mosaic)                            # favstats, t.test(~ y), xpt
+library(ggplot2)                           # QQ plots
+
+# Sept 8: monthly Enmax bills of 15 Calgary households
+enmax_bill = c(298.58, 287.49, 274.77, 278.86, 277.03, 259.43, 278.94, 250.52,
+               257.48, 276.24, 262.88, 253.58, 270.91, 185.79, 320.54)
+ci_ex1.df = data.frame(enmax_bill)         # one numeric column
+
+# Sept 15: departure delays of 100 American Airlines flights from NYC
+aa_sample.df = read.csv("https://raw.githubusercontent.com/Statman44/Data602/refs/heads/main/AA_sample_depdelay.csv")</code></pre>
+<p class="read"><b>Read:</b> nothing prints. You now have <code>ci_ex1.df</code> (used for the interval) and <code>aa_sample.df</code> (used for the test, column <code>dep_delay</code>).</p>
+</div>
+
+<div class="chunk">
+<pre data-script="2 · Normality check"><code class="r">ggplot(ci_ex1.df, aes(sample = enmax_bill)) +   # sample = the column to check
+  stat_qq(col = "blue") +                       # the data
+  stat_qq_line(col = "red")                     # straight reference line
+
+ggplot(aa_sample.df, aes(sample = dep_delay)) +  # the large sample, for comparison
+  stat_qq(col = "blue") +
+  stat_qq_line(col = "red")</code></pre>
+<p class="read"><b>Read:</b> two plots. Enmax (n = 15): the middle points follow the red line; the lowest bill (185.79) and the highest (320.54) sit off it at the ends. The notes go ahead with t. American Airlines (n = 100): the points bend sharply upward on the right, a long right tail. With n = 100 the CLT carries the t-test.</p>
+</div>
+<p class="note">Small sample and a QQ plot that bends badly: use the <a href="#/method/mean-boot">bootstrap percentile CI</a>.</p>
+
+<h2 id="ci">Confidence interval</h2>
+<ol class="steps">
+  <li><b>Define μ in context</b>: the mean ___ of all ___. Here μ is the mean monthly Enmax bill of all Calgary households.</li>
+  <li><b>Summarise</b> with <code>favstats</code>: \(\bar x\), \(S\), \(n\).
+<div class="chunk">
+<pre data-script="3 · CI: summaries"><code class="r">favstats(~ enmax_bill,                       # the numeric variable
+         data = ci_ex1.df)                   # the data frame
+
+xbar.enmax = favstats(~ enmax_bill, data = ci_ex1.df)$mean   # sample mean
+sd.enmax   = favstats(~ enmax_bill, data = ci_ex1.df)$sd     # sample SD, S
+n.enmax    = favstats(~ enmax_bill, data = ci_ex1.df)$n      # sample size</code></pre>
+<pre class="out" data-out>    min      Q1 median    Q3    max     mean       sd  n missing
+ 185.79 258.455 274.77 278.9 320.54 268.8693 29.26209 15       0</pre>
+<p class="read"><b>Read:</b> <code>mean</code> = \(\bar x\) = 268.87, <code>sd</code> = S = 29.26 dollars, <code>n</code> = 15 with 0 missing. The three assignments print nothing; they store these numbers for the next steps.</p>
+</div></li>
+  <li data-anchor="r-mult"><b>Find the multiplier</b> \(t_{1-\alpha/2,\;n-1}\) with <code>qt</code> (a quantile, so <code>q</code>, not <code>p</code>).
+<div class="chunk">
+<pre data-script="4 · CI: t multiplier"><code class="r">t_mult = qt(0.975,              # 1 - alpha/2 for 95%
+            n.enmax - 1)        # df = n - 1 = 14
+t_mult</code></pre>
+<pre class="out" data-out>[1] 2.144787</pre>
+<p class="read"><b>Read:</b> \(t_{0.975,\,14} = 2.1448\). It is bigger than the Normal’s 1.96 because S is estimated from only 15 values.</p>
+</div></li>
+  <li><b>Compute</b>
+    \[\bar X \pm t_{1-\alpha/2,\;n-1}\,\frac{S}{\sqrt n}\]
+<div class="chunk">
+<pre data-script="5 · CI by hand"><code class="r">t_mult * sd.enmax / sqrt(n.enmax)                # margin of error
+xbar.enmax - t_mult * sd.enmax / sqrt(n.enmax)   # lower bound
+xbar.enmax + t_mult * sd.enmax / sqrt(n.enmax)   # upper bound</code></pre>
+<pre class="out" data-out>[1] 16.2048
+[1] 252.6645
+[1] 285.0741</pre>
+<p class="read"><b>Read:</b> margin of error 16.20 dollars; the interval runs from 252.66 to 285.07 dollars.</p>
+</div>
+    <p>The same interval in one call:</p>
+<div class="chunk">
+<pre data-script="6 · CI with t.test"><code class="r">t.test(~ enmax_bill,            # the numeric variable
+       conf.level = 0.95,       # 1 - alpha
+       data = ci_ex1.df)$conf   # $conf keeps only the interval</code></pre>
+<pre class="out" data-out>[1] 252.6645 285.0741
+attr(,"conf.level")
+[1] 0.95</pre>
+<p class="read"><b>Read:</b> the two numbers after <code>[1]</code> are the bounds, 252.6645 to 285.0741, the same as by hand. <code>attr(,"conf.level")</code> just repeats the 0.95.</p>
+</div></li>
+  <li><b>Interpret in context.</b> To judge a claimed value, look at whether it is inside the interval.</li>
+</ol>
+
+<div class="box example" data-anchor="ex-enmax">
+  <p class="box-label">Sept 8 · CI · monthly Enmax bill</p>
+  <p>n = 15 bills, \(\bar x = 268.87\), \(S = 29.26\) dollars. The multiplier is \(t_{0.975,\,14} = 2.1448\) and the margin of error is 16.20.</p>
+  <p>95% CI for μ: $252.66 to $285.07. A claimed mean of $175 is far outside, so it is not plausible; any value inside is.</p>
+</div>
+
+<p><b>If σ were known</b> <span class="src-inline">New — check me</span>: the multiplier comes from the Normal, <code>qnorm</code>, and σ replaces S. No course example gives σ for a confidence interval; the value 30 below is made up, so this is not part of the script.</p>
+<pre><code class="r">sigma = 30                                   # a known population SD (made-up value)
+xbar.enmax + c(-1, 1) * qnorm(0.975) * sigma / sqrt(n.enmax)   # z interval: qnorm, not qt</code></pre>
+
+<h2 id="test">Hypothesis test</h2>
+<ol class="steps">
+  <li><b>Write H₀ and Hₐ about μ</b> from the wording, before looking at the data. The claim with the equality (“at least”, “at most”, “equal to”) goes in H₀.
+    <table>
+      <thead><tr><th>Wording</th><th>H₀</th><th>Hₐ</th><th><code>alternative =</code></th></tr></thead>
+      <tbody>
+        <tr><td>more than, increased, late on average</td><td>\(\mu \le \mu_0\)</td><td>\(\mu > \mu_0\)</td><td><code>"greater"</code></td></tr>
+        <tr><td>less than, decreased</td><td>\(\mu \ge \mu_0\)</td><td>\(\mu &lt; \mu_0\)</td><td><code>"less"</code></td></tr>
+        <tr><td>different, changed</td><td>\(\mu = \mu_0\)</td><td>\(\mu \ne \mu_0\)</td><td><code>"two.sided"</code></td></tr>
+      </tbody>
+    </table>
+    <p>American Airlines: “do flights leave late on average?” gives \(\mathrm{H_0}: \mu \le 0\) against \(\mathrm{H_A}: \mu > 0\), so <code>alternative = "greater"</code>.</p>
+  </li>
+  <li><b>Summarise</b> the sample.
+<div class="chunk">
+<pre data-script="7 · Test: summaries"><code class="r">favstats(~ dep_delay,           # the numeric variable
+         data = aa_sample.df)   # the data frame</code></pre>
+<pre class="out" data-out> min    Q1 median Q3 max  mean       sd   n missing
+ -16 -6.25     -3  2 963 24.66 126.8162 100       0</pre>
+<p class="read"><b>Read:</b> \(\bar x\) = 24.66 minutes, S = 126.82 minutes, n = 100. The max of 963 minutes is the long right tail seen in the QQ plot.</p>
+</div></li>
+  <li><b>Test statistic</b>, putting H₀’s value μ₀ in for μ:
+    \[T_{obs} = \frac{\bar X - \mu_0}{S/\sqrt{n}}, \qquad df = n - 1\]
+    <code>t.test</code> computes it, and the P-value, in one call.
+<div class="chunk">
+<pre data-script="8 · Test with t.test"><code class="r">t.test(~ dep_delay,             # the numeric variable
+       mu = 0,                  # mu0, the value in H0
+       alternative = "greater", # direction of HA
+       data = aa_sample.df)</code></pre>
+<pre class="out" data-out>
+	One Sample t-test
+
+data:  dep_delay
+t = 1.9445, df = 99, p-value = 0.02733
+alternative hypothesis: true mean is greater than 0
+95 percent confidence interval:
+ 3.603551      Inf
+sample estimates:
+mean of x 
+    24.66 </pre>
+<p class="read"><b>Read:</b> <code>t</code> = \(T_{obs}\) = 1.9445, <code>df</code> = 99, <code>p-value</code> = 0.02733. The “confidence interval” 3.60 to Inf is a one-sided bound because the test is one-sided; it is not the two-sided CI.</p>
+</div></li>
+  <li><b>Write the P-value as a probability</b>: \(P(T_{n-1} \ge T_{obs})\), \(P(T_{n-1} \le T_{obs})\), or \(2\,P(T_{n-1} \ge |T_{obs}|)\); then compute it. By hand, with <code>pt</code>:
+<div class="chunk">
+<pre data-script="9 · Test: statistic and P-value by hand"><code class="r">xbar.aa = favstats(~ dep_delay, data = aa_sample.df)$mean
+sd.aa   = favstats(~ dep_delay, data = aa_sample.df)$sd
+n.aa    = favstats(~ dep_delay, data = aa_sample.df)$n
+
+t_obs = (xbar.aa - 0) / (sd.aa / sqrt(n.aa))     # mu0 = 0 from H0
+t_obs
+pt(t_obs, n.aa - 1, lower.tail = FALSE)          # right tail, P(T_99 &gt;= T_obs)
+1 - pt(1.9445, 99)                               # the notes' form, same answer here
+2 * pt(abs(t_obs), n.aa - 1, lower.tail = FALSE) # two-tailed, if HA were "different"</code></pre>
+<pre class="out" data-out>[1] 1.944547
+[1] 0.02733371
+[1] 0.02733655
+[1] 0.05466741</pre>
+<p class="read"><b>Read:</b> \(T_{obs}\) = 1.944547; the right-tail P-value is 0.0273, as in the t.test output. The last line, 0.0547, is the P-value you would report for a two-sided Hₐ.</p>
+</div></li>
+  <li><b>Decide</b>: reject H₀ if the P-value is below α.</li>
+  <li><b>Conclude in context</b>.</li>
+</ol>
+
+<div class="box example" data-anchor="ex-aa">
+  <p class="box-label">Sept 15 · Test · American Airlines departure delay</p>
+  <p>\(\mathrm{H_0}: \mu \le 0\) (on time on average) against \(\mathrm{H_A}: \mu > 0\). n = 100, \(\bar x = 24.66\), \(S = 126.82\) minutes.</p>
+  <p>\(T_{obs} = \dfrac{24.66 - 0}{126.82/\sqrt{100}} = 1.9445\), df = 99, P-value \(= P(T_{99} \ge 1.9445) = 0.0273\).</p>
+  <p>0.0273 is below 0.05, so we reject H₀: these data provide evidence that American Airlines flights from the NYC airports leave late on average. Had the question asked about any difference from on time, the two-tailed P-value would be 0.0547, and we would fail to reject at α = 0.05.</p>
+</div>
+
+<h2>Conclusion templates</h2>
+<div class="box tmpl">
+  <p class="box-label">Confidence interval</p>
+  <p>We are <span class="blank">95</span>% confident that the mean <span class="blank">variable</span> of all <span class="blank">population</span> is between <span class="blank">lower</span> and <span class="blank">upper</span> <span class="blank">units</span>.</p>
+  <p class="box-label">Meaning of the P-value</p>
+  <p>If H₀ were true (μ = <span class="blank">μ₀</span>), the probability that another random sample of <span class="blank">n</span> would give a test statistic at least as extreme as <span class="blank">T_obs</span> is <span class="blank">P</span>.</p>
+  <p class="box-label">Decision</p>
+  <p>Since the P-value of <span class="blank">P</span> is <span class="blank">less than / not less than</span> α = <span class="blank">0.05</span>, we <span class="blank">reject / fail to reject</span> H₀. These data <span class="blank">provide / do not provide sufficient</span> evidence that the mean <span class="blank">variable</span> of all <span class="blank">population</span> is <span class="blank">more than / less than / different from</span> <span class="blank">μ₀</span>.</p>
+</div>
+
+<h2>Traps</h2>
+<div class="box traps">
+  <p class="box-label">Watch for these</p>
+  <ul>
+    <li><b>S/√n, not S.</b> The interval and the test are about the mean, so the spread that matters is the standard error \(S/\sqrt n\). This is the same switch as σ versus σ/√n in <a href="#/method/prob-xbar">probability for a sample mean</a>.</li>
+    <li><b>df = n − 1</b>, with n the number of values actually used (favstats’ <code>n</code>, after missing values are dropped).</li>
+    <li><b><code>qt</code> for the multiplier, <code>pt</code> for a P-value.</b> The Sept 8 text mixes them up.</li>
+    <li><b>Tails from the wording</b>, set before you look at the data. A one-sided t.test prints a one-sided bound (3.60 to ∞ for the airline test), not a two-sided CI.</li>
+    <li><b>Verdict.</b> Small P-value: reject H₀. Never “accept H₀” or “reject Hₐ”. A large P-value does not show that μ = μ₀.</li>
+    <li><b>P-value wording</b> needs “if H₀ were true” and “at least as extreme”.</li>
+    <li><b>A claimed value inside the CI is plausible, not proven.</b></li>
+  </ul>
+</div>
+</template>
+
+<template data-tool="mean-t" data-tab="r">
+<p class="lead">The complete script for the one-sample t: the Sept 8 Enmax bills for the interval and the Sept 15 American Airlines delays for the test. All outputs were run in R and match the notes.</p>
+<div data-full-script></div>
+
+<h2>Function notes</h2>
+<pre><code class="r">favstats(~ enmax_bill,          # ~ then the numeric column
+         data = ci_ex1.df)      # the data frame holding it</code></pre>
+<p>mosaic’s summary: min, quartiles, max, mean, sd, n and missing in one row. Add <code>$mean</code>, <code>$sd</code> or <code>$n</code> to keep one number.</p>
+
+<pre><code class="r">qt(0.975,                       # probability BELOW the value you want: 1 - alpha/2
+   14)                          # df = n - 1</code></pre>
+<p>The t quantile, used as the CI multiplier. <code>qnorm(0.975)</code> is the Normal version (σ known).</p>
+
+<pre><code class="r">t.test(~ dep_delay,             # ~ then the numeric column
+       data = aa_sample.df,     # data frame
+       mu = 0,                  # mu0 from H0 (default 0); ignored for the CI
+       alternative = "greater", # "two.sided" (default), "less" or "greater", from HA
+       conf.level = 0.95)       # 1 - alpha for the interval</code></pre>
+<p>One call does both jobs. For a two-sided CI leave <code>alternative</code> at its default; with <code>"greater"</code> or <code>"less"</code> the printed interval is a one-sided bound.</p>
+
+<pre><code class="r">pt(1.944547,                    # the value T_obs
+   99,                          # df
+   lower.tail = FALSE)          # FALSE: area to the RIGHT; TRUE (default): area to the left</code></pre>
+<p>t probabilities, for P-values. <code>lower.tail = FALSE</code> is more precise than <code>1 - pt(...)</code> for tiny P-values.</p>
+
+<pre><code class="r">xpt(1.944547,                   # mosaic: same as pt, and draws the shaded area
+    99)                         # df</code></pre>
+<p>Prints the LOWER tail (0.9727) and draws it; the right tail is 1 minus that.</p>
+
+<pre><code class="r">ggplot(ci_ex1.df,               # data frame
+       aes(sample = enmax_bill)) +   # sample = the column to check
+  stat_qq(col = "blue") +       # the data points
+  stat_qq_line(col = "red")     # the line they should follow if Normal</code></pre>
+<p>The QQ (Normal probability) plot used for the Normality condition.</p>
+
+<h2>Pulling out the numbers</h2>
+<pre><code class="r">res = t.test(~ dep_delay, mu = 0, alternative = "greater", data = aa_sample.df)
+res$statistic    # T_obs
+res$parameter    # df
+res$p.value      # P-value
+res$conf.int     # the (here one-sided) interval
+res$estimate     # xbar</code></pre>
+<pre class="out">       t
+1.944547
+ df
+ 99
+[1] 0.02733371
+[1] 3.603551      Inf
+attr(,"conf.level")
+[1] 0.95
+mean of x
+    24.66 </pre>
+</template>
+
+<template data-tool="mean-t" data-tab="theory">
+<h2>The idea</h2>
+<p>The sample mean \(\bar X\) lands near μ, but not on it, and how far off it tends to be depends on the spread of the data and the sample size. Measure the distance between \(\bar X\) and a value of μ in standard errors, and you can say which values of μ are believable (an interval) or how surprising one particular value would make the data (a test).</p>
+<p>Symbols: μ is the population mean and σ the population SD; \(\bar X\) and \(S\) are the sample mean and SD; n is the sample size; μ₀ is the value of μ stated in H₀.</p>
+
+<p class="see-block">Why \((\bar X - \mu)/(S/\sqrt n)\) follows a t distribution (from Z to T) is explained once in <a href="#/why/t-dist">Replacing σ with S: the t distribution</a>.</p>
+<p class="see-block">Why the df is n − 1 is explained once in <a href="#/why/t-dist">Replacing σ with S: the t distribution</a>.</p>
+
+<h2>The interval, step by step (Sept 8)</h2>
+<p>Write \(t^* = t_{1-\alpha/2,\;n-1}\).</p>
+\[\begin{aligned}
+1 - \alpha &= P\left(-t^* \le \frac{\bar X - \mu}{S/\sqrt n} \le t^*\right) \\
+&= P\left(-t^*\frac{S}{\sqrt n} \le \bar X - \mu \le t^*\frac{S}{\sqrt n}\right) \\
+&= P\left(\bar X - t^*\frac{S}{\sqrt n} \le \mu \le \bar X + t^*\frac{S}{\sqrt n}\right)
+\end{aligned}\]
+
+<h2>The test</h2>
+<p>Assume H₀ and put μ₀ into the pivot. If H₀ is true, \(T_{obs}\) is one draw from \(t_{n-1}\), so values far out in the tail pointed to by Hₐ are surprising. The P-value is the tail area beyond \(T_{obs}\). For a one-sided H₀ like \(\mu \le 0\), the boundary value 0 is used: it is the value of μ under H₀ that makes the data least surprising, so if the data are surprising even there, they are surprising for every value in H₀.</p>
+
+<h2>When σ is known <span class="src-inline">New — check me</span></h2>
+<p>Then there is nothing to estimate in the denominator, Z itself is the pivot, and the interval is \(\bar X \pm z_{1-\alpha/2}\,\sigma/\sqrt n\) with <code>qnorm</code>. The Sept 8 notes mention this case and set it aside: “In this course we will only consider case (ii)”, σ unknown.</p>
+</template>
+
+<!-- ======================= mean-boot ======================= -->
+<template data-tool="mean-boot" data-tab="workflow">
+<h2>Signals that point here</h2>
+<div class="signal-grid">
+  <div class="box">
+    <p class="box-label">Question wording</p>
+    <ul>
+      <li>“Compute a 95% bootstrap percentile confidence interval for μ.”</li>
+      <li>“Using 1000 bootstraps / iterations …”</li>
+      <li>A CI for a mean when a small sample looks skewed or has outliers.</li>
+    </ul>
+  </div>
+  <div class="box">
+    <p class="box-label">Data layout</p>
+    <p>One numeric column from one random sample, as for the t interval.</p>
+  </div>
+</div>
+
+<h2>Conditions and how to check them</h2>
+<ol>
+  <li><b>One random sample</b> that is a fair picture of the population: the bootstrap treats the sample as a stand-in for it (Sept 8’s picture of a population made of many copies of the sample). This comes from how the data were collected; there is no R check.</li>
+  <li><b>No Normality condition.</b> That is the reason to choose it: a QQ plot that bends away from the line with a small n (the QQ plot code is in the <a href="#/method/mean-t">one-sample t</a> workflow).</li>
+</ol>
+
+<h2>Steps</h2>
+<ol class="steps">
+  <li><b>Load the data and summarise.</b>
+<div class="chunk">
+<pre data-script="1 · Packages and data"><code class="r">library(mosaic)                 # favstats, qdata, do, resample
+library(ggplot2)                # histogram
+
+# Sept 8: student debt at graduation, 20 recent graduates
+stdebtdata = c(29063, 23025, 31327, 20638, 31760, 26374, 28199, 25151, 16026, 23243,
+               23799, 18629, 19841, 28883, 24237, 27573, 26746, 31358, 23490, 33806)
+debt.df = data.frame(stdebtdata)
+
+favstats(~ stdebtdata, data = debt.df)   # n = 20: the size of every resample</code></pre>
+<pre class="out" data-out>   min      Q1  median    Q3   max    mean       sd  n missing
+ 16026 23188.5 25762.5 28928 33806 25658.4 4737.778 20       0</pre>
+<p class="read"><b>Read:</b> \(\bar x\) = 25,658.4 and S = 4,737.78 dollars, n = 20. That n, not B, is the size of each resample.</p>
+</div></li>
+  <li><b>Choose B</b> (the notes use 1000). Use <code>set.seed()</code> if you need repeatable numbers.</li>
+  <li><b>Resample n values with replacement</b> from the data, compute the mean, store it. Repeat B times.
+<div class="chunk">
+<pre data-script="2 · Bootstrap loop (Sept 8)"><code class="r">set.seed(2026)                            # repeatable run; the notes printed no seed
+
+N_bootstraps = 1000                       # B, the number of resamples
+n.size = length(debt.df$stdebtdata)       # n = 20, the size of each resample
+boot.mean = numeric(N_bootstraps)         # empty vector for the B means
+
+for(i in 1:N_bootstraps){
+  boot.sample1 = sample(debt.df$stdebtdata,   # the column, not the data frame
+                        n.size,               # same size as the original sample
+                        replace = TRUE)       # with replacement
+  boot.mean[i] = mean(boot.sample1)           # [i]: store in slot i
+}
+bootstrap.mean = data.frame(boot.mean)    # data frame of the B bootstrap means</code></pre>
+<p class="read"><b>Read:</b> nothing prints. <code>bootstrap.mean</code> now has 1000 rows, one bootstrap mean each.</p>
+</div></li>
+  <li><b>Plot</b> the B bootstrap means as a density histogram.
+<div class="chunk">
+<pre data-script="3 · Plot the bootstrap distribution"><code class="r">ggplot(bootstrap.mean, aes(x = boot.mean)) +
+  geom_histogram(aes(y = after_stat(density)),   # density scale
+                 col = "red", fill = "blue", bins = 20)</code></pre>
+<p class="read"><b>Read:</b> a hump centred near the sample mean, 25,658. Its spread is the simulated wobble of \(\bar X\); a lopsided hump means a lopsided interval.</p>
+</div></li>
+  <li><b>Take the α/2 and 1 − α/2 percentiles</b> with <code>qdata()</code>.
+<div class="chunk">
+<pre data-script="4 · Percentile CI"><code class="r">qdata(~ boot.mean,              # the bootstrap statistic
+      c(0.025, 0.975),          # alpha/2 and 1 - alpha/2
+      data = bootstrap.mean)</code></pre>
+<pre class="out" data-out>    2.5%    97.5% 
+23631.92 27629.12 </pre>
+<p class="read"><b>Read:</b> the two numbers are the 95% bootstrap percentile CI: 23,631.92 to 27,629.12 dollars with <code>set.seed(2026)</code>. Without the seed your numbers will differ slightly. The notes’ run gave 23,668.98 to 27,734.85.</p>
+</div></li>
+  <li><b>Interpret in context.</b></li>
+</ol>
+
+<p>The same bootstrap with <code>do()</code>, as in Probability Module III, and the t interval for comparison:</p>
+<div class="chunk">
+<pre data-script="5 · Same bootstrap with do()"><code class="r">boot2 = do(1000) *                           # repeat 1000 times
+  mean(resample(debt.df$stdebtdata))         # resample() = sample(x, replace = TRUE)
+qdata(~ mean,                                # do() names the column after the function
+      c(0.025, 0.975),
+      data = boot2)</code></pre>
+<pre class="out" data-out>    2.5%    97.5% 
+23537.58 27642.26 </pre>
+<p class="read"><b>Read:</b> a second, independent run (23,537.58 to 27,642.26 here): close to chunk 4 but not identical. That difference is simulation noise.</p>
+</div>
+<div class="chunk">
+<pre data-script="6 · t interval for comparison"><code class="r">t.test(~ stdebtdata,            # same data, t method
+       data = debt.df)$conf</code></pre>
+<pre class="out" data-out>[1] 23441.05 27875.75
+attr(,"conf.level")
+[1] 0.95</pre>
+<p class="read"><b>Read:</b> 23,441.05 to 27,875.75. Close to the bootstrap interval, because these data are not far from Normal.</p>
+</div>
+
+<h2>Worked example from the notes</h2>
+<div class="box example">
+  <p class="box-label">Sept 8 · student debt at graduation</p>
+  <p>n = 20 recent graduates, \(\bar x = 25{,}658.40\), \(S = 4{,}737.78\) dollars.</p>
+  <p>The notes’ 1000-resample run gives the 95% bootstrap percentile CI 23,668.98 to 27,734.85. The t interval is 23,441.05 to 27,875.75. The two agree closely because these data are not far from Normal.</p>
+</div>
+
+<h2>Bootstrap-t <span class="src-inline sessions">From our sessions</span></h2>
+<p>Instead of bootstrapping \(\bar x\), bootstrap the t statistic, then use its percentiles in place of \(t^*\).</p>
+<div class="chunk">
+<pre data-script="7 · Bootstrap-t"><code class="r">xbar = mean(stdebtdata);  s = sd(stdebtdata);  n = 20
+set.seed(2026)                          # repeatable run
+boot.t = numeric(1000)
+for (i in 1:1000) {
+  bs = sample(stdebtdata, n, replace = TRUE)
+  boot.t[i] = (mean(bs) - xbar) / (sd(bs) / sqrt(n))   # t computed as if xbar were mu
+}
+q = quantile(boot.t, c(0.025, 0.975))
+q
+c(xbar - q[2] * s / sqrt(n),        # lower bound uses the UPPER percentile
+  xbar - q[1] * s / sqrt(n))        # upper bound uses the lower percentile</code></pre>
+<pre class="out" data-out>     2.5%     97.5% 
+-2.027005  2.257138 
+   97.5%     2.5% 
+23267.19 27805.81 </pre>
+<p class="read"><b>Read:</b> first the 2.5% and 97.5% percentiles of the bootstrap t values (−2.027 and 2.257, used in place of ±2.093); then the interval, 23,267.19 to 27,805.81 dollars. The labels on the second line look swapped (97.5% first) because the lower bound is built from the upper percentile. Without the seed your numbers will differ a little.</p>
+</div>
+<p class="note">Written from the standard bootstrap-t method; the Assignment 1 file itself is not in the folder, so check the details against it.</p>
+
+<h2>Conclusion template</h2>
+<div class="box tmpl">
+  <p>Based on <span class="blank">B</span> bootstrap resamples, we are <span class="blank">95</span>% confident that the mean <span class="blank">variable</span> of all <span class="blank">population</span> is between <span class="blank">lower</span> and <span class="blank">upper</span> <span class="blank">units</span>.</p>
+</div>
+
+<h2>Traps</h2>
+<div class="box traps">
+  <p class="box-label">Watch for these</p>
+  <ul>
+    <li><b>n is not B.</b> Each resample has the sample’s own size n (20 here). B (1000) is how many resamples you take.</li>
+    <li><b><code>replace = TRUE</code></b>, or <code>resample()</code>. Without replacement every resample is the same data in a new order.</li>
+    <li><b><code>resample()</code>, not <code>shuffle()</code>.</b> <code>resample()</code> draws with replacement (bootstrap); <code>shuffle()</code> reorders (permutation tests).</li>
+    <li><b>Percentiles, not mean ± 1.96 SD.</b> The Sept 8 notes show the ±1.96 version (23,612.86 to 27,691.24) puts 2.2% below and 2.7% above instead of 2.5% each, because the bootstrap distribution is not perfectly symmetric.</li>
+    <li><b>Your interval differs from your neighbour’s.</b> That is simulation noise.</li>
+    <li><b>Code slips:</b> <code>[i]</code> inside the loop; pass the column (<code>debt.df$stdebtdata</code>), not the data frame. <code>length(debt.df)</code> is 1 (the number of columns); use <code>nrow(debt.df)</code> or the length of the column.</li>
+  </ul>
+</div>
+</template>
+
+<template data-tool="mean-boot" data-tab="r">
+<p class="lead">The complete script for the bootstrap CI of a mean on the Sept 8 student-debt data: the loop, the plot, the percentile interval, the do() version, the t interval for comparison and the bootstrap-t.</p>
+<div data-full-script></div>
+
+<h2>Function notes</h2>
+<pre><code class="r">sample(debt.df$stdebtdata,      # the vector (a column) to draw from
+       20,                      # how many values to draw: n, not B
+       replace = TRUE)          # TRUE: bootstrap; FALSE (default): a reordering</code></pre>
+<p>Base R. One call is one resample.</p>
+
+<pre><code class="r">resample(debt.df$stdebtdata)    # mosaic: same as sample(x, length(x), replace = TRUE)</code></pre>
+
+<pre><code class="r">do(1000) *                      # mosaic: repeat what follows 1000 times
+  mean(resample(debt.df$stdebtdata))   # the statistic for one resample</code></pre>
+<p>Returns a data frame with one row per repeat; the column is named after the function (<code>mean</code>).</p>
+
+<pre><code class="r">qdata(~ boot.mean,              # ~ then the column of bootstrap statistics
+      c(0.025, 0.975),          # the percentiles you want
+      data = bootstrap.mean)    # the data frame holding it</code></pre>
+<p>mosaic’s percentile function. Base R’s <code>quantile(bootstrap.mean$boot.mean, c(0.025, 0.975))</code> gives the same numbers.</p>
+
+<pre><code class="r">geom_histogram(aes(y = after_stat(density)),   # density scale instead of counts
+               col = "red",     # bar outline
+               fill = "blue",   # bar fill
+               bins = 20)       # number of bars</code></pre>
+
+<h2>Pulling out the numbers</h2>
+<pre><code class="r">ci = qdata(~ boot.mean, c(0.025, 0.975), data = bootstrap.mean)
+ci[1]            # lower bound
+ci[2]            # upper bound</code></pre>
+<pre class="out">    2.5%
+23631.92
+   97.5%
+27629.12 </pre>
+<p class="note">These are the set.seed(2026) values from chunk 4.</p>
+</template>
+
+<template data-tool="mean-boot" data-tab="theory">
+<h2>The idea</h2>
+<p>To know how much \(\bar X\) varies we would need many samples. The bootstrap takes the one sample we have and treats it as the population. Sept 8 pictures this as a population built from many exact copies of the 20 graduates. Drawing 20 values from that stand-in, with replacement, imitates taking a fresh sample, and the spread of the resulting means imitates the spread of \(\bar X\).</p>
+<p>Symbols: n is the sample size, B the number of resamples, \(\bar x^*\) the mean of one resample (the bootstrap statistic), and \(q^*_{p}\) the p-th percentile of the B values of \(\bar x^*\).</p>
+
+<h2>The percentile interval for μ</h2>
+\[q^*_{\alpha/2} \;\le\; \mu \;\le\; q^*_{1-\alpha/2}\]
+<p class="see-block">What the percentile interval reads off, and the limits of the bootstrap, are explained once in <a href="#/why/simulation">Bootstrap and permutation</a>.</p>
+
+<h2>Bootstrap-t <span class="src-inline sessions">From our sessions</span></h2>
+<p>The percentile method uses the bootstrap means directly. Bootstrap-t instead mimics the pivot \(T = (\bar X - \mu)/(S/\sqrt n)\): in each resample, \(\bar x\) plays the role of μ and \(T^* = (\bar x^* - \bar x)/(s^*/\sqrt n)\). The percentiles of \(T^*\) replace the table values \(\pm t^*\):</p>
+\[\bar x - q^*_{T,\,1-\alpha/2}\frac{s}{\sqrt n} \;\le\; \mu \;\le\; \bar x - q^*_{T,\,\alpha/2}\frac{s}{\sqrt n}\]
+<p>The upper percentile sets the lower bound because the pivot is rearranged by subtracting.</p>
+</template>
+
+<!-- ======================= paired ======================= -->
+<template data-tool="paired" data-tab="workflow">
+<h2>Signals that point here</h2>
+<div class="signal-grid">
+  <div class="box">
+    <p class="box-label">Question wording</p>
+    <ul>
+      <li>“The same 22 cameras were priced at both stores.”</li>
+      <li>“Stores were matched on weekly sales; one of each pair got the campaign.”</li>
+      <li>Before and after on the same people.</li>
+    </ul>
+  </div>
+  <div class="box">
+    <p class="box-label">Data layout</p>
+    <p>Two value columns with matching rows (<code>JR</code> and <code>BH</code>). Each row is one pair. Make a third column of differences and work with it alone.</p>
+  </div>
+</div>
+
+<h2>Conditions and how to check them</h2>
+<ol>
+  <li><b>Pairs, not two separate samples.</b> Both values in a row come from the same subject or from matched units. Read this off the study design.</li>
+  <li><b>The pairs are a random sample</b> from the population of pairs.</li>
+  <li><b>The differences look roughly Normal</b> on a QQ plot (chunk 2 below), or there are many pairs. If not, bootstrap \(\bar d\) (chunk 7 below).</li>
+</ol>
+
+<div class="chunk">
+<pre data-script="1 · Packages, data and the differences"><code class="r">library(mosaic)                           # favstats, t.test(~ y)
+library(dplyr)                            # mutate and %&gt;%
+library(ggplot2)                          # QQ plot
+library(resampledata)                     # Cameras lives here
+
+Cameras = Cameras %&gt;%
+  mutate(Diff = JR - BH)                  # one difference per camera, JR minus BH
+head(Cameras, 4)</code></pre>
+<pre class="out" data-out>  ID                  Item     JR     BH   Diff
+1  1 Canon PowerShot A3000 129.99 149.99 -20.00
+2  2  Canon PowerShot A495  99.88  96.95   2.93
+3  3        Casio EX-FC150 241.88 241.19   0.69
+4  4  Kodak EasyShare C142  74.94  79.59  -4.65</pre>
+<p class="read"><b>Read:</b> each row is one camera with its price at JR, at BH, and the new column <code>Diff</code> = JR − BH. A positive Diff means JR is dearer.</p>
+</div>
+
+<div class="chunk">
+<pre data-script="2 · Normality check of the differences"><code class="r">ggplot(data = Cameras, aes(sample = Diff)) +   # check the DIFFERENCES
+  stat_qq(col = "blue") +
+  stat_qq_line(col = "red")</code></pre>
+<p class="read"><b>Read:</b> the middle points lie flat near 0 and the end points (−50, −20 at the bottom; 40, 52 at the top) sit well off the red line. That is why the notes also show the bootstrap below as a backup.</p>
+</div>
+
+<h2>Steps shared by the test and the CI</h2>
+<ol class="steps">
+  <li><b>Make the differences</b> \(d_i = x_{1,i} - x_{2,i}\), choosing the order so Hₐ reads naturally (done in chunk 1: JR − BH).</li>
+  <li><b>Summarise the differences</b>: \(\bar d\), \(S_d\), and n = the number of pairs.
+<div class="chunk">
+<pre data-script="3 · Summaries of the differences"><code class="r">favstats(~ Diff, data = Cameras)          # dbar, S_d, n = number of pairs</code></pre>
+<pre class="out" data-out> min     Q1 median   Q3 max     mean       sd  n missing
+ -50 -0.055  0.365 6.42  52 2.805455 18.95815 22       0</pre>
+<p class="read"><b>Read:</b> \(\bar d\) = 2.81 dollars (<code>mean</code>), \(S_d\) = 18.96 (<code>sd</code>), n = 22 pairs.</p>
+</div></li>
+</ol>
+
+<h2 id="test">Hypothesis test</h2>
+<ol class="steps">
+  <li><b>Write H₀ and Hₐ about μ_d</b>, the mean of the population of differences. “No difference on average” is \(\mu_d = 0\). For the cameras, “is there a difference” gives \(\mathrm{H_A}: \mu_d \ne 0\).</li>
+  <li><b>Run the one-sample t on the differences</b>:
+    \[T_{obs} = \frac{\bar d - 0}{S_d/\sqrt n}, \qquad df = n - 1\]
+<div class="chunk">
+<pre data-script="4 · Test (and CI) with t.test"><code class="r">t.test(~ Diff,                     # the differences, as a one-sample test
+       mu = 0,                     # mu_d under H0
+       alternative = "two.sided",  # "any difference"
+       data = Cameras)</code></pre>
+<pre class="out" data-out>
+	One Sample t-test
+
+data:  Diff
+t = 0.69409, df = 21, p-value = 0.4952
+alternative hypothesis: true mean is not equal to 0
+95 percent confidence interval:
+ -5.60012 11.21103
+sample estimates:
+mean of x 
+ 2.805455 </pre>
+<p class="read"><b>Read:</b> <code>t</code> = 0.69409, <code>df</code> = 21 (pairs − 1), <code>p-value</code> = 0.4952. The same output gives the 95% CI for μ_d, −5.60 to 11.21.</p>
+</div></li>
+  <li><b>P-value by hand</b>, exactly as in the <a href="#/method/mean-t">one-sample t-test</a>:
+<div class="chunk">
+<pre data-script="5 · Test by hand"><code class="r">t_obs = (2.805455 - 0) / (18.95815 / sqrt(22))     # (dbar - 0) / (S_d / sqrt(n))
+t_obs
+2 * pt(abs(t_obs), 21, lower.tail = FALSE)         # two-tailed P-value
+# the notes write (1 - pt(0.6941, 21))*2, same value</code></pre>
+<pre class="out" data-out>[1] 0.6940946
+[1] 0.4952303</pre>
+<p class="read"><b>Read:</b> \(T_{obs}\) = 0.6941 and the two-tailed P-value 0.4952, matching t.test.</p>
+</div></li>
+  <li><b>Decide and conclude</b>: reject H₀ if the P-value is below α; then say it in context.</li>
+</ol>
+
+<h2 id="ci">Confidence interval for μ_d</h2>
+<ol class="steps">
+  <li><b>t interval</b>: \(\bar d \pm t_{1-\alpha/2,\,n-1}\,S_d/\sqrt n\). It is already in chunk 4’s output; <code>$conf.int</code> keeps just the interval.
+<div class="chunk">
+<pre data-script="6 · CI with t.test"><code class="r">t.test(~ Diff,                     # the differences
+       conf.level = 0.95,          # 1 - alpha
+       data = Cameras)$conf.int    # two-sided CI only</code></pre>
+<pre class="out" data-out>[1] -5.60012 11.21103
+attr(,"conf.level")
+[1] 0.95</pre>
+<p class="read"><b>Read:</b> −5.60 to 11.21 dollars. 0 is inside, which agrees with failing to reject H₀: μ_d = 0 at α = 0.05.</p>
+</div></li>
+  <li data-anchor="r-boot"><b>Bootstrap percentile interval</b>, if the differences do not look Normal: resample the 22 differences.
+<div class="chunk">
+<pre data-script="7 · Bootstrap of the mean difference"><code class="r">set.seed(2026)                              # repeatable run; the notes printed no seed
+nsims = 2000                                # B, number of resamples
+diffmean = numeric(nsims)
+for(i in 1:nsims){
+  diffmean[i] = mean(sample(Cameras$Diff,   # resample the differences
+                            22,             # n = number of pairs
+                            replace = TRUE))
+}
+quantile(diffmean, c(0.025, 0.975))         # percentile CI for mu_d</code></pre>
+<pre class="out" data-out>     2.5%     97.5% 
+-5.410716 10.862648 </pre>
+<p class="read"><b>Read:</b> the two numbers are the 95% bootstrap CI for μ_d: −5.41 to 10.86 dollars with <code>set.seed(2026)</code>. Without the seed your numbers will differ slightly; the notes’ printed run was −4.866 to 10.257. Either way 0 is inside.</p>
+</div></li>
+</ol>
+
+<h2>Worked example from the notes</h2>
+<div class="box example" data-anchor="ex-cameras">
+  <p class="box-label">Sept 15 · camera prices at JR and BH</p>
+  <p>22 cameras priced at both stores; Diff = JR − BH. \(\bar d = 2.81\), \(S_d = 18.96\) dollars, n = 22 pairs.</p>
+  <p>\(\mathrm{H_0}: \mu_d = 0\) against \(\mathrm{H_A}: \mu_d \ne 0\). \(T_{obs} = 0.6941\), df = 21, P-value \(= 2P(T_{21} \ge 0.6941) = 0.4952\). 95% CI for μ_d: −5.60 to 11.21 dollars.</p>
+  <p>0.4952 is not below 0.05, so we fail to reject H₀. These data do not provide evidence of a difference in the mean price of a camera between JR and BH.</p>
+</div>
+
+<h2>Conclusion template</h2>
+<div class="box tmpl">
+  <p>Since the P-value of <span class="blank">P</span> is <span class="blank">less than / not less than</span> α = <span class="blank">0.05</span>, we <span class="blank">reject / fail to reject</span> H₀: μ_d = 0. These data <span class="blank">provide / do not provide</span> evidence that, on average, <span class="blank">measurement 1</span> is <span class="blank">higher / lower / different</span> than <span class="blank">measurement 2</span> for the same <span class="blank">subject</span>.</p>
+</div>
+
+<h2>Traps</h2>
+<div class="box traps">
+  <p class="box-label">Watch for these</p>
+  <ul>
+    <li><b>n is the number of pairs</b> (22), not the number of values (44). df = pairs − 1 = 21.</li>
+    <li><b>Don’t run a two-sample test on paired data.</b> Welch would treat the stores as independent and throw away the pairing, which usually makes the test much weaker.</li>
+    <li><b>The sign of \(\bar d\) depends on the order you subtract.</b> Say it in words: “JR minus BH”.</li>
+    <li><b>Verdict.</b> A P-value of 0.4952 is no evidence of a difference. It is not evidence that the means are equal. Never “accept H₀”.</li>
+    <li><b>Check the differences for Normality</b>, not the two original columns.</li>
+    <li><b>Bootstrap: n is not B.</b> Each resample has 22 differences; 2000 is the number of resamples.</li>
+  </ul>
+</div>
+</template>
+
+<template data-tool="paired" data-tab="r">
+<p class="lead">The complete script for the paired t on the Sept 15 cameras data (resampledata::Cameras): the differences, the QQ check, the test, the CI and the bootstrap of \(\bar d\).</p>
+<div data-full-script></div>
+
+<h2>Function notes</h2>
+<pre><code class="r">Cameras = Cameras %&gt;%           # take the data frame, then
+  mutate(Diff = JR - BH)        # add a column: first store minus second store</code></pre>
+<p>dplyr. Overwrites <code>Cameras</code> with the extra column.</p>
+
+<pre><code class="r">t.test(~ Diff,                  # ~ then the column of differences
+       data = Cameras,          # data frame
+       mu = 0,                  # mu_d under H0
+       alternative = "two.sided",   # from HA
+       conf.level = 0.95)       # 1 - alpha</code></pre>
+<p>A paired test is a one-sample t on the differences.</p>
+
+<pre><code class="r">t.test(Cameras$JR,              # base R: first column
+       Cameras$BH,              # second column, same rows
+       paired = TRUE)           # pairs row by row: same as t.test on JR - BH</code></pre>
+<p>Base R’s paired form gives the same t, df and P-value (checked). Without <code>paired = TRUE</code> it would run Welch, which is wrong here.</p>
+
+<pre><code class="r">quantile(diffmean,              # the vector of bootstrap means
+         c(0.025, 0.975))       # the percentiles you want</code></pre>
+<p>Base R. It takes a vector, not a <code>data =</code> argument; the notes’ <code>data = Cameras</code> is ignored.</p>
+
+<h2>Pulling out the numbers</h2>
+<pre><code class="r">res = t.test(~ Diff, mu = 0, alternative = "two.sided", data = Cameras)
+res$statistic    # T_obs
+res$parameter    # df = pairs - 1
+res$p.value      # two-sided P-value
+res$conf.int     # 95% CI for mu_d
+res$estimate     # dbar</code></pre>
+<pre class="out">        t
+0.6940944
+df
+21
+[1] 0.4952304
+[1] -5.60012 11.21103
+attr(,"conf.level")
+[1] 0.95
+mean of x
+ 2.805455 </pre>
+</template>
+
+<template data-tool="paired" data-tab="theory">
+<h2>The idea</h2>
+<p>Cameras differ a lot in price, from about $75 to $280 in this sample. That variation has nothing to do with which store is cheaper, and in a two-sample comparison it would swamp the store effect. Pricing the same camera at both stores lets each camera serve as its own control: subtract, and the camera-to-camera variation cancels, leaving only the store difference plus noise.</p>
+<p>Symbols: \(d_i = x_{1,i} - x_{2,i}\) is the difference for pair i; \(\mu_d\) and \(\sigma_d\) are the mean and SD of the population of differences; \(\bar d\) and \(S_d\) are their sample versions; n is the number of pairs.</p>
+
+<h2>Why it is just a one-sample t</h2>
+<p>Once the differences are formed, they are one sample from one population, and the question is about that population’s mean. Everything from the <a href="#/method/mean-t">one-sample t</a> carries over with \(\bar X \to \bar d\), \(S \to S_d\):</p>
+\[T = \frac{\bar d - \mu_d}{S_d/\sqrt n} \sim t_{n-1}\]
+<p>df is n − 1 because \(S_d\) is computed from n differences around their own mean.</p>
+
+<h2>Why pairing helps <span class="src-inline">New — check me</span></h2>
+<p>For a single pair, \(\operatorname{Var}(X_1 - X_2) = \sigma_1^2 + \sigma_2^2 - 2\operatorname{Cov}(X_1, X_2)\). Two prices for the same camera are strongly positively related (r = 0.95 for JR and BH), so the covariance is large and the variance of a difference is far smaller than in the independent case (where the covariance term is zero, as in the <a href="#/method/means-welch">Welch</a> theory). Smaller \(S_d\) means a smaller standard error and a sharper test.</p>
+</template>
+
+<!-- ======================= var-chisq ======================= -->
+<template data-tool="var-chisq" data-tab="workflow">
+<h2>Signals that point here</h2>
+<div class="signal-grid">
+  <div class="box">
+    <p class="box-label">Question wording</p>
+    <ul>
+      <li>“Compute a 95% confidence interval for σ” (or for σ²).</li>
+      <li>“Risk”, “consistency”, “variability” of a process, where the parameter is a spread, not a centre.</li>
+    </ul>
+  </div>
+  <div class="box">
+    <p class="box-label">Data layout</p>
+    <p>One numeric column from one random sample.</p>
+  </div>
+</div>
+
+<h2>Conditions and how to check them</h2>
+<ol>
+  <li><b>One random sample.</b> From the study design; no R check.</li>
+  <li><b>A population that can be modelled by the Normal distribution.</b> The χ² result for \((n-1)S^2/\sigma^2\) is derived under that model (Sept 3). Check with a QQ plot (chunk 2 below). A large sample does not relax this the way the CLT relaxes it for means. <span class="src-inline">New — check me</span></li>
+</ol>
+
+<div class="chunk">
+<pre data-script="1 · Packages and data"><code class="r">library(mosaic)                 # favstats, xpchisq, xqchisq
+library(ggplot2)                # QQ plot
+
+# Sept 8: monthly Enmax bills of 15 Calgary households
+enmax_bill = c(298.58, 287.49, 274.77, 278.86, 277.03, 259.43, 278.94, 250.52,
+               257.48, 276.24, 262.88, 253.58, 270.91, 185.79, 320.54)
+ci_ex1.df = data.frame(enmax_bill)</code></pre>
+<p class="read"><b>Read:</b> nothing prints; <code>ci_ex1.df</code> holds the 15 bills.</p>
+</div>
+
+<div class="chunk">
+<pre data-script="2 · Normality check"><code class="r">ggplot(ci_ex1.df, aes(sample = enmax_bill)) +   # the column to check
+  stat_qq(col = "blue") +
+  stat_qq_line(col = "red")</code></pre>
+<p class="read"><b>Read:</b> the middle points follow the red line; the lowest bill (185.79) and the highest (320.54) sit off it at the ends. For a variance interval those end points matter more than they do for a mean.</p>
+</div>
+
+<h2 id="ci">Confidence interval for σ² and σ</h2>
+<ol class="steps">
+  <li><b>Summarise</b>: n and S. Square S to get \(S^2\).
+<div class="chunk">
+<pre data-script="3 · CI: n and S"><code class="r">n_enmax = favstats(~ enmax_bill, data = ci_ex1.df)$n    # sample size
+s_enmax = favstats(~ enmax_bill, data = ci_ex1.df)$sd   # S, a standard deviation
+n_enmax
+s_enmax
+s_enmax^2                                               # S^2, the sample variance</code></pre>
+<pre class="out" data-out>[1] 15
+[1] 29.26209
+[1] 856.2697</pre>
+<p class="read"><b>Read:</b> n = 15, S = 29.262 dollars, S² = 856.27 dollars². favstats gives S; the formula needs S².</p>
+</div></li>
+  <li><b>Find the two χ² cut-offs</b> with df = n − 1: \(\chi^2_{1-\alpha/2}\) = <code>qchisq(0.975, n - 1)</code> and \(\chi^2_{\alpha/2}\) = <code>qchisq(0.025, n - 1)</code>.
+<div class="chunk">
+<pre data-script="4 · CI: chi-square cut-offs"><code class="r">lb_deno_ci_var = qchisq(0.975,          # upper cut-off, 1 - alpha/2
+                        n_enmax - 1)    # df = n - 1
+ub_deno_ci_var = qchisq(0.025,          # lower cut-off, alpha/2
+                        n_enmax - 1)
+lb_deno_ci_var
+ub_deno_ci_var</code></pre>
+<pre class="out" data-out>[1] 26.11895
+[1] 5.628726</pre>
+<p class="read"><b>Read:</b> \(\chi^2_{0.975,\,14}\) = 26.119 and \(\chi^2_{0.025,\,14}\) = 5.629. The names say where each one goes: the bigger one is the denominator of the lower bound.</p>
+</div></li>
+  <li><b>Compute the interval for σ²</b>; note that the larger cut-off gives the lower bound:
+    \[\frac{(n-1)S^2}{\chi^2_{1-\alpha/2,\;n-1}} \;\le\; \sigma^2 \;\le\; \frac{(n-1)S^2}{\chi^2_{\alpha/2,\;n-1}}\]</li>
+  <li><b>For σ, take square roots</b> of both bounds.
+<div class="chunk">
+<pre data-script="5 · CI for sigma^2 and sigma"><code class="r">lb_var_enmax = ((n_enmax - 1) * s_enmax^2) / lb_deno_ci_var   # lower bound for sigma^2
+ub_var_enmax = ((n_enmax - 1) * s_enmax^2) / ub_deno_ci_var   # upper bound for sigma^2
+c(lb_var_enmax, ub_var_enmax)                                # interval for sigma^2
+sqrt(c(lb_var_enmax, ub_var_enmax))                          # interval for sigma</code></pre>
+<pre class="out" data-out>[1]  458.9685 2129.7493
+[1] 21.42355 46.14921</pre>
+<p class="read"><b>Read:</b> first line, σ² between 458.97 and 2129.75 dollars²; second line, σ between $21.42 and $46.15.</p>
+</div></li>
+  <li><b>Interpret in context</b>, in the original units for σ (units squared for σ²).</li>
+</ol>
+
+<div class="box example" data-anchor="ex-enmax-var">
+  <p class="box-label">Sept 8 · spread of the monthly Enmax bill</p>
+  <p>n = 15, S = 29.262 dollars. \(\chi^2_{0.975,\,14} = 26.119\), \(\chi^2_{0.025,\,14} = 5.629\).</p>
+  <p>95% CI for σ²: 458.97 to 2129.75 dollars². For σ: $21.42 to $46.15. The interval is lopsided around S = 29.26 because the χ² distribution is skewed.</p>
+</div>
+
+<h2 id="test">Testing a claimed σ <span class="src-inline sessions">From our sessions</span></h2>
+<p>The Sept 15 study copy works through a claim that an investment’s risk (σ) is 5% a year. The same pivot gives the test: put the claimed σ₀ in for σ.</p>
+<ol class="steps">
+  <li><b>Write H₀ and Hₐ about σ.</b> “Risk different from the claimed 5%” gives \(\mathrm{H_0}: \sigma = 0.05\) against \(\mathrm{H_A}: \sigma \ne 0.05\).</li>
+  <li><b>Test statistic</b>, with the population value σ₀ in the denominator:
+    \[\chi^2_{obs} = \frac{(n-1)S^2}{\sigma_0^2}, \qquad df = n - 1\]</li>
+  <li><b>P-value.</b> For Hₐ: σ > σ₀ the P-value is \(P(\chi^2_{n-1} \ge \chi^2_{obs})\); for σ &lt; σ₀ it is the lower tail; for ≠, double the smaller tail. <span class="src-inline">New — check me</span> on the two-sided rule.
+    <p>The notes have no data for this test, so the script demonstrates it on the Enmax bills with a made-up claim, σ₀ = 25 dollars. <span class="src-inline">New — check me</span></p>
+<div class="chunk">
+<pre data-script="6 · Test of a claimed sigma0 (illustration on the Enmax data)"><code class="r">sigma0 = 25                                       # claimed SD (made-up value for the demo)
+chi_obs = (n_enmax - 1) * s_enmax^2 / sigma0^2    # population sigma0 in the denominator
+chi_obs
+pchisq(chi_obs, n_enmax - 1, lower.tail = FALSE)  # HA: sigma &gt; sigma0 (upper tail)
+pchisq(chi_obs, n_enmax - 1)                      # HA: sigma &lt; sigma0 (lower tail)
+2 * min(pchisq(chi_obs, n_enmax - 1),             # HA: sigma != sigma0:
+        pchisq(chi_obs, n_enmax - 1, lower.tail = FALSE))   # double the smaller tail</code></pre>
+<pre class="out" data-out>[1] 19.18044
+[1] 0.1581685
+[1] 0.8418315
+[1] 0.3163369</pre>
+<p class="read"><b>Read:</b> \(\chi^2_{obs}\) = 19.18 on 14 df. Then the three P-values: upper tail 0.158, lower tail 0.842, two-sided 0.316. Use the one that matches Hₐ. None is below 0.05, so a claim of σ = $25 would not be rejected; that fits the CI above, which contains 25.</p>
+</div></li>
+  <li><b>Decide and conclude</b> as for any test: reject H₀ if the P-value is below α.</li>
+</ol>
+
+<h2>Conclusion template</h2>
+<div class="box tmpl">
+  <p>We are <span class="blank">95</span>% confident that the standard deviation of <span class="blank">variable</span> for all <span class="blank">population</span> is between <span class="blank">lower</span> and <span class="blank">upper</span> <span class="blank">units</span>.</p>
+</div>
+
+<h2>Traps</h2>
+<div class="box traps">
+  <p class="box-label">Watch for these</p>
+  <ul>
+    <li><b>σ in the denominator is the population value</b> (σ₀ in a test). Never put S in both places.</li>
+    <li><b>The bounds swap.</b> Dividing by the bigger χ² value gives the smaller bound.</li>
+    <li><b>S versus S².</b> The formula uses \(S^2\). favstats gives <code>sd</code>; square it.</li>
+    <li><b>Units.</b> An interval for σ² is in squared units. Take square roots to talk about σ.</li>
+    <li><b>Not symmetric.</b> There is no “± margin of error” for σ.</li>
+    <li><b>Verdict and P-value wording</b>, as for every test: small P-value, reject H₀; never “accept H₀”; the P-value is computed as if H₀ were true and counts results at least as extreme.</li>
+  </ul>
+</div>
+</template>
+
+<template data-tool="var-chisq" data-tab="r">
+<p class="lead">The complete script for the χ² interval for σ² and σ on the Sept 8 Enmax bills, plus a demonstration of the test of a claimed σ₀ on the same data (the notes have no data for that test).</p>
+<div data-full-script></div>
+
+<h2>Function notes</h2>
+<pre><code class="r">qchisq(0.975,                   # probability BELOW the value you want
+       14)                      # df = n - 1</code></pre>
+<p>χ² quantile: the cut-offs for the interval. Call it twice, at α/2 and 1 − α/2; the χ² is not symmetric, so the two are not ± each other.</p>
+
+<pre><code class="r">pchisq(19.18,                   # the value chi2_obs
+       14,                      # df = n - 1
+       lower.tail = FALSE)      # FALSE: area to the right; TRUE (default): area to the left</code></pre>
+<p>χ² probability, for the P-value.</p>
+
+<pre><code class="r">xpchisq(19.18, 14)              # mosaic: like pchisq, and draws the shaded area
+xqchisq(0.975, 14)              # mosaic: like qchisq, and draws it</code></pre>
+<p>Both print the lower tail, as in Sept 3.</p>
+
+<pre><code class="r">favstats(~ enmax_bill,          # ~ then the numeric column
+         data = ci_ex1.df)$sd   # $sd keeps S; square it for S^2</code></pre>
+
+<h2>Pulling out the numbers</h2>
+<p>There is no single function for this interval in the course, so the numbers are the objects the script creates:</p>
+<pre><code class="r">c(lb_var_enmax, ub_var_enmax)   # interval for sigma^2
+sqrt(c(lb_var_enmax, ub_var_enmax))   # interval for sigma</code></pre>
+<pre class="out">[1]  458.9685 2129.7493
+[1] 21.42355 46.14921</pre>
+</template>
+
+<template data-tool="var-chisq" data-tab="theory">
+<h2>The idea</h2>
+<p>\(S^2\) is unbiased for σ² (Sept 3: \(E(S^2) = \sigma^2\)), but on its own its distribution depends on σ², which is what we don’t know. Dividing by σ² and scaling by n − 1 gives a quantity whose distribution is the same whatever σ is. That is the pivot.</p>
+<p>Symbols: σ² is the population variance, S² the sample variance, n the sample size, and \(\chi^2_{p,\,df}\) the value with probability p below it in the χ² distribution with df degrees of freedom.</p>
+
+<p class="see-block">The pivot \((n-1)S^2/\sigma^2 \sim \chi^2_{n-1}\) (Sept 3) is explained once in <a href="#/why/chisq-dist">S² and the χ² distribution</a>.</p>
+
+<h2>From the pivot to the interval (Sept 8)</h2>
+\[\begin{aligned}
+1-\alpha &= P\left(\chi^2_{\alpha/2} \le \frac{(n-1)S^2}{\sigma^2} \le \chi^2_{1-\alpha/2}\right) \\
+&= P\left(\frac{1}{\chi^2_{\alpha/2}} \ge \frac{\sigma^2}{(n-1)S^2} \ge \frac{1}{\chi^2_{1-\alpha/2}}\right) \\
+&= P\left(\frac{(n-1)S^2}{\chi^2_{1-\alpha/2}} \le \sigma^2 \le \frac{(n-1)S^2}{\chi^2_{\alpha/2}}\right)
+\end{aligned}\]
+<p>Taking reciprocals reverses the inequalities, which is why the larger cut-off ends up under the lower bound.</p>
+
+<p class="see-block">Why Normality matters more for a variance than for a mean is explained once in <a href="#/why/chisq-dist">S² and the χ² distribution</a>.</p>
+</template>

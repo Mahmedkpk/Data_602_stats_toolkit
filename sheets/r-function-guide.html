@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DATA 602 — R Function Guide (When To Use Each)</title>
+<style>
+  :root{
+    --ink:#1a1a1a; --muted:#666; --line:#dcdcd6; --paper:#fff;
+    --accent:#8a1c1c; --head:#2c3e57; --code:#e7f0fb; --codetext:#123;
+    --trap-bg:#fff4d6; --trap-line:#d9a300; --trap-ink:#8a6d00;
+    --band:#f4f6f9; --sig:#2f5233;
+  }
+  *{box-sizing:border-box;}
+  html,body{background:#eceae4; margin:0; color:var(--ink);
+    font-family:Georgia,"Times New Roman",serif; line-height:1.45;}
+  .sheet{max-width:900px; margin:24px auto; background:var(--paper);
+    padding:44px 52px; box-shadow:0 1px 6px rgba(0,0,0,.15);}
+  h1{font-size:1.5rem; margin:0 0 2px; border-bottom:2px solid var(--ink); padding-bottom:10px;}
+  .sub{color:var(--muted); font-size:.9rem; margin:6px 0 22px;}
+  h2{font-size:1.05rem; color:var(--head); margin:30px 0 4px;
+     border-left:4px solid var(--head); padding-left:10px;}
+  h2 .cue{font-weight:normal; font-style:italic; color:var(--muted); font-size:.85rem;}
+  table{width:100%; border-collapse:collapse; margin:8px 0 4px; font-size:.9rem;}
+  th,td{text-align:left; vertical-align:top; padding:7px 9px; border-bottom:1px solid var(--line);}
+  th{background:var(--band); font-family:sans-serif; font-size:.72rem; letter-spacing:.04em;
+     text-transform:uppercase; color:var(--muted);}
+  td.fn{width:38%;}
+  code{font-family:"Courier New",monospace; background:var(--code); color:var(--codetext);
+    padding:1px 5px; border-radius:3px; font-size:.85em; white-space:nowrap;}
+  td.fn code{white-space:normal; display:inline-block;}
+  .sig{color:var(--sig); font-weight:bold;}
+  .warn{color:var(--accent); font-weight:bold;}
+  .routing{background:#f7f5ef; border:1px solid var(--line); border-radius:4px;
+    padding:16px 20px; margin:26px 0 6px;}
+  .routing h2{margin-top:0; border:none; padding-left:0; color:var(--accent);}
+  .fork{margin:6px 0; font-size:.94rem;}
+  .fork b{color:var(--head);}
+  .arrow{color:var(--muted);}
+  .trap{background:var(--trap-bg); border-left:3px solid var(--trap-line);
+    padding:6px 11px; margin:10px 0 2px; font-size:.85rem;}
+  .trap b{color:var(--trap-ink);}
+  .missing{background:#fdf2f2; border-left:3px solid var(--accent); padding:10px 14px;
+    margin:16px 0; font-size:.9rem;}
+  .missing b{color:var(--accent);}
+  footer{border-top:1px solid var(--line); margin-top:28px; padding-top:12px;
+    color:var(--muted); font-size:.8rem;}
+  @media print{
+    html,body{background:#fff;}
+    .sheet{box-shadow:none; margin:0; max-width:none; padding:0 6px;}
+    h2,table,.routing,.missing{page-break-inside:avoid;}
+    code{background:#eee;}
+  }
+  @media (max-width:600px){
+    .sheet{padding:22px 16px;}
+    td.fn{width:auto;}
+    table,td,th{font-size:.82rem;}
+  }
+</style>
+</head>
+<body>
+<div class="sheet">
+
+<h1>DATA 602 &mdash; R Function Guide</h1>
+<div class="sub">The provided formula sheet, reorganized by <b>the question signal that should make you reach for each line</b>.</div>
+
+<!-- ROUTING FIRST -->
+<div class="routing">
+  <h2>Decide this before picking any row</h2>
+  <p class="fork"><b>1. Mean or proportion?</b> <span class="arrow">&rarr;</span>
+     &micro; uses the <code>t</code>-family / bootstrap of $\bar X$ &nbsp;&middot;&nbsp;
+     p uses <code>binom.test</code> / <code>prop.test</code> / bootstrap of $\hat p$.</p>
+  <p class="fork"><b>2. One sample or two?</b> <span class="arrow">&rarr;</span>
+     if two, <b>independent</b> (two-sample t / bootstrap of the difference) vs.
+     <b>matched pairs</b> (build the differences, then run a <b>one-sample</b> test on them).</p>
+  <p class="fork"><b>3. Conventional or bootstrap?</b> <span class="arrow">&rarr;</span>
+     the <b>QQ plot decides</b>. Hugs the line &rarr; t-based. Bows off the line &rarr; bootstrap.</p>
+  <p class="fork"><b>One- or two-tailed?</b> <span class="arrow">&rarr;</span>
+     read the claim's wording: "at least / decreased / more than" is one-tailed; "different / changed" is two-tailed.</p>
+</div>
+
+<!-- VISUALIZATION -->
+<h2>Visualization <span class="cue">— show me the data / check the condition</span></h2>
+<table>
+  <tr><th>Function</th><th>Reach for it when the question says…</th></tr>
+  <tr>
+    <td class="fn"><code>geom_histogram(aes(y=after_stat(density)))</code></td>
+    <td>"describe the distribution," or you need the <b>density</b> scale to compare against a curve. Drop the <code>y=</code> for a plain <b>frequency</b> count.</td>
+  </tr>
+  <tr>
+    <td class="fn"><code>geom_boxplot</code> + <code>coord_flip</code></td>
+    <td>"spread / median / outliers," or comparing a variable <b>across groups</b> side by side (pair with <code>geom_violin</code>).</td>
+  </tr>
+  <tr>
+    <td class="fn"><code>geom_density</code> / <code>densityplot</code></td>
+    <td>"smooth shape of one variable" — a softer read than a histogram.</td>
+  </tr>
+  <tr>
+    <td class="fn"><code>stat_qq()</code> + <code>stat_qq_line()</code></td>
+    <td><span class="sig">"Is the Normal condition met?"</span> The gatekeeper. Points on the line &rarr; conventional (t) methods OK; points bowing off &rarr; <b>bootstrap</b>. Every method-choice answer routes through here.</td>
+  </tr>
+</table>
+
+<!-- DISTRIBUTIONS -->
+<h2>Probability Distributions <span class="cue">— compute a probability or quantile from a known model</span></h2>
+<table>
+  <tr><th>Function</th><th>Reach for it when…</th></tr>
+  <tr>
+    <td class="fn"><code>pnorm(z)</code> / <code>qnorm(p)</code></td>
+    <td>Population is <b>Normal</b> (or CLT applies). <code>pnorm</code> = "find P(X&lt;x)" or "P(X&#772;&lt;x)"; <code>qnorm</code> = "find the value / z-multiplier." Also gives the <b>z*</b> in the two-proportion Plus-four CI.</td>
+  </tr>
+  <tr>
+    <td class="fn"><code>pchisq(,df)</code> / <code>qchisq(,df)</code></td>
+    <td>Anything about the <b>sample variance or SD</b>: "P(S&gt;…)" / "P(S&sup2;&gt;…)". Transform with (n&minus;1)S&sup2;/&sigma;&sup2; ~ &chi;&sup2;<sub>n&minus;1</sub>.</td>
+  </tr>
+  <tr>
+    <td class="fn"><code>pbinom(x, n, p)</code></td>
+    <td><b>Fixed n trials, count of successes</b>, exact. "P(X&ge;k)," Type&nbsp;I error &alpha;, or an exact p-value for a proportion.</td>
+  </tr>
+  <tr>
+    <td class="fn"><code>pt(,df)</code> / <code>qt(,df)</code></td>
+    <td>Inference on a <b>mean with &sigma; unknown</b>. <code>pt</code> = hand-compute a t-test p-value from T<sub>obs</sub>; <code>qt</code> = the t-multiplier for a mean CI.</td>
+  </tr>
+  <tr>
+    <td class="fn"><code>pexp(,1/&beta;)</code> / <code>qexp(,1/&beta;)</code></td>
+    <td><b>Waiting time / time-between-events</b>, mean &beta;. <code>pexp</code> = "P(gap&gt;t)"; <code>qexp</code> = a percentile.</td>
+  </tr>
+</table>
+
+<!-- COMPUTATION -->
+<h2>Computation <span class="cue">— run it on actual data</span></h2>
+<table>
+  <tr><th>Function</th><th>Reach for it when…</th></tr>
+  <tr>
+    <td class="fn"><code>mean</code> / <code>median</code> / <code>var</code> / <code>sd</code> <code>(na.rm=TRUE)</code></td>
+    <td>Plain descriptives from a data vector.</td>
+  </tr>
+  <tr>
+    <td class="fn"><code>favstats(~var, data=)</code></td>
+    <td>One-shot summary. <b><code>~var | group</code></b> gives the grouped version — your setup step for any <b>two-sample</b> question.</td>
+  </tr>
+  <tr>
+    <td class="fn"><code>sample(x, n, replace=TRUE)</code></td>
+    <td>The <b>bootstrap engine</b>. Resample <b>the same size as the sample (n)</b>, inside a loop that runs B times (e.g. 2000).</td>
+  </tr>
+  <tr>
+    <td class="fn"><code>qdata(~var, c(0.025,0.975), data=)</code></td>
+    <td>Read the <b>percentile CI bounds</b> off a bootstrap distribution. Pairs with <code>sample</code>.</td>
+  </tr>
+  <tr>
+    <td class="fn"><code>binom.test(x=, n=, method="Plus4")</code></td>
+    <td><b>One proportion</b> confidence interval (Plus-four).</td>
+  </tr>
+  <tr>
+    <td class="fn"><code>prop.test(c(x1+1,x2+1), c(n1+2,n2+2), correct=FALSE)$conf</code></td>
+    <td><b>Two proportions</b> CI (Agresti-Coull). The +1/+2 is baked into the arguments.</td>
+  </tr>
+  <tr>
+    <td class="fn"><code>t.test(~var, mu=, conf.level=, data=)$conf</code></td>
+    <td><b>One mean</b> CI or test.</td>
+  </tr>
+</table>
+
+<!-- TRAPS -->
+<h2>Traps baked into these exact functions</h2>
+<div class="trap"><b>Individual vs. sample mean:</b> a single observation uses <b>&sigma;</b>; a sample mean uses <b>&sigma;/&radic;n</b>. The word "sample mean" is the switch.</div>
+<div class="trap"><b>&chi;&sup2; denominator:</b> the transform divides by <b>population &sigma;&sup2;</b>, never the sample S&sup2;.</div>
+<div class="trap"><b>n vs. B:</b> resample size = the sample's own n; the 2000 is the iteration count. Different dials.</div>
+<div class="trap"><b>pbinom off-by-one:</b> P(X&ge;k) = <code>1 - pbinom(k-1, n, p)</code>.</div>
+<div class="trap"><b>Plus-four double-add:</b> <code>prop.test</code> already carries +1/+2 in its arguments — don't pre-adjust, and keep <code>correct=FALSE</code>.</div>
+<div class="trap"><b>Exponential rate:</b> the course uses mean &beta;, but R wants <b>rate = 1/&beta;</b>. Passing &beta; into the rate slot fails silently.</div>
+
+<!-- WHAT THE SHEET DOESN'T SPELL OUT -->
+<div class="missing">
+  <b>Memorize these — the sheet implies them but doesn't print them:</b><br>
+  &bull;&nbsp; Two-sample mean: <code>t.test(~y | group, data=, var.equal=FALSE)$conf</code><br>
+  &bull;&nbsp; The bootstrap <code>for</code>-loop that <code>sample()</code> + <code>qdata()</code> assume.
+</div>
+
+<footer>
+  Reference for the DATA 602 midterm &mdash; built from the provided R formula sheet. Not an official course document.
+</footer>
+
+</div>
+</body>
+</html>

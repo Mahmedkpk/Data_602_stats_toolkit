@@ -1,0 +1,805 @@
+<!-- ======================= means-welch ======================= -->
+<template data-tool="means-welch" data-tab="workflow">
+<h2>Signals that point here</h2>
+<div class="signal-grid">
+  <div class="box">
+    <p class="box-label">Question wording</p>
+    <ul>
+      <li>“On average, is ___ higher / lower / different for group A than for group B?”</li>
+      <li>“Estimate the difference in the mean ___ between …”</li>
+      <li>Two separate populations, one numeric measurement.</li>
+    </ul>
+  </div>
+  <div class="box">
+    <p class="box-label">Data layout</p>
+    <p>One numeric column plus one group-label column, for example <code>minlatearriving</code> and <code>airline</code>. Different subjects in each group.</p>
+    <p class="note">Same subjects measured twice, or matched partners? That is <a href="#/method/paired">matched pairs</a>, not this tool.</p>
+  </div>
+</div>
+
+<h2>The data used below</h2>
+<p>Two lecture examples: the Sept 10 airline arrival delays (confidence interval) and the Sept 22 county median earnings (hypothesis test). The first chunk loads both, so the whole page runs as one script.</p>
+<div class="chunk">
+<pre data-script="1 · Packages and data"><code class="r">library(mosaic)   # favstats(), formula t.test()
+library(dplyr)    # filter()
+library(ggplot2)  # QQ plots
+
+# Sept 10: minutes late arriving at LAX, typed in the notes
+aa_arrdelays = c(-66, 30, -15, 39, 10, 192, 4, 53, -22, -39, -28, -72, -32, 13,
+                 -14, 99, -24, -38, -40, -26, -17, 4, -25, -40, 87, -5, 23, -8)
+dl_arrdelays = c(-17, -13, -5, -40, 3, -1, -27, 31, -18, 11, -44, -4, -15, -7, -18,
+                 -11, -19, 104, -24, 36, 55, 3, -30, -5, 1, -9, -17, 0, -9, -18, 61)
+minlatearriving = c(aa_arrdelays, dl_arrdelays)          # one numeric column
+airline = c(rep("AA", length(aa_arrdelays)),             # matching group labels
+            rep("DL", length(dl_arrdelays)))
+twosampleex1.df = data.frame(airline, minlatearriving)   # 59 rows: 28 AA, 31 DL
+
+# Sept 22: 2010 median earnings of sampled counties, from Stallard's GitHub
+compare_parties.df = read.csv("https://raw.githubusercontent.com/Statman44/Data602/refs/heads/main/comp_demo_rep.csv")</code></pre>
+<p class="read"><b>Read:</b> nothing prints. <code>twosampleex1.df</code> has the delays in <code>minlatearriving</code> and the carrier in <code>airline</code>; <code>compare_parties.df</code> has one row per county, with the response in <code>Median.Earnings.2010</code> and the group in <code>whichway</code>.</p>
+</div>
+
+<h2>Conditions and how to check them</h2>
+<ol>
+  <li><b>Two independent random samples.</b> Check the design: separate random samples, or random assignment to the two groups, with nothing linking a value in one group to a value in the other. No R for this one.</li>
+  <li><b>Normal-looking data, or large samples.</b> The Sept 22 notes set the line at 25: below 25 in a group, its data must look Normal; with 25 or more in both, the Normality condition can be relaxed. Get each group’s size from <code>favstats</code>, then draw a QQ plot for each group.
+<div class="chunk">
+<pre data-script="2 · Group sizes and summaries"><code class="r">favstats(~ minlatearriving | airline,        # numeric variable | group label
+         data = twosampleex1.df)             # data frame holding both columns
+favstats(~ Median.Earnings.2010 | whichway,  # same for the counties
+         data = compare_parties.df)</code></pre>
+<pre class="out" data-out>  airline min  Q1 median   Q3 max      mean       sd  n missing
+1      AA -72 -29  -14.5 15.5 192  1.535714 54.73876 28       0
+2      DL -44 -18   -9.0  2.0 104 -1.483871 30.73312 31       0
+    whichway       min       Q1   median       Q3      max     mean       sd  n
+1   Democrat  5300.948 21348.64 26669.64 31343.86 52632.75 26487.54 7422.067 78
+2 Republican 18586.547 22345.32 25124.19 27291.99 43484.03 25289.78 4399.937 75
+  missing
+1       0
+2       0</pre>
+<p class="read"><b>Read:</b> the <code>n</code> column gives the group sizes (28 and 31 flights; 78 and 75 counties), all at least 25. <code>mean</code> and <code>sd</code> are \(\bar x\) and \(S\) for each group, used in the steps below. Rows come in alphabetical order of the label: AA before DL, Democrat before Republican.</p>
+</div>
+<div class="chunk">
+<pre data-script="3 · QQ plot for each group"><code class="r">ggplot(filter(twosampleex1.df, airline == "AA"),  # one group at a time
+       aes(sample = minlatearriving)) +           # sample = the numeric column
+  stat_qq(col = "blue") +                         # the data
+  stat_qq_line(col = "red")                       # straight reference line
+ggplot(filter(twosampleex1.df, airline == "DL"),
+       aes(sample = minlatearriving)) +
+  stat_qq(col = "blue") + stat_qq_line(col = "red")
+ggplot(filter(compare_parties.df, whichway == "Democrat"),
+       aes(sample = Median.Earnings.2010)) +
+  stat_qq(col = "blue") + stat_qq_line(col = "red")
+ggplot(filter(compare_parties.df, whichway == "Republican"),
+       aes(sample = Median.Earnings.2010)) +
+  stat_qq(col = "blue") + stat_qq_line(col = "red")</code></pre>
+<p class="read"><b>Read:</b> four plots, no printed numbers. Points close to the red line mean Normal-looking data. Both airline plots bend upward at the right end (a few very late flights), so the delays are right-skewed; the Sept 10 notes assume a Normal model for this example. The county plots follow the line through the middle, with a few high-earning counties above it at the top; with 78 and 75 counties the Normality condition is relaxed.</p>
+</div>
+  </li>
+  <li><b>Equal spreads are not needed.</b> Welch’s version lets σ₁ and σ₂ differ, which is what <code>var.equal = FALSE</code> means.</li>
+</ol>
+<p class="note">“Relaxed” is not “ignored”. In the Sept 22 cloud-seeding data both groups have 26 days, yet both QQ plots curve sharply, and the notes report the bootstrap interval instead of the t interval. Strong skew or big outliers send you to <a href="#/method/means-boot">bootstrap</a> or <a href="#/method/means-perm">permutation</a>.</p>
+
+<h2 id="ci">Steps: confidence interval</h2>
+<ol class="steps">
+  <li><b>Define the parameters in context.</b> μ₁ = the mean ___ of all ___; μ₂ = the mean ___ of all ___. R takes the groups in alphabetical order of their labels, so here the difference is \(\mu_{AA} - \mu_{DL}\).</li>
+  <li><b>Check the conditions</b> as above (chunks 2 and 3).</li>
+  <li><b>Compute</b>
+    \[(\bar X_1 - \bar X_2) \pm t_{1-\alpha/2,\;df}\sqrt{\frac{S_1^2}{n_1} + \frac{S_2^2}{n_2}}\]
+    <code>t.test</code> does all of it, and <code>$parameter</code> gives the Welch df.
+<div class="chunk">
+<pre data-script="4 · Confidence interval"><code class="r">t.test(~ minlatearriving | airline,   # response | group; difference is AA − DL
+       data = twosampleex1.df,        # data frame
+       conf.level = 0.95,             # 1 − α
+       var.equal = FALSE)$conf        # Welch; $conf keeps just the interval
+t.test(~ minlatearriving | airline,
+       data = twosampleex1.df,
+       conf.level = 0.95,
+       var.equal = FALSE)$parameter   # the Welch df</code></pre>
+<pre class="out" data-out>[1] -20.65071  26.68988
+attr(,"conf.level")
+[1] 0.95
+      df 
+41.53347 </pre>
+<p class="read"><b>Read:</b> the two numbers after the first <code>[1]</code> are the interval: −20.65 to 26.69 minutes. The number under <code>df</code> is the Welch df, 41.53.</p>
+</div>
+  </li>
+  <li><b>Or by hand, the Sept 10 route.</b> The multiplier is <code>qt(1 - alpha/2, df)</code>, and the notes take the integer part of df (41.533 becomes 41).
+<div class="chunk" data-anchor="r-hand">
+<pre data-script="5 · The same interval by hand"><code class="r">airstats = favstats(~ minlatearriving | airline,
+                    data = twosampleex1.df)
+n1 = airstats$n[1];  v1 = airstats$sd[1]^2   # row 1 is AA (alphabetical)
+n2 = airstats$n[2];  v2 = airstats$sd[2]^2   # row 2 is DL
+
+se = sqrt(v1/n1 + v2/n2)                     # standard error of xbar1 − xbar2
+df.welch = (v1/n1 + v2/n2)^2 /
+  ((v1/n1)^2/(n1 - 1) + (v2/n2)^2/(n2 - 1))  # Welch–Satterthwaite df
+df.welch
+
+xbar_diff = airstats$mean[1] - airstats$mean[2]   # observed difference, AA − DL
+xbar_diff
+t_mult = qt(0.975,                           # 1 − α/2 for 95%
+            41)                              # integer part of df, as the notes do
+xbar_diff - t_mult * se                      # lower bound
+xbar_diff + t_mult * se                      # upper bound</code></pre>
+<pre class="out" data-out>[1] 41.53347
+[1] 3.019585
+[1] -20.65994
+[1] 26.69911</pre>
+<p class="read"><b>Read:</b> df = 41.53 and the observed difference 3.02 minutes; the last two lines are the hand interval, −20.66 to 26.70. It differs from chunk 4 in the second decimal because <code>t.test</code> keeps df = 41.533 while the hand route uses 41. Say which you used.</p>
+</div>
+  </li>
+  <li><b>Interpret in context, then look at 0.</b> If 0 is inside, “no difference” is a plausible value. If the whole interval is above 0, the data point to μ₁ &gt; μ₂; below 0, to μ₁ &lt; μ₂.</li>
+</ol>
+
+<div class="box example" data-anchor="ex-airline">
+  <p class="box-label">Sept 10 · CI · airline arrival delays</p>
+  <p>American (\(n = 28\)): \(\bar x = 1.5357\), \(S = 54.739\) minutes. Delta (\(n = 31\)): \(\bar x = -1.4839\), \(S = 30.733\). Observed difference 3.0196 minutes, df = 41.53.</p>
+  <p>95% CI for \(\mu_{AA} - \mu_{DL}\): −20.65 to 26.69 minutes. Zero is well inside, so these data show no clear difference in mean arrival delay between the two airlines.</p>
+</div>
+
+<h2 id="test">Steps: hypothesis test</h2>
+<ol class="steps">
+  <li><b>Define the parameters in context.</b> μ₁ = the mean ___ of all ___; μ₂ = the mean ___ of all ___. The group you call 1 is the one you subtract from; R takes the labels in alphabetical order (here Democrat − Republican).</li>
+  <li><b>Write the hypotheses from the question wording</b>, before you look at the data.
+    <table>
+      <thead><tr><th>Wording about group 1 vs 2</th><th>H₀</th><th>Hₐ</th><th><code>alternative =</code></th></tr></thead>
+      <tbody>
+        <tr><td>higher, more, increased</td><td>\(\mu_1 \le \mu_2\)</td><td>\(\mu_1 &gt; \mu_2\)</td><td><code>"greater"</code></td></tr>
+        <tr><td>lower, less, decreased</td><td>\(\mu_1 \ge \mu_2\)</td><td>\(\mu_1 &lt; \mu_2\)</td><td><code>"less"</code></td></tr>
+        <tr><td>different, changed, any difference</td><td>\(\mu_1 = \mu_2\)</td><td>\(\mu_1 \ne \mu_2\)</td><td><code>"two.sided"</code></td></tr>
+      </tbody>
+    </table>
+  </li>
+  <li><b>Summarise each group</b> with <code>favstats</code> (chunk 2): \(\bar x\), \(S\) and \(n\) for each, and the observed difference \(\bar x_1 - \bar x_2\).</li>
+  <li><b>Compute the test statistic</b>, using 0 for \(\mu_1 - \mu_2\) because that is H₀’s value:
+    \[T_{obs} = \frac{(\bar X_1 - \bar X_2) - 0}{\sqrt{\dfrac{S_1^2}{n_1} + \dfrac{S_2^2}{n_2}}}\]
+    and the Welch df (formula in the Theory tab). <code>t.test</code> with the matching <code>alternative</code> does both.
+<div class="chunk">
+<pre data-script="6 · Welch t-test"><code class="r">t.test(~ Median.Earnings.2010 | whichway,   # response | group; Democrat − Republican
+       data = compare_parties.df,           # data frame
+       alternative = "greater",             # Hₐ: μ_Dem − μ_Rep &gt; 0
+       var.equal = FALSE)                   # Welch (R’s default, written out)</code></pre>
+<pre class="out" data-out>
+	Welch Two Sample t-test
+
+data:  Median.Earnings.2010 by whichway
+t = 1.2197, df = 126.05, p-value = 0.1124
+alternative hypothesis: true difference in means between group Democrat and group Republican is greater than 0
+95 percent confidence interval:
+ -429.4859       Inf
+sample estimates:
+  mean in group Democrat mean in group Republican 
+                26487.54                 25289.78 </pre>
+<p class="read"><b>Read:</b> <code>t</code> is \(T_{obs}\) = 1.2197, <code>df</code> = 126.05, <code>p-value</code> = 0.1124. Check the “alternative hypothesis” line says <i>greater than 0</i> for Democrat − Republican. The interval printed here is a one-sided lower bound (−429.49 to ∞), not a two-sided CI.</p>
+</div>
+  </li>
+  <li><b>Write the P-value as a probability, then compute it.</b> Right-tailed: \(P(T_{df} \ge T_{obs})\). Left-tailed: \(P(T_{df} \le T_{obs})\). Two-tailed: \(2\,P(T_{df} \ge |T_{obs}|)\). Store the test and pull the numbers out, or get the P-value from \(T_{obs}\) and df with <code>pt</code>.
+<div class="chunk">
+<pre data-script="7 · Pull out T, df and P"><code class="r">res = t.test(~ Median.Earnings.2010 | whichway,
+             data = compare_parties.df,
+             alternative = "greater")
+res$statistic    # T_obs   (the notes write $stat)
+res$parameter    # df
+res$p.value      # P-value
+pt(res$statistic,                # T_obs
+   res$parameter,                # df
+   lower.tail = FALSE)           # right tail P(T ≥ T_obs), as Hₐ is "greater"</code></pre>
+<pre class="out" data-out>       t 
+1.219684 
+      df 
+126.0506 
+[1] 0.1124309
+        t 
+0.1124309 </pre>
+<p class="read"><b>Read:</b> \(T_{obs}\) = 1.219684, df = 126.0506, P = 0.1124309; the <code>pt</code> line gives the same P-value from \(T_{obs}\) and df.</p>
+</div>
+    <p>For the other tails, with \(T_{obs}\) and df in hand:</p>
+<pre><code class="r">pt(T_obs, df)                                # left tail  P(T ≤ T_obs)
+2 * pt(abs(T_obs), df, lower.tail = FALSE)   # two-tailed</code></pre>
+    <p class="note">The notes write <code>1 - pt(1.2197, 126)</code>, which gives the same 0.1124 here. <code>lower.tail = FALSE</code> stays accurate when the P-value is tiny.</p>
+  </li>
+  <li><b>Decide.</b> P-value below α: reject H₀. Otherwise: fail to reject H₀.</li>
+  <li><b>Conclude in context</b>, using the template below.</li>
+  <li><b>If your Hₐ subtracts the other way round</b>, reorder the groups so the first level is your group 1, and set <code>alternative</code> to match. <span class="src-inline beyond">Beyond the notes</span>
+<div class="chunk">
+<pre data-script="8 · Changing the subtraction order"><code class="r">compare_parties.df$whichway = factor(compare_parties.df$whichway,       # the group column
+                                     levels = c("Republican", "Democrat"))  # first level = group 1
+t.test(~ Median.Earnings.2010 | whichway,
+       data = compare_parties.df,
+       alternative = "less")$p.value   # Rep − Dem &lt; 0: the same test</code></pre>
+<pre class="out" data-out>[1] 0.1124309</pre>
+<p class="read"><b>Read:</b> the same P-value, 0.1124: Republican − Democrat &lt; 0 is the same claim as Democrat − Republican &gt; 0.</p>
+</div>
+    <p class="note">Base R’s <code>t.test(minlatearriving ~ airline, data = twosampleex1.df)</code> gives identical results to the mosaic form (checked).</p>
+  </li>
+</ol>
+
+<div class="box example" data-anchor="ex-counties">
+  <p class="box-label">Sept 22 · Test · county median earnings</p>
+  <p>\(\mathrm{H_0}: \mu_{Dem} \le \mu_{Rep}\) against \(\mathrm{H_A}: \mu_{Dem} &gt; \mu_{Rep}\). Democrat counties: \(n = 78\), \(\bar x = 26487.54\), \(S = 7422.07\). Republican: \(n = 75\), \(\bar x = 25289.78\), \(S = 4399.94\).</p>
+  <p>\(T_{obs} = 1.2197\), df = 126.05, P-value \(= P(T_{126.05} \ge 1.2197) = 0.1124\).</p>
+  <p>0.1124 is not below 0.05, so we fail to reject H₀. These data do not provide sufficient evidence that counties that went Democrat have a higher mean 2010 median earnings than counties that went Republican.</p>
+</div>
+
+<h2>Conclusion templates</h2>
+<div class="box tmpl">
+  <p class="box-label">Meaning of the P-value</p>
+  <p>If H₀ were true, the probability that two new independent random samples of <span class="blank">n₁</span> and <span class="blank">n₂</span> would give a difference in sample means at least as extreme as <span class="blank">observed difference</span> is <span class="blank">P-value</span>.</p>
+  <p class="box-label">Reject H₀</p>
+  <p>Since the P-value of <span class="blank">P</span> is less than α = <span class="blank">0.05</span>, we reject H₀. These data provide evidence that the mean <span class="blank">variable</span> of all <span class="blank">population 1</span> is <span class="blank">higher / lower / different</span> than that of all <span class="blank">population 2</span>.</p>
+  <p class="box-label">Fail to reject H₀</p>
+  <p>Since the P-value of <span class="blank">P</span> is not less than α = <span class="blank">0.05</span>, we fail to reject H₀. These data do not provide sufficient evidence that the mean <span class="blank">variable</span> of all <span class="blank">population 1</span> is <span class="blank">higher / lower / different</span> than that of all <span class="blank">population 2</span>.</p>
+  <p class="box-label">Confidence interval</p>
+  <p>We are <span class="blank">95</span>% confident that the mean <span class="blank">variable</span> of all <span class="blank">population 1</span> minus the mean of all <span class="blank">population 2</span> is between <span class="blank">lower</span> and <span class="blank">upper</span> <span class="blank">units</span>.</p>
+</div>
+
+<h2>Traps</h2>
+<div class="box traps">
+  <p class="box-label">Watch for these</p>
+  <ul>
+    <li><b>Subtraction order.</b> R subtracts the groups in alphabetical order of their labels (AA − DL, Democrat − Republican). If your Hₐ is the other way round, flip the sign of everything or reorder the groups (step 8 of the test above), and set <code>alternative</code> to match.</li>
+    <li><b>A one-sided test gives a one-sided bound.</b> With <code>alternative = "greater"</code>, the interval R prints is a lower bound and ∞ (−429.49 to ∞ in the counties example). For a two-sided CI, run <code>t.test</code> with the default <code>"two.sided"</code>.</li>
+    <li><b>Tails come from the wording</b>, decided before you see the data.</li>
+    <li><b>Verdict direction.</b> A small P-value means reject H₀. Never write “accept H₀” or “reject Hₐ”. Failing to reject does not show that μ₁ = μ₂.</li>
+    <li><b>P-value wording</b> must contain “if H₀ were true” and “at least as extreme”.</li>
+    <li><b>Independent or paired?</b> If the rows are linked in pairs, this is the wrong tool: use <a href="#/method/paired">matched pairs</a>, where n is the number of pairs.</li>
+    <li><b><code>qt</code> gives the multiplier; <code>pt</code> gives a probability.</b> Mixing them up is exactly the slip in the Sept 10 text.</li>
+    <li><b>Pass columns, not the data frame:</b> <code>~ y | group</code> names the columns, <code>data =</code> names the data frame.</li>
+  </ul>
+</div>
+</template>
+
+<template data-tool="means-welch" data-tab="r">
+<p class="lead">The complete script from the Workflow tab: it loads the Sept 10 airline delays and the Sept 22 county earnings, checks the conditions, builds the airline CI two ways and runs the counties test. Course style uses the mosaic formula <code>~ y | group</code>. Every line was run in R against the course data; outputs match the notes.</p>
+<div data-full-script></div>
+
+<h2>Function notes</h2>
+<h3><code>favstats</code></h3>
+<pre><code class="r">favstats(~ minlatearriving | airline,   # ~ numeric variable | group label
+         data = twosampleex1.df)        # data frame holding both columns</code></pre>
+<p>One row per group, in alphabetical order of the label, with <code>n</code>, <code>mean</code> and <code>sd</code> among the columns. Add <code>$n[1]</code>, <code>$sd[2]</code> and so on to pull out one number.</p>
+
+<h3>QQ plot with <code>ggplot</code></h3>
+<pre><code class="r">ggplot(filter(twosampleex1.df,           # keep one group only ...
+              airline == "AA"),          # ... the rows where airline is AA
+       aes(sample = minlatearriving)) +  # sample = the numeric column
+  stat_qq(col = "blue") +                # the data points
+  stat_qq_line(col = "red")              # straight reference line</code></pre>
+<p>One plot per group. Points along the red line mean Normal-looking data; a bend at one end means skew.</p>
+
+<h3><code>t.test</code> (Welch)</h3>
+<pre><code class="r">t.test(~ Median.Earnings.2010 | whichway,   # ~ response | group; group 1 is first alphabetically
+       data = compare_parties.df,           # data frame holding both columns
+       alternative = "greater",             # "greater", "less" or "two.sided", from Hₐ
+       conf.level = 0.95,                   # 1 − α for the interval
+       var.equal = FALSE)                   # Welch: don't assume equal variances (the default)</code></pre>
+<p>One call gives the test and an interval. A one-sided <code>alternative</code> makes the interval one-sided too, so run it again with <code>"two.sided"</code> when you want a two-sided CI.</p>
+
+<h3><code>qt</code> and <code>pt</code></h3>
+<pre><code class="r">qt(0.975,              # area to the LEFT of the cut-off: 1 − α/2
+   41)                 # df
+pt(1.219684,           # a value of T, here T_obs
+   126.0506,           # df
+   lower.tail = FALSE) # FALSE: area to the right, P(T ≥ value)</code></pre>
+<p><code>qt</code> turns an area into a cut-off (the CI multiplier). <code>pt</code> turns a value into an area (a P-value).</p>
+
+<h2>Pulling out the numbers</h2>
+<pre><code class="r">res = t.test(~ Median.Earnings.2010 | whichway,
+             data = compare_parties.df,
+             alternative = "greater")
+res$statistic   # T_obs   (the notes write $stat)
+res$parameter   # df
+res$p.value     # P-value
+res$conf.int    # interval (the notes write $conf); one-sided here
+res$estimate    # the two sample means</code></pre>
+<pre class="out">       t 
+1.219684 
+      df 
+126.0506 
+[1] 0.1124309
+[1] -429.4859       Inf
+attr(,"conf.level")
+[1] 0.95
+  mean in group Democrat mean in group Republican 
+                26487.54                 25289.78 </pre>
+<p class="note">The notes’ <code>$stat</code> and <code>$conf</code> work because R completes a partial name when only one element matches. The full names are safer.</p>
+</template>
+
+<template data-tool="means-welch" data-tab="theory">
+<h2>The idea</h2>
+<p>Two samples give two means, and their difference \(\bar x_1 - \bar x_2\) is our best single guess at the difference between the population means. A fresh pair of samples would give a somewhat different difference. The method asks how much that difference wobbles from one pair of samples to the next, and then measures the observed difference in units of that wobble. A 3-minute gap in arrival delays means little when the typical wobble is about 12 minutes; it would mean a lot if the wobble were 1 minute.</p>
+<p>Symbols: \(\mu_1, \mu_2\) are the population means and \(\sigma_1, \sigma_2\) the population standard deviations. \(n_1, n_2\) are the sample sizes, \(\bar X_1, \bar X_2\) the sample means, and \(S_1, S_2\) the sample standard deviations.</p>
+
+<h2>Where the difference is centred</h2>
+<p>The difference of sample means is unbiased for the difference of population means (Sept 10):</p>
+\[\begin{aligned}
+E(\bar X_1 - \bar X_2) &= E(\bar X_1) - E(\bar X_2) \\
+&= \mu_1 - \mu_2
+\end{aligned}\]
+
+<h2>How much it wobbles</h2>
+<p>Because the two samples are independent, their variances add, even though the means are subtracted. Subtracting \(\bar X_2\) is adding \(-\bar X_2\), and multiplying by −1 leaves a variance unchanged because \((-1)^2 = 1\).</p>
+\[\begin{aligned}
+\operatorname{Var}(\bar X_1 - \bar X_2) &= \operatorname{Var}(\bar X_1) + \operatorname{Var}(\bar X_2) \\
+&= \frac{\sigma_1^2}{n_1} + \frac{\sigma_2^2}{n_2}
+\end{aligned}\]
+<p>The square root of this is the standard error of the difference. Independence is what makes the first line true, and that is why linked pairs need their own method.</p>
+
+<h2>Its shape</h2>
+<p>If both populations are Normal, each \(\bar X\) is Normal and so is their difference. If the samples are large, the Central Limit Theorem gives approximately the same result. Either way,</p>
+\[Z = \frac{(\bar X_1 - \bar X_2) - (\mu_1 - \mu_2)}{\sqrt{\dfrac{\sigma_1^2}{n_1} + \dfrac{\sigma_2^2}{n_2}}} \;\sim\; N(0, 1)\]
+
+<p class="see-block">Why putting S in place of σ turns the Normal into a t distribution is explained once in <a href="#/why/t-dist">Replacing σ with S: the t distribution</a>.</p>
+
+<h2>The Welch t statistic and its df</h2>
+<p>With \(S_1\) and \(S_2\) in place of \(\sigma_1\) and \(\sigma_2\), the ratio is approximately t:</p>
+\[T = \frac{(\bar X_1 - \bar X_2) - (\mu_1 - \mu_2)}{\sqrt{\dfrac{S_1^2}{n_1} + \dfrac{S_2^2}{n_2}}} \;\approx\; t_{df}\]
+<p>with the Welch–Satterthwaite degrees of freedom</p>
+\[df = \frac{\left(\dfrac{S_1^2}{n_1} + \dfrac{S_2^2}{n_2}\right)^2}{\dfrac{1}{n_1 - 1}\left(\dfrac{S_1^2}{n_1}\right)^2 + \dfrac{1}{n_2 - 1}\left(\dfrac{S_2^2}{n_2}\right)^2}\]
+
+<h3>Why the df looks like that <span class="src-inline beyond">Beyond the notes</span></h3>
+<p>In the one-sample case, \(S^2\) is tied to a χ² distribution with \(n - 1\) degrees of freedom, and that is where the t’s \(n - 1\) comes from. Here the estimated variance is a weighted sum of two such pieces, one from each group, and a sum like that is not exactly χ² for any df. Satterthwaite’s idea is to choose the df for which a single χ² piece would have the same mean and the same variance as this sum. That choice gives the formula above.</p>
+<p>The answer always lies between \(\min(n_1, n_2) - 1\) and \(n_1 + n_2 - 2\). It sits near the smaller end when one group’s term dominates the standard error, and near the top when the two terms are similar. Airline example: 41.5, between 27 and 57. Counties example: 126.05, between 74 and 151.</p>
+
+<h2>From the pivot to the confidence interval</h2>
+<p>Write \(t^* = t_{1-\alpha/2,\,df}\) and \(SE = \sqrt{S_1^2/n_1 + S_2^2/n_2}\). Start from the middle \(1 - \alpha\) of the t distribution and rearrange until \(\mu_1 - \mu_2\) stands alone:</p>
+\[\begin{aligned}
+1 - \alpha &= P\left(-t^* \le T \le t^*\right) \\
+&= P\left(-t^*\,SE \le (\bar X_1 - \bar X_2) - (\mu_1 - \mu_2) \le t^*\,SE\right) \\
+&= P\left((\bar X_1 - \bar X_2) - t^*\,SE \le \mu_1 - \mu_2 \le (\bar X_1 - \bar X_2) + t^*\,SE\right)
+\end{aligned}\]
+
+<h2>From the pivot to the test</h2>
+<p>A test assumes H₀ and asks how surprising the data are. Under H₀, \(\mu_1 - \mu_2 = 0\) (for a one-sided H₀ such as \(\mu_1 \le \mu_2\), the boundary value 0 is used). Putting 0 into \(T\) gives \(T_{obs}\), and the P-value is the probability, under that t distribution, of a value at least as extreme as \(T_{obs}\) in the direction of Hₐ.</p>
+
+<h2 data-anchor="duality">How the interval and the test agree <span class="src-inline beyond">Beyond the notes</span></h2>
+<p>The two-sided 95% interval excludes 0 exactly when the two-sided test has a P-value below 0.05, because both use the same estimate, standard error and df. A one-sided test pairs with a one-sided bound, which is why <code>alternative = "greater"</code> prints a lower bound and ∞. An interval that contains 0 says 0 is plausible. It does not say the difference is 0.</p>
+
+<h2>Why <code>var.equal = FALSE</code></h2>
+<p>An older “pooled” t-test assumes \(\sigma_1 = \sigma_2\) and combines the two sample variances into one. Welch’s version drops that assumption and pays for it with the approximate df. The course uses Welch throughout, and it is R’s default. <span class="src-inline beyond">Beyond the notes</span> on the pooled test: it is not in the notes.</p>
+</template>
+
+<!-- ======================= means-boot ======================= -->
+<template data-tool="means-boot" data-tab="workflow">
+<h2>Signals that point here</h2>
+<div class="signal-grid">
+  <div class="box">
+    <p class="box-label">Question wording</p>
+    <ul>
+      <li>“Compute a 95% bootstrap percentile confidence interval for μ₁ − μ₂.”</li>
+      <li>“Using 2000 iterations / bootstraps …”</li>
+      <li>A CI for a difference in means when the data are skewed or have big outliers.</li>
+    </ul>
+  </div>
+  <div class="box">
+    <p class="box-label">Data layout</p>
+    <p>The same as for the <a href="#/method/means-welch">Welch interval</a>: one numeric column plus a group label, different subjects in each group.</p>
+  </div>
+</div>
+
+<h2>The data used below</h2>
+<p>The Sept 22 cloud-seeding experiment: rainfall on 26 seeded and 26 unseeded days, randomly assigned.</p>
+<div class="chunk">
+<pre data-script="1 · Packages and data"><code class="r">library(mosaic)   # favstats(), qdata()
+library(dplyr)    # filter()
+library(ggplot2)  # QQ plots and histogram
+
+cloudseed.df = read.csv("https://raw.githubusercontent.com/Statman44/Data602/main/CloudSeedingData.csv")
+head(cloudseed.df, 3)   # first three rows
+tail(cloudseed.df, 3)   # last three rows</code></pre>
+<pre class="out" data-out>  RAINFALL TREATMENT
+1   1202.6  UNSEEDED
+2    830.1  UNSEEDED
+3    372.4  UNSEEDED
+   RAINFALL TREATMENT
+50     17.5    SEEDED
+51      7.7    SEEDED
+52      4.1    SEEDED</pre>
+<p class="read"><b>Read:</b> two columns, <code>RAINFALL</code> and <code>TREATMENT</code>. Rows 1 to 3 are UNSEEDED and rows 50 to 52 are SEEDED: the file lists the 26 unseeded days first, then the 26 seeded days. The notes’ loop below relies on that order.</p>
+</div>
+
+<h2>Conditions and how to check them</h2>
+<ol>
+  <li><b>Two independent random samples.</b> Same design check as the Welch interval. Here the days were randomly assigned to seeding.</li>
+  <li><b>Each sample is a fair picture of its population.</b> The bootstrap treats each sample as a stand-in for its population, so it cannot repair a sample that is tiny or unrepresentative. Check the group sizes.</li>
+  <li><b>No Normality condition.</b> This is why you are here: look at each group’s QQ plot or boxplot, and if the t conditions look shaky, the bootstrap is the fallback.
+<div class="chunk">
+<pre data-script="2 · Group sizes and QQ plots"><code class="r">favstats(~ RAINFALL | TREATMENT,                   # numeric variable | group label
+         data = cloudseed.df)
+ggplot(filter(cloudseed.df, TREATMENT == "SEEDED"),   # one group at a time
+       aes(sample = RAINFALL)) +
+  stat_qq(col = "blue") + stat_qq_line(col = "red")
+ggplot(filter(cloudseed.df, TREATMENT == "UNSEEDED"),
+       aes(sample = RAINFALL)) +
+  stat_qq(col = "purple") + stat_qq_line(col = "red")</code></pre>
+<pre class="out" data-out>  TREATMENT min     Q1 median      Q3    max     mean       sd  n missing
+1    SEEDED 4.1 98.125  221.6 406.025 2745.6 441.9846 650.7872 26       0
+2  UNSEEDED 1.0 24.825   44.2 159.200 1202.6 164.5885 278.4264 26       0</pre>
+<p class="read"><b>Read:</b> <code>n</code> = 26 in each group; seeded \(\bar x\) = 441.98, \(S\) = 650.79; unseeded \(\bar x\) = 164.59, \(S\) = 278.43. In both QQ plots the points sweep far above the red line at the right end: strong right skew, so the t interval is doubtful.</p>
+</div>
+  </li>
+</ol>
+
+<h2>Steps</h2>
+<ol class="steps">
+  <li><b>Find each group’s values and size.</b> The notes pick the groups by row number (rows 27 to 52 seeded, 1 to 26 unseeded, as chunk 1 shows); <code>filter()</code> by label, shown under step 3, does the same job without relying on row order. n₁ = n₂ = 26 here.</li>
+  <li><b>Choose B</b>, the number of resamples (the notes use 1000 or 2000). Use <code>set.seed()</code> if you need the same answer twice.</li>
+  <li><b>Resample each group separately, with replacement</b>, keeping its own sample size. Compute \(\bar x^*_1 - \bar x^*_2\) in the order the question asks for. Repeat B times.
+<div class="chunk" data-anchor="r-notes-boot">
+<pre data-script="3 · Bootstrap loop (the notes’ row-number version)"><code class="r">set.seed(109929)                             # the notes' seed: makes the run repeatable
+mean.seededunseeded = numeric(1000)          # B = 1000 bootstrap differences
+
+for(i in 1:1000){
+  temp.seeded = sample(cloudseed.df$RAINFALL[27:52],   # rows 27 to 52 are the SEEDED days
+                       26,                             # resample at the group's own size
+                       replace=TRUE)                   # with replacement: the bootstrap
+  temp.unseeded = sample(cloudseed.df$RAINFALL[1:26],  # rows 1 to 26 are the UNSEEDED days
+                         26,
+                         replace=TRUE)
+  mean.seededunseeded[i] = mean(temp.seeded) - mean(temp.unseeded)   # [i]: store in slot i
+}
+bootseedtounseed.df = data.frame(mean.seededunseeded)   # data frame for ggplot() and qdata()</code></pre>
+<p class="read"><b>Read:</b> nothing prints. <code>mean.seededunseeded</code> now holds 1000 values of seeded − unseeded, one per pair of resamples.</p>
+</div>
+    <p><b>The same loop, picking groups by label.</b> Row numbers only work if you know the row order, and here the notes’ own text gets it wrong. Selecting by label with <code>filter()</code> cannot be fooled by row order. Use this <i>instead of</i> the loop above, not as well:</p>
+<pre><code class="r">set.seed(109929)
+seeded   = filter(cloudseed.df, TREATMENT == "SEEDED")$RAINFALL     # group 1 values
+unseeded = filter(cloudseed.df, TREATMENT == "UNSEEDED")$RAINFALL   # group 2 values
+n.seeded   = length(seeded)     # 26  (length() is right for a vector)
+n.unseeded = length(unseeded)   # 26
+
+B = 1000                        # number of resamples (not the sample size)
+boot.diff = numeric(B)          # empty vector for the B differences
+
+for (i in 1:B) {
+  boot.seeded   = sample(seeded,           # resample group 1 ...
+                         n.seeded,         # ... at its own sample size
+                         replace = TRUE)   # with replacement
+  boot.unseeded = sample(unseeded,         # resample group 2 separately
+                         n.unseeded,
+                         replace = TRUE)
+  boot.diff[i] = mean(boot.seeded) - mean(boot.unseeded)
+}
+boot.df = data.frame(boot.diff)
+
+qdata(~ boot.diff,              # formula form of qdata works too
+      c(0.025, 0.975),
+      data = boot.df)</code></pre>
+<pre class="out">     2.5%     97.5% 
+ 47.81423 538.04048 </pre>
+    <p class="note">Run separately in R: with the same seed it draws exactly the same resamples as the row-number loop, so the interval is identical to step 5’s.</p>
+  </li>
+  <li><b>Plot</b> the B differences as a density-scale histogram.
+<div class="chunk" data-anchor="r-plot">
+<pre data-script="4 · Histogram of the bootstrap differences"><code class="r">ggplot(bootseedtounseed.df, aes(x = mean.seededunseeded)) +
+  geom_histogram(aes(y = after_stat(density)),   # density scale, as the notes ask
+                 col = "red", fill = "blue",
+                 bins = 20) +
+  xlab("Difference Between Mean Rainfall Amounts (Seeded - Unseeded)")</code></pre>
+<p class="read"><b>Read:</b> a plot, no numbers. The histogram is centred near the observed difference (about 277) and has a somewhat longer right tail, so expect a slightly lopsided interval.</p>
+</div>
+  </li>
+  <li><b>Take the percentiles</b> at α/2 and 1 − α/2 with <code>qdata()</code>: 0.025 and 0.975 for 95%.
+<div class="chunk">
+<pre data-script="5 · Percentile interval"><code class="r">qdata(mean.seededunseeded,      # the bootstrap statistic
+      c(0.025, 0.975),          # α/2 and 1 − α/2 for 95%
+      data = bootseedtounseed.df)</code></pre>
+<pre class="out" data-out>     2.5%     97.5% 
+ 47.81423 538.04048 </pre>
+<p class="read"><b>Read:</b> the numbers under <code>2.5%</code> and <code>97.5%</code> are the interval: 47.81 to 538.04 with this seed. The notes’ run gave 26.37 to 549.04 with the same seed because the notes ran their permutation loop first, which used up random numbers before this loop started. Without a seed your ends will move a little each run.</p>
+</div>
+  </li>
+  <li><b>Interpret in context, and look at 0.</b> An interval entirely above or below 0 points to a real difference in means. For comparison, the Welch t interval on the same data:
+<div class="chunk">
+<pre data-script="6 · Compare with the t interval"><code class="r">t.test(~ RAINFALL | TREATMENT,   # SEEDED − UNSEEDED (alphabetical)
+       data = cloudseed.df)$conf</code></pre>
+<pre class="out" data-out>[1]  -4.764295 559.556603
+attr(,"conf.level")
+[1] 0.95</pre>
+<p class="read"><b>Read:</b> −4.76 to 559.56. It includes 0 while the bootstrap interval does not; with QQ plots this curved, the notes report the bootstrap interval.</p>
+</div>
+  </li>
+</ol>
+
+<h2>Worked example from the notes</h2>
+<div class="box example">
+  <p class="box-label">Sept 22 · cloud seeding</p>
+  <p>26 seeded and 26 unseeded days, randomly assigned. Rainfall is strongly right-skewed: seeded \(\bar x = 441.98\), \(S = 650.79\); unseeded \(\bar x = 164.59\), \(S = 278.43\).</p>
+  <p>With B = 1000, the 95% bootstrap percentile CI for \(\mu_{seeded} - \mu_{unseeded}\) is 26.37 to 549.04.</p>
+  <p>The t interval, −4.76 to 559.56, was not used because both QQ plots curve sharply. Note that the two intervals disagree about whether 0 is plausible.</p>
+</div>
+
+<h2>Conclusion template</h2>
+<div class="box tmpl">
+  <p>We are <span class="blank">95</span>% confident that the mean <span class="blank">variable</span> of all <span class="blank">population 1</span> minus the mean of all <span class="blank">population 2</span> is between <span class="blank">lower</span> and <span class="blank">upper</span> <span class="blank">units</span>. The interval <span class="blank">does / does not</span> contain 0, so <span class="blank">a difference of zero is plausible / the data point to population 1 having the higher (lower) mean</span>.</p>
+</div>
+
+<h2>Traps</h2>
+<div class="box traps">
+  <p class="box-label">Watch for these</p>
+  <ul>
+    <li><b>n is not B.</b> Each resample has the group’s own size (n₁ or n₂). B is how many resamples you take.</li>
+    <li><b>Resample within each group.</b> Never pool the two groups and resample from the pool: pooling is what the permutation test does, and it builds in “no difference”.</li>
+    <li><b><code>replace = TRUE</code></b> for a bootstrap. <code>replace = FALSE</code> just reorders the same values and every resample gives the same mean. In mosaic terms: <code>resample()</code>, not <code>shuffle()</code>.</li>
+    <li><b>Percentiles, not ±1.96 SD.</b> The Sept 8 notes show the ±1.96 version assumes a symmetric bootstrap distribution; the percentile interval does not.</li>
+    <li><b>Your interval will differ a little from your neighbour’s.</b> That is simulation noise, not a mistake.</li>
+    <li><b>Keep the subtraction order</b> the same in the loop and in your written conclusion.</li>
+    <li><b>Code slips:</b> store with <code>[i]</code> inside the loop; pass a column vector to <code>sample()</code>. With mosaic loaded, <code>sample()</code> on a data frame draws whole rows, which is a different job.</li>
+  </ul>
+</div>
+</template>
+
+<template data-tool="means-boot" data-tab="r">
+<p class="lead">The complete script from the Workflow tab: it loads the Sept 22 cloud-seeding data, checks the groups, runs the notes’ row-number bootstrap loop with B = 1000, and reads off the 95% percentile interval next to the t interval. Every line was run in R.</p>
+<div data-full-script></div>
+
+<h2>Function notes</h2>
+<h3><code>sample</code> for a bootstrap</h3>
+<pre><code class="r">sample(cloudseed.df$RAINFALL[27:52],   # a column vector: one group's values
+       26,                             # how many to draw: that group's own n
+       replace = TRUE)                 # TRUE = bootstrap; FALSE would only reorder</code></pre>
+<p>One call is one resample of one group. The loop calls it once per group per round.</p>
+
+<h3><code>numeric</code> and <code>data.frame</code></h3>
+<pre><code class="r">mean.seededunseeded = numeric(1000)                      # 1000 empty slots, filled with [i]
+bootseedtounseed.df = data.frame(mean.seededunseeded)    # one column, same name, for ggplot/qdata</code></pre>
+
+<h3><code>geom_histogram</code> on the density scale</h3>
+<pre><code class="r">ggplot(bootseedtounseed.df,                      # data frame of bootstrap values
+       aes(x = mean.seededunseeded)) +           # the column to plot
+  geom_histogram(aes(y = after_stat(density)),   # bar heights as densities, not counts
+                 col = "red", fill = "blue",     # outline and fill colours
+                 bins = 20)                      # number of bars</code></pre>
+
+<h3><code>qdata</code></h3>
+<pre><code class="r">qdata(mean.seededunseeded,         # the column (or ~ column) holding the B values
+      c(0.025, 0.975),             # the lower and upper percentiles: α/2 and 1 − α/2
+      data = bootseedtounseed.df)  # data frame that holds the column</code></pre>
+<p>Returns the two cut-offs with their percent labels. For a 90% interval use <code>c(0.05, 0.95)</code>.</p>
+
+<h3><code>t.test</code>, for comparison</h3>
+<pre><code class="r">t.test(~ RAINFALL | TREATMENT,   # ~ response | group: SEEDED − UNSEEDED
+       data = cloudseed.df,      # data frame
+       conf.level = 0.95)$conf   # Welch is the default; $conf keeps the interval</code></pre>
+
+<h2>Pulling out the numbers</h2>
+<pre><code class="r">ci = qdata(mean.seededunseeded, c(0.025, 0.975), data = bootseedtounseed.df)
+ci[1]                          # lower bound
+ci[2]                          # upper bound</code></pre>
+<pre class="out">    2.5% 
+47.81423 
+   97.5% 
+538.0405 </pre>
+<p class="note">Numbers from the script’s seeded run.</p>
+
+<h2>Row numbers or <code>filter()</code>?</h2>
+<p>The script keeps the notes’ loop, which picks each group by row number. That is only safe once you have checked the row order (chunk 1 does). The <code>filter()</code> version under step 3 picks by label, so it does not depend on the row order, and with the same seed it gives the same interval.</p>
+
+<h2>Same thing with <code>do()</code>, as in Probability Module III</h2>
+<pre><code class="r">seeded   = filter(cloudseed.df, TREATMENT == "SEEDED")$RAINFALL
+unseeded = filter(cloudseed.df, TREATMENT == "UNSEEDED")$RAINFALL
+boot2 = do(1000) *                                     # repeat 1000 times
+  (mean(resample(seeded)) - mean(resample(unseeded)))  # resample() = sample(x, replace = TRUE)
+qdata(~ result,                                        # do() names the column "result"
+      c(0.025, 0.975),
+      data = boot2)</code></pre>
+<p class="note">Run in R with <code>set.seed(109929)</code> first: 40.76 to 558.31. The ends differ from the loop’s because the random draws are used in a different order, not because the method differs.</p>
+</template>
+
+<template data-tool="means-boot" data-tab="theory">
+<h2>The idea</h2>
+<p>We would like to see how \(\bar X_1 - \bar X_2\) varies across many pairs of samples, but we only have one pair. The bootstrap uses each sample as a stand-in for its population. The Sept 8 notes picture this as a population made of many exact copies of the sample. Drawing from that stand-in with replacement imitates drawing fresh samples from the real population.</p>
+<p>Symbols: \(n_1, n_2\) are the two sample sizes, \(B\) is the number of resamples, and \(\bar x^*_1 - \bar x^*_2\) is the difference computed from one pair of resamples (the bootstrap statistic).</p>
+
+<h2>Why resample each group separately</h2>
+<p>The data came from two independent samples of sizes \(n_1\) and \(n_2\). Each bootstrap round copies that design: \(n_1\) draws from group 1 and \(n_2\) draws from group 2. Each group keeps its own centre and spread, and nothing assumes the two means are equal. That is the right setting for estimating \(\mu_1 - \mu_2\), which is the job of a confidence interval.</p>
+
+<p class="see-block">What the bootstrap distribution tells you, the percentile interval, why B and n do different jobs, and how the bootstrap compares with permutation are explained once in <a href="#/why/simulation">Bootstrap and permutation</a>.</p>
+</template>
+
+<!-- ======================= means-perm ======================= -->
+<template data-tool="means-perm" data-tab="workflow">
+<h2>Signals that point here</h2>
+<div class="signal-grid">
+  <div class="box">
+    <p class="box-label">Question wording</p>
+    <ul>
+      <li>“Carry out a permutation test … use 1999 / 4999 permutations.”</li>
+      <li>“Did the treatment have an effect?” with a numeric outcome and two groups.</li>
+      <li>A test of two means when the t conditions are doubtful.</li>
+    </ul>
+  </div>
+  <div class="box">
+    <p class="box-label">Data layout</p>
+    <p>One numeric column plus a group label, for example <code>RAINFALL</code> and <code>TREATMENT</code>. Often a randomised experiment.</p>
+  </div>
+</div>
+
+<h2>The data used below</h2>
+<p>The Sept 22 cloud-seeding experiment: rainfall on 52 days, 26 randomly assigned to seeding.</p>
+<div class="chunk">
+<pre data-script="1 · Packages and data"><code class="r">library(mosaic)   # favstats(), mean(~ )
+library(dplyr)    # filter()
+library(ggplot2)  # optional ggplot histogram
+
+cloudseed.df = read.csv("https://raw.githubusercontent.com/Statman44/Data602/main/CloudSeedingData.csv")
+favstats(~ RAINFALL | TREATMENT,   # numeric variable | group label
+         data = cloudseed.df)</code></pre>
+<pre class="out" data-out>  TREATMENT min     Q1 median      Q3    max     mean       sd  n missing
+1    SEEDED 4.1 98.125  221.6 406.025 2745.6 441.9846 650.7872 26       0
+2  UNSEEDED 1.0 24.825   44.2 159.200 1202.6 164.5885 278.4264 26       0</pre>
+<p class="read"><b>Read:</b> 26 days in each group, 52 in all: these are the 26 and 52 in the loop below. Seeded \(\bar x\) = 441.98, \(S\) = 650.79; unseeded \(\bar x\) = 164.59, \(S\) = 278.43.</p>
+</div>
+
+<h2>Conditions and how to check them</h2>
+<ol>
+  <li><b>Two independent groups</b>, from random assignment or two independent random samples.</li>
+  <li><b>No Normality condition.</b> The Sept 22 notes call the permutation test condition free.</li>
+  <li><b>The test is of “no difference”.</b> Shuffling labels only makes sense if, under H₀, a value would be the same whichever group it was labelled. <span class="src-inline beyond">Beyond the notes</span></li>
+  <li><b>Strictly, it tests “same distribution”, not just “same mean”.</b> Shuffling treats the two groups as interchangeable, which is a stronger claim than equal means. If the spreads differ and the group sizes differ, the P-value for a difference in means can be off: too small or too large depending on which group is the more spread out. With equal group sizes, or similar spreads, this matters little. <span class="src-inline beyond">Beyond the notes</span> Compare the <code>n</code> and <code>sd</code> columns in chunk 1: here the spreads differ a lot, but the sizes are equal (26 and 26).</li>
+</ol>
+
+<h2>Steps</h2>
+<ol class="steps">
+  <li><b>Write the hypotheses</b> from the wording: H₀: μ₁ = μ₂ (or ≤ / ≥), and Hₐ with the matching direction.</li>
+  <li><b>Compute the observed difference</b> \(\bar x_1 - \bar x_2\), subtracting in the order Hₐ uses.
+<div class="chunk">
+<pre data-script="2 · Observed difference"><code class="r">obs.diff = mean(~ RAINFALL, data = filter(cloudseed.df, TREATMENT == "SEEDED")) -
+           mean(~ RAINFALL, data = filter(cloudseed.df, TREATMENT == "UNSEEDED"))
+obs.diff                          # seeded − unseeded, the order Hₐ uses</code></pre>
+<pre class="out" data-out>[1] 277.3962</pre>
+<p class="read"><b>Read:</b> the observed difference in mean rainfall, seeded − unseeded: 277.40.</p>
+</div>
+  </li>
+  <li><b>Shuffle the labels N times.</b> Each time, pick n₁ of the pooled \(n_1 + n_2\) values without replacement and call them group 1. The rest are group 2. Store the difference in means.
+<div class="chunk" data-anchor="r-loop">
+<pre data-script="3 · The permutation loop"><code class="r">set.seed(109929)                  # the notes' seed: makes the run repeatable
+N = 4999                          # permutations; with the observed one, 5000 in all
+perm.diff = numeric(N)            # empty vector for the shuffled differences
+
+for (i in 1:N) {
+  index = sample(52,              # pooled sample size, n1 + n2
+                 26,              # how many get the "seeded" label, n1
+                 replace = FALSE) # without replacement: a reshuffle
+  perm.diff[i] = mean(cloudseed.df$RAINFALL[index]) -    # rows labelled seeded
+                 mean(cloudseed.df$RAINFALL[-index])     # minus all the others
+}</code></pre>
+<p class="read"><b>Read:</b> nothing prints. <code>perm.diff</code> holds 4999 differences that chance alone produced, with the labels shuffled.</p>
+</div>
+  </li>
+  <li><b>Plot</b> the N differences with a vertical line at the observed difference.
+<div class="chunk">
+<pre data-script="4 · Picture"><code class="r">hist(perm.diff,                                  # the N shuffled differences
+     xlab = "Difference in mean rainfall (seeded - unseeded)",
+     main = "Permutation distribution",
+     col = "blue")
+abline(v = obs.diff, col = "red")                # where the real data sit</code></pre>
+<p class="read"><b>Read:</b> a plot, no numbers. The shuffled differences pile up around 0; the red line at 277.40 sits out in the right tail, with few shuffles beyond it.</p>
+</div>
+  </li>
+  <li><b>Compute the empirical P-value</b>, counting the observed arrangement as one more:
+    <table>
+      <thead><tr><th>Hₐ</th><th>P-value</th></tr></thead>
+      <tbody>
+        <tr><td>\(\mu_1 &gt; \mu_2\)</td><td>\(\dfrac{\#\{\text{perm} \ge \text{obs}\} + 1}{N + 1}\)</td></tr>
+        <tr><td>\(\mu_1 &lt; \mu_2\)</td><td>\(\dfrac{\#\{\text{perm} \le \text{obs}\} + 1}{N + 1}\)</td></tr>
+        <tr><td>\(\mu_1 \ne \mu_2\)</td><td>\(\dfrac{\#\{\text{perm} \ge |\text{obs}|\} + \#\{\text{perm} \le -|\text{obs}|\} + 1}{N + 1}\)</td></tr>
+      </tbody>
+    </table>
+<div class="chunk">
+<pre data-script="5 · Empirical P-value"><code class="r">(sum(perm.diff &gt;= obs.diff) + 1)/(N + 1)       # right-tailed, Hₐ: μ1 &gt; μ2
+(sum(perm.diff &lt;= obs.diff) + 1)/(N + 1)       # left-tailed,  Hₐ: μ1 &lt; μ2
+(sum(perm.diff &gt;= abs(obs.diff)) +
+   sum(perm.diff &lt;= -abs(obs.diff)) + 1)/(N + 1)  # two-tailed,   Hₐ: μ1 ≠ μ2</code></pre>
+<pre class="out" data-out>[1] 0.0218
+[1] 0.9784
+[1] 0.044</pre>
+<p class="read"><b>Read:</b> only the line matching your Hₐ is the P-value. Here Hₐ is right-tailed, so P = 0.0218 (first line). The two-tailed value, 0.044, is the third line.</p>
+</div>
+  </li>
+  <li><b>Decide.</b> P-value below α: reject H₀. Otherwise: fail to reject H₀.</li>
+  <li><b>Conclude in context.</b></li>
+</ol>
+
+<h2>Worked example from the notes</h2>
+<div class="box example">
+  <p class="box-label">Sept 22 · cloud seeding</p>
+  <p>\(\mathrm{H_0}: \mu_{seeded} = \mu_{unseeded}\) against \(\mathrm{H_A}: \mu_{seeded} &gt; \mu_{unseeded}\). Observed difference: 441.98 − 164.59 = 277.40.</p>
+  <p>N = 4999 relabellings of the 52 days. Empirical P-value \(= (\#\{\text{perm} \ge 277.40\} + 1)/5000 = 0.0218\).</p>
+  <p>0.0218 is below 0.05, so we reject H₀. These data provide evidence that seeding increases mean rainfall. Had the question asked about any difference, the two-tailed P-value would be 0.044.</p>
+</div>
+
+<h2>Conclusion templates</h2>
+<div class="box tmpl">
+  <p class="box-label">Meaning of the P-value</p>
+  <p>If H₀ were true, so that the group labels made no difference, the proportion of random relabellings giving a difference in means at least as extreme as <span class="blank">observed difference</span> is <span class="blank">P-value</span>.</p>
+  <p class="box-label">Decision and conclusion</p>
+  <p>Since the P-value of <span class="blank">P</span> is <span class="blank">less than / not less than</span> α = <span class="blank">0.05</span>, we <span class="blank">reject / fail to reject</span> H₀. These data <span class="blank">provide / do not provide sufficient</span> evidence that the mean <span class="blank">variable</span> for <span class="blank">group 1</span> is <span class="blank">higher / lower / different</span> than for <span class="blank">group 2</span>.</p>
+</div>
+
+<h2>Traps</h2>
+<div class="box traps">
+  <p class="box-label">Watch for these</p>
+  <ul>
+    <li><b><code>replace = FALSE</code></b> for a permutation: you are reshuffling labels, never repeating a value. In mosaic terms: <code>shuffle()</code>, not <code>resample()</code>.</li>
+    <li><b><code>sample(n.total, n1)</code></b> picks n₁ positions out of the pooled n. Not the other way round.</li>
+    <li><b>Parentheses:</b> <code>(count + 1)/(N + 1)</code>. Without them R computes count + 1/(N + 1).</li>
+    <li><b>Tails come from the wording.</b> The notes’ example is right-tailed. A two-tailed test counts both tails; the notes’ two-tailed line uses <code>perm &lt;= -obs</code>, which only works when obs is positive. <code>abs(obs)</code> works either way.</li>
+    <li><b>Order of subtraction</b> in the observed difference and in the loop must match Hₐ.</li>
+    <li><b>Code slips:</b> <code>[i]</code> to store each result, <code>[-index]</code> for the other group, <code>nrow()</code> rather than <code>length()</code> to count rows of a data frame.</li>
+    <li><b>Verdict and P-value wording</b>: as for every test, never “accept H₀”, and say “if H₀ were true” and “at least as extreme”.</li>
+    <li><b>Don’t rerun to chase a smaller P-value.</b> Different seeds give slightly different answers; report the run you did.</li>
+  </ul>
+</div>
+</template>
+
+<template data-tool="means-perm" data-tab="r">
+<p class="lead">The complete script from the Workflow tab: the Sept 22 cloud-seeding permutation test in the notes’ loop style, N = 4999. With <code>set.seed(109929)</code> it reproduces the notes’ 0.0218 and 0.044 exactly.</p>
+<div data-full-script></div>
+
+<h2>Function notes</h2>
+<h3><code>mean(~ )</code> on one group</h3>
+<pre><code class="r">mean(~ RAINFALL,                                  # ~ the numeric column
+     data = filter(cloudseed.df,                  # data: only the rows ...
+                   TREATMENT == "SEEDED"))        # ... of one group</code></pre>
+
+<h3><code>sample</code> for a permutation</h3>
+<pre><code class="r">sample(52,               # draw from the positions 1 to 52 (pooled n1 + n2)
+       26,               # how many positions get the group-1 label (n1)
+       replace = FALSE)  # FALSE = a reshuffle; TRUE would be a bootstrap</code></pre>
+<p>Returns 26 row numbers. <code>RAINFALL[index]</code> is the shuffled group 1 and <code>RAINFALL[-index]</code> (minus sign: every row except those) is the rest.</p>
+
+<h3><code>sum</code> of a comparison</h3>
+<pre><code class="r">sum(perm.diff &gt;= obs.diff)   # TRUE counts as 1, FALSE as 0: how many shuffles are at least obs</code></pre>
+
+<h3><code>hist</code> and <code>abline</code></h3>
+<pre><code class="r">hist(perm.diff,                     # a numeric vector (no data frame needed)
+     xlab = "...", main = "...",    # axis label and title
+     col = "blue")                  # bar colour
+abline(v = obs.diff,                # v = draw a vertical line at this x
+       col = "red")</code></pre>
+<p>The ggplot version needs a data frame first:</p>
+<pre><code class="r">perm.df = data.frame(perm.diff)
+ggplot(perm.df, aes(x = perm.diff)) +
+  geom_histogram(aes(y = after_stat(density)),   # density scale
+                 bins = 30, col = "red", fill = "blue") +
+  geom_vline(xintercept = obs.diff, col = "orange", linewidth = 1)</code></pre>
+
+<h2>Pulling out the numbers</h2>
+<pre><code class="r">p.right = (sum(perm.diff &gt;= obs.diff) + 1)/(N + 1)   # store the P-value you need
+p.right
+sum(perm.diff &gt;= obs.diff)                           # the count behind it</code></pre>
+<pre class="out">[1] 0.0218
+[1] 108</pre>
+
+<h2>Without hard-coded sizes</h2>
+<pre><code class="r">n1      = nrow(filter(cloudseed.df, TREATMENT == "SEEDED"))   # 26; nrow counts rows
+n.total = nrow(cloudseed.df)                                   # 52
+
+index = sample(n.total,           # draw positions from 1 to n.total ...
+               n1,                # ... and label n1 of them group 1
+               replace = FALSE)</code></pre>
+<p class="note">The same machinery on 0/1 data is the <a href="#/method/props-perm">permutation test for two proportions</a>.</p>
+</template>
+
+<template data-tool="means-perm" data-tab="theory">
+<h2>The idea</h2>
+<p>Suppose seeding does nothing. Then each day’s rainfall would have been the same whether that day was labelled “seeded” or “unseeded”, and the labels are just tags the random mechanism happened to hand out. So shuffle the tags, recompute the difference in means, and repeat. The shuffled differences show how big a gap chance alone produces. If the real gap sits far out in that distribution, “seeding does nothing” is hard to believe.</p>
+<p>It is like dealing the same 52 cards into two hands of 26 over and over, and checking how often one hand totals as much more than the other as the real deal did.</p>
+
+<p class="see-block">Why we sample random arrangements instead of listing them all is explained once in <a href="#/why/simulation">Bootstrap and permutation</a>.</p>
+
+<h2>The empirical P-value and the +1</h2>
+<p>The P-value is the proportion of arrangements giving a difference at least as extreme as the observed one, judged in Hₐ’s direction. The observed arrangement is itself one of the possible arrangements, so it is counted too: N shuffles plus the real one make N + 1.</p>
+\[P = \frac{\#\{\text{shuffled differences at least as extreme as obs}\} + 1}{N + 1}\]
+<p>With N = 4999 the denominator is a round 5000. The +1 also means the P-value is never exactly 0, which is right: a finite simulation cannot prove an outcome impossible. <span class="src-inline beyond">Beyond the notes</span> It also keeps the test from rejecting H₀ more often than α when H₀ is true.</p>
+
+<h2>One tail or two</h2>
+<p>For a right-tailed Hₐ, count shuffled differences at or above the observed one. For a two-tailed Hₐ, “at least as extreme” means at least as far from 0 in either direction, so count both \(\ge |\text{obs}|\) and \(\le -|\text{obs}|\). In the cloud-seeding data the two-tailed P-value (0.044) is close to double the one-tailed one (0.0218), because the permutation distribution is roughly symmetric around 0.</p>
+
+<p class="see-block">Why a permutation test needs no Normality condition, and what a small P-value lets you conclude (cause, or only a difference), are explained once in <a href="#/why/simulation">Bootstrap and permutation</a>.</p>
+
+<h2>Permutation or t-test?</h2>
+<p>When the t conditions hold, both give similar answers. When the data are strongly skewed with modest samples, as in the cloud-seeding rainfall, the permutation test is the safer choice. That is the pattern in the Sept 22 notes.</p>
+</template>

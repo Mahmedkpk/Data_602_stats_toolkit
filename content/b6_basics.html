@@ -1,0 +1,903 @@
+<!-- ======================= prob-obs ======================= -->
+<template data-tool="prob-obs" data-tab="workflow">
+<h2>Signals that point here</h2>
+<div class="signal-grid">
+  <div class="box">
+    <p class="box-label">Question wording</p>
+    <ul>
+      <li>“A <b>single</b> randomly chosen bag / caller / student …”</li>
+      <li>“What is the probability that one value is below 330?”, “Find the 90th percentile of X.”</li>
+      <li>The population’s μ and σ (or its whole model) are given.</li>
+    </ul>
+  </div>
+  <div class="box">
+    <p class="box-label">The switch to watch</p>
+    <p>One value → use σ itself. If the question says <b>sample mean</b> or <b>average of n</b>, you want <a href="#/method/prob-xbar">the sample-mean tool</a> and σ/√n instead.</p>
+  </div>
+</div>
+
+<h2>Conditions</h2>
+<ol>
+  <li><b>The population model is known</b>: Normal with given μ and σ, or another named model (exponential waiting time, binomial count …). For a single value there is no CLT to lean on: the model has to be right for X itself.</li>
+</ol>
+
+<h2>Steps</h2>
+<ol class="steps">
+  <li><b>Write the probability</b> in symbols: \(P(X \le a)\), \(P(X \ge a)\) or \(P(a \le X \le b)\). Then put the model’s parameters into R.
+<div class="chunk">
+<pre data-script="1 · The model"><code class="r">mu = 100       # population mean μ (Module II example)
+sigma = 15     # population SD σ: one value, so σ itself, not σ/√n</code></pre>
+<p class="read"><b>Read:</b> nothing prints. X is Normal with μ = 100 and σ = 15. The question is about one value, so the spread is σ.</p>
+</div></li>
+  <li><b>Standardise</b> (Normal): \(z = (x - \mu)/\sigma\), or let R do it by passing μ and σ.
+<div class="chunk">
+<pre data-script="2 · Standardise"><code class="r">z = (105 - mu) / sigma   # distance of 105 from μ, in SDs (σ, one value)
+z
+pnorm(z)                 # area to the left of z under N(0, 1)</code></pre>
+<pre class="out" data-out>[1] 0.3333333
+[1] 0.6305587</pre>
+<p class="read"><b>Read:</b> 105 is z = 0.333 SDs above the mean, and \(P(X \le 105) = 0.6306\).</p>
+</div></li>
+  <li><b>Compute</b> with <code>pnorm</code> (probability) or <code>qnorm</code> (percentile). For other models, use the matching <code>p…</code>/<code>q…</code> function (<a href="#/why/distributions">Distribution reference</a>).
+<div class="chunk">
+<pre data-script="3 · Probabilities and a percentile"><code class="r">pnorm(105, mu, sigma)                          # P(X &lt;= 105): x, μ, σ (the SD, not σ²)
+pnorm(105, mu, sigma) - pnorm(80, mu, sigma)   # P(80 &lt;= X &lt;= 105): left area minus left area
+pnorm(105, mu, sigma, lower.tail = FALSE)      # P(X &gt; 105): the right tail
+qnorm(0.90, mu, sigma)                         # 90th percentile: 90% of the area to its left
+qnorm(0.10)                                    # z with 10% below it (standard Normal)</code></pre>
+<pre class="out" data-out>[1] 0.6305587
+[1] 0.5393474
+[1] 0.3694413
+[1] 119.2233
+[1] -1.281552</pre>
+<p class="read"><b>Read:</b> the five lines in order: \(P(X \le 105) = 0.6306\), \(P(80 \le X \le 105) = 0.5393\), \(P(X &gt; 105) = 0.3694\), the 90th percentile is 119.22, and z = −1.2816 has 10% below it.</p>
+</div></li>
+  <li><b>Answer in context</b>, in the units of X.</li>
+</ol>
+
+<h2>Worked examples</h2>
+<div class="box example">
+  <p class="box-label">Module II · Normal, μ = 100, σ = 15</p>
+  <p>\(P(X \le 105) = 0.6306\); \(P(80 \le X \le 105) = 0.5393\); 90th percentile \(= 119.22\). These are steps 2 and 3 above.</p>
+</div>
+<div class="box example">
+  <p class="box-label">Sept 1 data · one caller’s wait, compared with an average of 100</p>
+  <p>Hold times are exponential with mean 2.5 hours (and SD 2.5). For <b>one</b> caller, \(P(X \ge 3.1) = e^{-3.1/2.5} = 0.2894\): common. For the <b>average</b> of 100 callers, \(P(\bar X \ge 3.1) = 0.0082\) (Sept 1): rare. Same cut-off, very different answers, because an average varies far less than a single value.</p>
+<div class="chunk">
+<pre data-script="4 · One wait vs an average of 100"><code class="r">1 - pexp(3.1,                                    # one caller: P(X &gt; 3.1)
+         1/2.5)                                  # rate = 1/β, not the mean β = 2.5
+pnorm(3.1, 2.5, 2.5/sqrt(100), lower.tail = FALSE)  # average of 100: SD σ/√n = 0.25
+qexp(0.05, 1/2.5)                                # 5th percentile of one wait (hours)</code></pre>
+<pre class="out" data-out>[1] 0.2893842
+[1] 0.008197536
+[1] 0.1282332</pre>
+<p class="read"><b>Read:</b> one caller waits 3.1 hours or more with probability 0.2894; the average of 100 does so with probability 0.0082. The third line: 5% of single waits are under 0.128 hours.</p>
+</div>
+</div>
+<div class="box example">
+  <p class="box-label">Practice midterm <span class="src-inline sessions">From our sessions</span></p>
+  <p>Fill weights are Normal with μ = 340 g, σ = 8 g. One bag: \(P(X &lt; 330) = 0.1056\), using σ = 8. (For the mean of 16 bags it would be σ/√16 = 2.)</p>
+<div class="chunk">
+<pre data-script="5 · Practice midterm: one bag"><code class="r">pnorm(330, 340, 8)              # one bag: σ = 8
+pnorm(330, 340, 8/sqrt(16))     # the mean of 16 bags: σ/√16 = 2 (for contrast)</code></pre>
+<pre class="out" data-out>[1] 0.1056498
+[1] 2.866516e-07</pre>
+<p class="read"><b>Read:</b> the first line is the answer for one bag, 0.1056. The second shows how much smaller the chance is for an average of 16 bags (about 3 in 10 million): same cut-off, a spread four times smaller.</p>
+</div>
+</div>
+
+<h2>Conclusion template</h2>
+<div class="box tmpl">
+  <p>The probability that a single randomly chosen <span class="blank">unit</span> has <span class="blank">X</span> <span class="blank">below / above / between</span> <span class="blank">value(s)</span> is <span class="blank">P</span>.</p>
+</div>
+
+<h2>Traps</h2>
+<div class="box traps">
+  <p class="box-label">Watch for these</p>
+  <ul>
+    <li><b>One observation: σ. A sample mean: σ/√n.</b> The most common slip: read the question for “sample mean”, “average” or “n =” before choosing.</li>
+    <li><b><code>pnorm(x, mean, sd)</code> takes the SD</b>, not the variance.</li>
+    <li><b><code>pnorm</code> gives the area to the left.</b> For “more than”, use <code>lower.tail = FALSE</code> or <code>1 - pnorm(…)</code>.</li>
+    <li><b>Exponential in R takes the rate</b> 1/β, not the mean β: <code>pexp(x, 1/2.5)</code>.</li>
+  </ul>
+</div>
+</template>
+
+<template data-tool="prob-obs" data-tab="r">
+<p class="lead">The script runs the Module II Normal example (μ = 100, σ = 15), the Sept 1 exponential wait for one caller against an average of 100, and the one-bag practice question. No data file is needed.</p>
+<div data-full-script></div>
+
+<h2>Function notes</h2>
+<pre><code class="r">pnorm(105,                 # q: the cut-off x
+      mean = 100,          # μ of the population
+      sd = 15,             # σ: the SD, not the variance
+      lower.tail = TRUE)   # TRUE (default): P(X &lt;= x); FALSE: P(X &gt; x)</code></pre>
+<p><code>pnorm</code> turns a value into a probability. Called with only a z-value, it uses the standard Normal (mean 0, SD 1).</p>
+<pre><code class="r">qnorm(0.90,                # p: the area to the LEFT of the value you want
+      mean = 100,          # μ
+      sd = 15)             # σ</code></pre>
+<p><code>qnorm</code> runs the other way: from a left-tail area to the value. For an upper percentile, give the left area (the value with 5% above it is <code>qnorm(0.95, …)</code>).</p>
+<pre><code class="r">pexp(3.1,                  # q: the cut-off
+     rate = 1/2.5,         # rate = 1/β; the mean β is 2.5 hours
+     lower.tail = TRUE)    # P(X &lt;= 3.1); 1 - pexp(...) gives P(X &gt; 3.1)
+qexp(0.05,                 # p: left-tail area
+     rate = 1/2.5)         # same rate</code></pre>
+<p>The exponential’s R functions take the rate, not the mean. Every other named model follows the same <code>p…</code>/<code>q…</code> pattern.</p>
+
+<h2>Pulling out the numbers</h2>
+<p>Each call returns a single number. Store it and round it for the write-up:</p>
+<pre><code class="r">p_one = pnorm(330, 340, 8)   # store the probability
+round(p_one, 4)              # 4 decimals for the answer</code></pre>
+<pre class="out">[1] 0.1056</pre>
+</template>
+
+<template data-tool="prob-obs" data-tab="theory">
+<h2>The idea</h2>
+<p>A probability model describes how one randomly chosen value behaves. For the Normal, the whole shape is fixed by μ and σ, so every Normal probability can be read off one standard curve once you measure distances in SDs.</p>
+<p>Symbols: X is one value from the population; μ and σ its mean and SD; Z the standard Normal.</p>
+<h2>Standardising</h2>
+\[Z = \frac{X - \mu}{\sigma} \sim N(0, 1)\]
+\[P(X \le a) = P\left(Z \le \frac{a - \mu}{\sigma}\right)\]
+<p>For a percentile, run it backwards: find z with <code>qnorm(p)</code>, then \(x = \mu + z\sigma\).</p>
+<h2>Why σ and not σ/√n</h2>
+<p>σ is the spread of individual values. Averaging n independent values cancels some of the ups and downs, which is why a sample mean has the smaller spread σ/√n (Sept 1). A question about one value is a question about the population’s own spread.</p>
+</template>
+
+<!-- ======================= prob-xbar ======================= -->
+<template data-tool="prob-xbar" data-tab="workflow">
+<h2>Signals that point here</h2>
+<div class="signal-grid">
+  <div class="box">
+    <p class="box-label">Question wording</p>
+    <ul>
+      <li>“A random sample of n = 100 callers … the <b>mean</b> waiting time …”</li>
+      <li>“5% of the time, the sample mean will be at most what value?”</li>
+      <li>“How likely is a sample mean of 3.1 hours?”</li>
+    </ul>
+  </div>
+  <div class="box">
+    <p class="box-label">The switch to watch</p>
+    <p>An average of n values → σ/√n. One value → <a href="#/method/prob-obs">σ itself</a>.</p>
+  </div>
+</div>
+
+<h2>Conditions</h2>
+<ol>
+  <li><b>μ and σ of the population are known.</b></li>
+  <li><b>The population is Normal, or n is large.</b> The notes use n ≥ 25 for the CLT. The Sept 1 simulation shows means of exponential waits looking Normal by about n = 25 to 30.
+<p>Check by simulation <span class="src-inline">New — check me</span>: draw many samples of size n from the population model and look at the means.</p>
+<div class="chunk">
+<pre data-script="1 · Check the CLT by simulation"><code class="r">library(mosaic)                                          # favstats()
+set.seed(2026)                                           # fixes the random draws
+xbars = replicate(1000,                                  # 1000 samples ...
+                  mean(rexp(100, rate = 1/2.5)))         # ... each the mean of n = 100 exponential waits
+favstats(xbars)                                          # centre and spread of the 1000 means</code></pre>
+<pre class="out" data-out>      min       Q1   median       Q3      max    mean        sd    n missing
+ 1.757732 2.321792 2.498756 2.686367 3.721919 2.50249 0.2567411 1000       0</pre>
+<p class="read"><b>Read:</b> <code>mean</code> is close to μ = 2.5 and <code>sd</code> is close to σ/√n = 0.25, even though single waits are strongly skewed. Without the seed your numbers will differ slightly.</p>
+</div></li>
+</ol>
+
+<h2>Steps</h2>
+<ol class="steps">
+  <li><b>State the distribution of \(\bar X\)</b>: approximately Normal with mean μ and SD \(\sigma/\sqrt n\).
+<div class="chunk">
+<pre data-script="2 · The model for X-bar"><code class="r">mu = 2.5               # population mean μ (hours)
+sigma = 2.5            # population SD σ of ONE wait
+n = 100                # sample size
+se = sigma / sqrt(n)   # SD of the sample mean: σ/√n, not σ
+se</code></pre>
+<pre class="out" data-out>[1] 0.25</pre>
+<p class="read"><b>Read:</b> the SD of \(\bar X\) is 0.25 hours, ten times smaller than the SD of one wait.</p>
+</div></li>
+  <li><b>Write the probability</b> about \(\bar X\).</li>
+  <li><b>Standardise with σ/√n</b>: \(z = (\bar x - \mu)/(\sigma/\sqrt n)\). This is the notes’ route.
+<div class="chunk">
+<pre data-script="3 · The notes’ z form"><code class="r">(c(2.25, 2.6, 3.1) - mu) / se    # z-values for the three cut-offs, using se
+pnorm(0.400) - pnorm(-1.000)     # (a) P(-1 &lt;= Z &lt;= 0.4)
+qnorm(0.05)                      # (b) z with 5% below it
+mu + qnorm(0.05) * se            # (b) work back to the X-bar scale
+1 - pnorm(2.400)                 # (c) P(Z &gt;= 2.4)</code></pre>
+<pre class="out" data-out>[1] -1.0  0.4  2.4
+[1] 0.4967665
+[1] -1.644854
+[1] 2.088787
+[1] 0.008197536</pre>
+<p class="read"><b>Read:</b> the cut-offs are z = −1, 0.4 and 2.4. Then (a) 0.4968; (b) z = −1.6449, which puts the 5th percentile of \(\bar X\) at 2.0888 hours; (c) 0.0082.</p>
+</div></li>
+  <li><b>Compute</b> with <code>pnorm</code> or <code>qnorm</code>, passing <code>sigma/sqrt(n)</code> as the SD. Same answers in one line each.
+<div class="chunk">
+<pre data-script="4 · Direct, with sd = sigma/sqrt(n)"><code class="r">pnorm(2.6, mu, se) - pnorm(2.25, mu, se)   # (a) P(2.25 &lt;= X-bar &lt;= 2.6)
+qnorm(0.05, mu, se)                        # (b) 5th percentile of X-bar
+pnorm(3.1, mu, se, lower.tail = FALSE)     # (c) P(X-bar &gt;= 3.1)</code></pre>
+<pre class="out" data-out>[1] 0.4967665
+[1] 2.088787
+[1] 0.008197536</pre>
+<p class="read"><b>Read:</b> 0.4968, 2.0888 hours and 0.0082, matching step 3. Passing <code>sigma</code> instead of <code>se</code> in (c) would give 0.405: the one-value answer, not the answer for a mean.</p>
+</div></li>
+  <li><b>Answer in context</b>.</li>
+</ol>
+
+<h2>Worked example from the notes</h2>
+<div class="box example" data-anchor="ex-wait">
+  <p class="box-label">Sept 1 · mean hold time of 100 callers</p>
+  <p>Individual waits: μ = 2.5 h, σ = 2.5 h (exponential). For n = 100, \(\bar X\) is approximately Normal with mean 2.5 and SD \(2.5/\sqrt{100} = 0.25\).</p>
+  <p>(a) \(P(2.25 \le \bar X \le 2.6) = P(-1.00 \le Z \le 0.40) = 0.4968\).</p>
+  <p>(b) 5th percentile: \(2.5 - 1.6449 \times 0.25 = 2.0888\) hours.</p>
+  <p>(c) \(P(\bar X \ge 3.1) = P(Z \ge 2.40) = 0.0082\). A mean of 3.1 hours would be very unusual if μ really were 2.5.</p>
+</div>
+
+<h2>Conclusion template</h2>
+<div class="box tmpl">
+  <p>For random samples of <span class="blank">n</span> <span class="blank">units</span>, the probability that the sample mean <span class="blank">X</span> is <span class="blank">below / above / between</span> <span class="blank">value(s)</span> is <span class="blank">P</span>.</p>
+</div>
+
+<h2>Traps</h2>
+<div class="box traps">
+  <p class="box-label">Watch for these</p>
+  <ul>
+    <li><b>σ/√n for a sample mean, σ for one observation.</b> Using 2.5 instead of 0.25 in (c) gives 0.405 instead of 0.0082.</li>
+    <li><b>√n, not n.</b> The SD shrinks with the square root of the sample size.</li>
+    <li><b>The CLT is about \(\bar X\), not about individual values.</b> The waits themselves stay exponential however big n is.</li>
+    <li><b>Percentile of \(\bar X\)</b>: \(\mu + z\,\sigma/\sqrt n\), or <code>qnorm(p, mu, sigma/sqrt(n))</code>.</li>
+  </ul>
+</div>
+</template>
+
+<template data-tool="prob-xbar" data-tab="r">
+<p class="lead">The script checks the CLT by simulation, then answers the three Sept 1 waiting-time questions (μ = σ = 2.5 hours, n = 100) two ways: the notes’ z route and direct calls with sd = σ/√n.</p>
+<div data-full-script></div>
+
+<h2>Function notes</h2>
+<pre><code class="r">pnorm(3.1,                 # q: the cut-off for the sample mean
+      mean = mu,           # μ: X-bar is centred on the population mean
+      sd = sigma/sqrt(n),  # σ/√n: the SD of X-bar, NOT σ
+      lower.tail = FALSE)  # P(X-bar &gt; 3.1); default TRUE gives the left area</code></pre>
+<p>The only change from a one-value question is the <code>sd</code> argument.</p>
+<pre><code class="r">qnorm(0.05,                # p: the area to the left of the value you want
+      mean = mu,           # μ
+      sd = sigma/sqrt(n))  # σ/√n</code></pre>
+<p>Gives the sample-mean value with 5% of sample means below it. The notes do the same in two steps: <code>qnorm(0.05)</code>, then μ + z × σ/√n.</p>
+<pre><code class="r">replicate(1000,                          # number of simulated samples
+          mean(rexp(100,                 # n = 100 values per sample
+                    rate = 1/2.5)))      # exponential with mean 2.5 (rate = 1/mean)</code></pre>
+<p>Repeats the expression in the second argument and collects the results in a vector. <span class="src-inline">New — check me</span></p>
+<pre><code class="r">favstats(xbars)    # mosaic: min, quartiles, mean, sd, n of a vector</code></pre>
+
+<h2>Pulling out the numbers</h2>
+<pre><code class="r">favstats(xbars)$sd                              # just the SD of the simulated means
+round(pnorm(3.1, mu, se, lower.tail = FALSE), 4) # the answer to (c), 4 decimals</code></pre>
+<pre class="out">[1] 0.2567411
+[1] 0.0082</pre>
+</template>
+
+<template data-tool="prob-xbar" data-tab="theory">
+<h2>The idea</h2>
+<p>Averages are steadier than single values: highs and lows partly cancel. The CLT says more: whatever the population’s shape, the average of many independent values is close to Normal, centred on μ, with spread σ/√n.</p>
+<p>Symbols: \(X_1, \dots, X_n\) are the sample values; μ and σ the population mean and SD; \(\bar X\) the sample mean.</p>
+<p class="see-block">The centre and spread of \(\bar X\), and the Central Limit Theorem that gives its shape, are explained once in <a href="#/why/clt">The sample mean and the CLT</a>.</p>
+</template>
+
+<!-- ======================= prob-phat ======================= -->
+<template data-tool="prob-phat" data-tab="workflow">
+<h2>Signals that point here</h2>
+<div class="signal-grid">
+  <div class="box">
+    <p class="box-label">Question wording</p>
+    <ul>
+      <li>“30% of Albertans support … A random sample of 1500 is taken. What is the probability that between 29% and 33% of the sample support it?”</li>
+      <li>“85% of such samples will have a sample proportion of at most what?”</li>
+      <li>“How likely is a sample proportion of 19%?”</li>
+    </ul>
+  </div>
+  <div class="box">
+    <p class="box-label">Data layout</p>
+    <p>A known population proportion p and a sample size n. No data yet.</p>
+  </div>
+</div>
+
+<h2 data-anchor="conditions">Conditions</h2>
+<ol>
+  <li><b>p known</b>, and a random sample of n independent yes/no outcomes.</li>
+  <li><b>np ≥ 10 and n(1 − p) ≥ 10</b>, so the Normal approximation holds. For n = 1500, p = 0.30: 450 and 1050.
+<div class="chunk">
+<pre data-script="1 · Inputs and the size rule"><code class="r">mean_p = 0.30           # population proportion p (a proportion, not 30)
+n_ab = 1500             # sample size
+n_ab * mean_p           # np: expected yeses
+n_ab * (1 - mean_p)     # n(1 - p): expected noes</code></pre>
+<pre class="out" data-out>[1] 450
+[1] 1050</pre>
+<p class="read"><b>Read:</b> 450 and 1050, both at least 10, so the Normal model for \(\hat p\) is fine.</p>
+</div></li>
+</ol>
+
+<h2>Steps</h2>
+<ol class="steps">
+  <li><b>Check the size rule</b> (done above).</li>
+  <li><b>State the distribution of \(\hat p\)</b>: approximately Normal with mean p and SD \(\sqrt{p(1-p)/n}\).
+<div class="chunk">
+<pre data-script="2 · SD of p-hat"><code class="r">sd_p = sqrt(mean_p * (1 - mean_p) / n_ab)   # SD of p-hat: root over the whole fraction
+sd_p</code></pre>
+<pre class="out" data-out>[1] 0.01183216</pre>
+<p class="read"><b>Read:</b> \(\hat p\) from samples of 1500 has SD 0.0118, a bit over one percentage point.</p>
+</div></li>
+  <li><b>Write the probability</b> about \(\hat p\) and standardise.
+<div class="chunk">
+<pre data-script="3 · z-values"><code class="r">(c(0.29, 0.33) - mean_p) / sd_p   # (a) the two cut-offs as z-values
+z_val_c = (0.19 - mean_p) / sd_p  # (c) z for a sample proportion of 0.19
+z_val_c</code></pre>
+<pre class="out" data-out>[1] -0.8451543  2.5354628
+[1] -9.296697</pre>
+<p class="read"><b>Read:</b> 29% and 33% sit at z = −0.8452 and z = 2.5355; 19% sits 9.3 SDs below p.</p>
+</div></li>
+  <li><b>Compute</b> with <code>pnorm</code>/<code>qnorm</code>, passing <code>sqrt(p*(1-p)/n)</code> as the SD.
+<div class="chunk">
+<pre data-script="4 · Probabilities and a percentile"><code class="r">pnorm(0.33, mean_p, sd_p) - pnorm(0.29, mean_p, sd_p)   # (a) P(0.29 &lt;= p-hat &lt;= 0.33)
+pnorm(2.5359) - pnorm(-0.8453)                          # (a) the notes' route, rounded z-values
+qnorm(0.85, mean_p, sd_p)                               # (b) 85th percentile of p-hat
+pnorm(z_val_c)                                          # (c) P(p-hat &lt;= 0.19)</code></pre>
+<pre class="out" data-out>[1] 0.7953727
+[1] 0.7954204
+[1] 0.3122632
+[1] 7.243832e-21</pre>
+<p class="read"><b>Read:</b> (a) 0.7954 both ways; (b) 85% of samples give \(\hat p \le 0.3123\); (c) 7.24e-21, which is \(7.24 \times 10^{-21}\): essentially zero.</p>
+</div></li>
+  <li><b>Answer in context.</b></li>
+</ol>
+
+<h2>Worked example from the notes</h2>
+<div class="box example" data-anchor="ex-alberta">
+  <p class="box-label">Sept 1 · support for an Alberta referendum, p = 0.30, n = 1500</p>
+  <p>SD of \(\hat p\): \(\sqrt{0.3 \times 0.7/1500} = 0.01183\).</p>
+  <p>(a) \(P(0.29 \le \hat p \le 0.33) = P(-0.8452 \le Z \le 2.5355) = 0.7954\).</p>
+  <p>(b) 85th percentile: \(0.30 + 1.0364 \times 0.01183 = 0.3123\).</p>
+  <p>(c) \(P(\hat p \le 0.19) = P(Z \le -9.30) \approx 7 \times 10^{-21}\): if support were still 30%, a poll showing 19% would be essentially impossible, which says support has fallen.</p>
+</div>
+
+<h2>Conclusion template</h2>
+<div class="box tmpl">
+  <p>For random samples of <span class="blank">n</span>, the probability that the sample proportion who <span class="blank">attribute</span> is <span class="blank">below / above / between</span> <span class="blank">value(s)</span> is <span class="blank">P</span>.</p>
+</div>
+
+<h2>Traps</h2>
+<div class="box traps">
+  <p class="box-label">Watch for these</p>
+  <ul>
+    <li><b>Use the population p in the SD</b>, \(\sqrt{p(1-p)/n}\), not a sample value.</li>
+    <li><b>Square root over the whole fraction</b>: <code>sqrt(p*(1-p)/n)</code>.</li>
+    <li><b>Proportions, not percentages</b>: 0.30, not 30.</li>
+    <li><b>Check np and n(1 − p)</b> before trusting the Normal; for a small n use the binomial (<code>pbinom</code>) instead.</li>
+  </ul>
+</div>
+</template>
+
+<template data-tool="prob-phat" data-tab="r">
+<p class="lead">The script answers the three Sept 1 Alberta questions (p = 0.30, n = 1500): size check, SD of p̂, z-values, then the probabilities and the percentile.</p>
+<div data-full-script></div>
+
+<h2>Function notes</h2>
+<pre><code class="r">sqrt(mean_p *          # p
+     (1 - mean_p) /    # times 1 - p
+     n_ab)             # divided by n, all under the root</code></pre>
+<p>The SD of \(\hat p\). The parentheses of <code>sqrt()</code> must cover the whole fraction.</p>
+<pre><code class="r">pnorm(0.33,            # q: the cut-off, as a proportion
+      mean = mean_p,   # p: p-hat is centred on the population proportion
+      sd = sd_p,       # √(p(1 − p)/n)
+      lower.tail = TRUE) # P(p-hat &lt;= 0.33); FALSE for the upper tail</code></pre>
+<pre><code class="r">qnorm(0.85,            # p: area to the left of the value you want
+      mean = mean_p,   # p
+      sd = sd_p)       # √(p(1 − p)/n)</code></pre>
+
+<h2>Pulling out the numbers</h2>
+<p>Very small probabilities print in scientific notation. The notes switch it off with <code>options(scipen = 999)</code>; <code>format()</code> or <code>signif()</code> do the same for one number without changing the session:</p>
+<pre><code class="r">pnorm(z_val_c)                          # default print
+format(pnorm(z_val_c), scientific = FALSE) # all the zeros, as in the notes
+signif(pnorm(z_val_c), 3)               # three significant figures</code></pre>
+<pre class="out">[1] 7.243832e-21
+[1] "0.000000000000000000007243832"
+[1] 7.24e-21</pre>
+</template>
+
+<template data-tool="prob-phat" data-tab="theory">
+<h2>The idea</h2>
+<p>Code each person 1 or 0. Then \(\hat p\) is a sample mean of 0s and 1s, so everything about sample means applies, with the Bernoulli’s mean p and variance p(1 − p).</p>
+<p>Symbols: p is the population proportion; \(\hat p = (X_1 + \dots + X_n)/n\) with each \(X_i\) 0 or 1.</p>
+<p class="see-block">The centre, spread and Normal shape of \(\hat p\) are explained once in <a href="#/why/phat">The sample proportion</a>.</p>
+</template>
+
+<!-- ======================= prob-s2 ======================= -->
+<template data-tool="prob-s2" data-tab="workflow">
+<h2>Signals that point here</h2>
+<div class="signal-grid">
+  <div class="box">
+    <p class="box-label">Question wording</p>
+    <ul>
+      <li>“What is the probability that the sample standard deviation is between 700 and 725 miles?”</li>
+      <li>“… that S exceeds 10 g?”, “Find v with P(S² > v) = 0.05.”</li>
+      <li>σ of the population is given.</li>
+    </ul>
+  </div>
+  <div class="box">
+    <p class="box-label">Key move</p>
+    <p>Turn every statement about S into one about \(S^2\), then into one about \((n-1)S^2/\sigma^2\), which is \(\chi^2_{n-1}\).</p>
+  </div>
+</div>
+
+<h2>Conditions</h2>
+<ol>
+  <li><b>σ known</b> and a random sample.</li>
+  <li><b>A population that can be modelled by the Normal distribution</b> (Sept 3).</li>
+</ol>
+
+<h2>Steps</h2>
+<ol class="steps">
+  <li><b>Set up n and the population σ.</b> In Sept 3, n comes from the sample of 1000 flights and σ = 702 miles is the SD of all flight distances.
+<div class="chunk">
+<pre data-script="1 · Data, n and sigma"><code class="r">library(mosaic)                                     # favstats(), xpchisq()
+second_sample.df = read.csv("https://raw.githubusercontent.com/Statman44/Data602/refs/heads/main/sampleNYCflights2023.csv")
+n_distance = favstats(~ distance, data = second_sample.df)$n   # sample size
+sd_distance = 702                                   # population sigma of ALL distances (given)
+n_distance
+favstats(~ distance, data = second_sample.df)$sd    # the sample S, for Example 2</code></pre>
+<pre class="out" data-out>[1] 1000
+[1] 716.3927</pre>
+<p class="read"><b>Read:</b> n = 1000 flights, and this sample’s S = 716.39 miles. The formula uses σ = 702, not S.</p>
+</div></li>
+  <li><b>Square</b>: \(P(a \le S \le b) = P(a^2 \le S^2 \le b^2)\).</li>
+  <li><b>Transform</b> each bound with \((n-1)(\text{bound})^2/\sigma^2\), using the population σ.
+<div class="chunk">
+<pre data-script="2 · Transform the bounds (Example 1)"><code class="r">lower_sd = 700                                        # lower bound for S (miles)
+upper_sd = 725                                        # upper bound for S (miles)
+chi_lower = (n_distance - 1) * lower_sd^2 / sd_distance^2   # divide by sigma^2, never S^2
+chi_upper = (n_distance - 1) * upper_sd^2 / sd_distance^2
+chi_lower
+chi_upper</code></pre>
+<pre class="out" data-out>[1] 993.3158
+[1] 1065.534</pre>
+<p class="read"><b>Read:</b> \(700 \le S \le 725\) becomes \(993.3158 \le \chi^2_{999} \le 1065.534\).</p>
+</div></li>
+  <li><b>Compute</b> with <code>pchisq(…, n - 1)</code>; for a cut-off, run <code>qchisq</code> and transform back.
+<div class="chunk">
+<pre data-script="3 · Probability (Example 1)"><code class="r">pchisq(chi_upper, n_distance - 1) -      # P(chi-square &lt;= upper), df = n - 1
+  pchisq(chi_lower, n_distance - 1)      # minus P(chi-square &lt;= lower)</code></pre>
+<pre class="out" data-out>[1] 0.4742035</pre>
+<p class="read"><b>Read:</b> \(P(700 \le S \le 725) = 0.4742\).</p>
+</div>
+<p>A cut-off works backwards: find the χ² percentile, then undo the transform. For σ = 8 and n = 16, the value v with \(P(S^2 &gt; v) = 0.05\):</p>
+<div class="chunk">
+<pre data-script="4 · A cut-off for S-squared"><code class="r">8^2 * qchisq(0.95, 15) / 15     # sigma^2 * chi-square 95th percentile (df = 15) / (n - 1)</code></pre>
+<pre class="out" data-out>[1] 106.6487</pre>
+<p class="read"><b>Read:</b> v = 106.65 g²; only 5% of samples of 16 have \(S^2\) above it (S above 10.33 g).</p>
+</div></li>
+  <li><b>Answer in context</b>, back in the units of S.</li>
+</ol>
+
+<h2>Worked examples from the notes</h2>
+<div class="box example" data-anchor="ex-flights">
+  <p class="box-label">Sept 3 · flight distances, σ = 702 miles, n = 1000</p>
+  <p>Example 1: \(P(700 \le S \le 725) = P(993.32 \le \chi^2_{999} \le 1065.53) = 0.4742\). This is steps 1–4 above.</p>
+  <p>Example 2: \(P(S > 716.40) = P(\chi^2_{999} > 1040.40) = 0.1765\). Here 716.40 is this sample’s S, rounded.</p>
+<div class="chunk">
+<pre data-script="5 · Example 2: S above the observed 716.40"><code class="r">observe_sd = 716.40                                          # the observed S, rounded
+chi_obssd = (n_distance - 1) * observe_sd^2 / sd_distance^2  # population sigma in the denominator
+chi_obssd
+pchisq(chi_obssd, n_distance - 1, lower.tail = FALSE)        # "exceeds": the upper tail
+xpchisq(chi_obssd, n_distance - 1)                           # mosaic: draws it, prints the LOWER tail</code></pre>
+<pre class="out" data-out>[1] 1040.405
+[1] 0.1765289
+[1] 0.8234711</pre>
+<p class="read"><b>Read:</b> the statistic is 1040.405 and \(P(S &gt; 716.40) = 0.1765\). <code>xpchisq</code> prints 0.8235, the area to the left; the answer is 1 − 0.8235.</p>
+</div>
+</div>
+<div class="box example">
+  <p class="box-label">Practice midterm <span class="src-inline sessions">From our sessions</span></p>
+  <p>σ = 8 g, n = 16. \(P(S > 10) = P(\chi^2_{15} > 15 \times 100/64) = P(\chi^2_{15} > 23.44) = 0.0753\).</p>
+<div class="chunk">
+<pre data-script="6 · Practice midterm: S above 10 g"><code class="r">pchisq(15 * 10^2 / 8^2,      # (n - 1) * bound^2 / sigma^2 = 23.4375
+       15,                   # df = n - 1
+       lower.tail = FALSE)   # "exceeds": upper tail</code></pre>
+<pre class="out" data-out>[1] 0.07528236</pre>
+<p class="read"><b>Read:</b> \(P(S &gt; 10) = 0.0753\).</p>
+</div>
+</div>
+
+<h2>Conclusion template</h2>
+<div class="box tmpl">
+  <p>For random samples of <span class="blank">n</span>, the probability that the sample standard deviation of <span class="blank">X</span> is <span class="blank">below / above / between</span> <span class="blank">value(s)</span> is <span class="blank">P</span>.</p>
+</div>
+
+<h2>Traps</h2>
+<div class="box traps">
+  <p class="box-label">Watch for these</p>
+  <ul>
+    <li><b>Use the population σ where the formula calls for σ, never the sample S.</b> Divide by σ², not S²: the sample value is what varies; σ is the fixed scale.</li>
+    <li><b>Square both the bound and σ</b>: \((n-1)\,a^2/\sigma^2\).</li>
+    <li><b>df = n − 1.</b></li>
+    <li><b>“Exceeds” is the upper tail</b>: <code>pchisq(…, lower.tail = FALSE)</code>. <code>xpchisq</code> prints the lower tail.</li>
+  </ul>
+</div>
+</template>
+
+<template data-tool="prob-s2" data-tab="r">
+<p class="lead">The script loads the Sept 3 sample of 1000 NYC flights for n, then answers Examples 1 and 2 (σ = 702 miles) and the practice questions with σ = 8 g, n = 16.</p>
+<div data-full-script></div>
+
+<h2>Function notes</h2>
+<pre><code class="r">pchisq(chi_upper,            # q: the transformed bound (n - 1) * bound^2 / sigma^2
+       n_distance - 1,       # df = n - 1
+       lower.tail = TRUE)    # TRUE: P(chi-square &lt;= q); FALSE: P(chi-square &gt; q)</code></pre>
+<p>Probabilities for the χ² distribution. Prefer <code>lower.tail = FALSE</code> to <code>1 - pchisq(…)</code> for an upper tail; the notes use both.</p>
+<pre><code class="r">qchisq(0.95,                 # p: area to the LEFT of the percentile
+       15)                   # df = n - 1</code></pre>
+<p>The χ² percentile. Multiply by σ² and divide by n − 1 to get back to the S² scale.</p>
+<pre><code class="r">xpchisq(chi_obssd,           # q: the transformed value
+        n_distance - 1)      # df</code></pre>
+<p>mosaic’s version of <code>pchisq</code>: it also draws the curve with the two areas shaded. It prints the lower-tail area.</p>
+<pre><code class="r">favstats(~ distance,         # the variable
+         data = second_sample.df)$n   # $n, $sd, $mean ... pick one number</code></pre>
+
+<h2>Pulling out the numbers</h2>
+<pre><code class="r">favstats(~ distance, data = second_sample.df)[c("mean", "sd", "n")]   # several at once
+round(pchisq(chi_obssd, n_distance - 1, lower.tail = FALSE), 4)       # Example 2, 4 decimals</code></pre>
+<pre class="out">   mean       sd    n
+ 978.71 716.3927 1000
+[1] 0.1765</pre>
+</template>
+
+<template data-tool="prob-s2" data-tab="theory">
+<h2>The idea</h2>
+<p>\(S^2\) is unbiased for σ², but its distribution is skewed and depends on σ. Dividing by σ² removes the scale; multiplying by n − 1 turns it into a sum-of-squares that follows a χ² distribution.</p>
+<p>Symbols: \(S^2 = \sum(X_i - \bar X)^2/(n-1)\) is the sample variance; σ² the population variance.</p>
+<p class="see-block">The result \((n-1)S^2/\sigma^2 \sim \chi^2_{n-1}\) is explained once in <a href="#/why/chisq-dist">S² and the χ² distribution</a>.</p>
+<h2>Why squaring first is allowed</h2>
+<p>S is never negative, so \(a \le S \le b\) holds exactly when \(a^2 \le S^2 \le b^2\). Then multiplying through by the positive constant \((n-1)/\sigma^2\) keeps the inequalities in place.</p>
+</template>
+
+<!-- ======================= n-mean ======================= -->
+<template data-tool="n-mean" data-tab="workflow">
+<h2>Signals that point here</h2>
+<div class="signal-grid">
+  <div class="box">
+    <p class="box-label">Question wording</p>
+    <ul>
+      <li>“How many flights should be sampled so the sample mean is within 2 minutes of μ with probability 0.95?”</li>
+      <li>“At least how large a sample …?”</li>
+    </ul>
+  </div>
+  <div class="box">
+    <p class="box-label">Inputs</p>
+    <p>A tolerable error E (same units as X), a probability (confidence level), and σ.</p>
+  </div>
+</div>
+
+<h2>Conditions</h2>
+<ol>
+  <li><b>A value for σ</b>: known, or estimated from earlier data.</li>
+  <li><b>\(\bar X\) close to Normal</b> for the n you end up with (usually true, since n comes out large).</li>
+</ol>
+
+<h2>Steps</h2>
+<ol class="steps">
+  <li><b>Write the requirement</b>: \(P(|\bar X - \mu| \le E) = \text{prob}\).</li>
+  <li><b>z value</b>: \(z = z_{0.5 + \text{prob}/2}\) = <code>qnorm(0.5 + prob/2)</code>; 1.96 for 0.95.
+<div class="chunk">
+<pre data-script="1 · Inputs and z"><code class="r">sigma = 54                 # population SD of departure delays (minutes)
+E = 2                      # tolerable error (minutes, same units as sigma)
+prob = 0.95                # required probability
+z = qnorm(0.5 + prob/2)    # = qnorm(0.975): prob in the middle
+z</code></pre>
+<pre class="out" data-out>[1] 1.959964</pre>
+<p class="read"><b>Read:</b> z = 1.96.</p>
+</div></li>
+  <li><b>Compute</b>
+    \[n \ge \frac{z^2\sigma^2}{E^2}\]
+<div class="chunk">
+<pre data-script="2 · The formula"><code class="r">z^2 * sigma^2 / E^2        # exact z: square z, sigma and E
+1.96^2 * sigma^2 / E^2     # the notes' rounded z</code></pre>
+<pre class="out" data-out>[1] 2800.423
+[1] 2800.526</pre>
+<p class="read"><b>Read:</b> 2800.42 with the exact z, 2800.53 with 1.96. Either way n must be bigger than 2800.</p>
+</div></li>
+  <li><b>Round up</b> to the next whole number, always.
+<div class="chunk">
+<pre data-script="3 · Round up"><code class="r">ceiling(z^2 * sigma^2 / E^2)   # ceiling() always rounds UP</code></pre>
+<pre class="out" data-out>[1] 2801</pre>
+<p class="read"><b>Read:</b> n ≥ 2801 flights.</p>
+</div></li>
+</ol>
+
+<h2>Worked example from the notes</h2>
+<div class="box example" data-anchor="ex-flights">
+  <p class="box-label">Sept 1 · departure delays, E = 2 minutes, prob = 0.95, σ = 54</p>
+  <p>\(n \ge \dfrac{1.96^2 \times 54^2}{2^2} = 2800.5\), so <b>n ≥ 2801</b> flights.</p>
+</div>
+
+<h2>Conclusion template</h2>
+<div class="box tmpl">
+  <p>At least <span class="blank">n</span> <span class="blank">units</span> must be sampled for the sample mean to be within <span class="blank">E units</span> of the population mean with probability <span class="blank">prob</span>.</p>
+</div>
+
+<h2>Traps</h2>
+<div class="box traps">
+  <p class="box-label">Watch for these</p>
+  <ul>
+    <li><b>Square σ</b> (and E). Forgetting gives a wildly smaller n.</li>
+    <li><b>Always round up</b>, even 2800.01 → 2801. Rounding down breaks the guarantee.</li>
+    <li><b>E in the same units as σ</b> (minutes with minutes; 15 minutes is 0.25 hours).</li>
+    <li><b>Halving E quadruples n</b>; that is the square at work.</li>
+  </ul>
+</div>
+</template>
+
+<template data-tool="n-mean" data-tab="r">
+<p class="lead">The script works the Sept 1 flight-delay question (σ = 54 minutes, E = 2 minutes, probability 0.95): z, the formula, and the round-up.</p>
+<div data-full-script></div>
+
+<h2>Function notes</h2>
+<pre><code class="r">qnorm(0.5 + prob/2)        # p: left area = 0.5 + prob/2, so prob sits in the middle</code></pre>
+<p>For prob = 0.95 this is <code>qnorm(0.975)</code> = 1.96; for 0.90 it is <code>qnorm(0.95)</code> = 1.645.</p>
+<pre><code class="r">ceiling(2800.423)          # x: any number; returns the next whole number up</code></pre>
+<p><code>round()</code> would give 2800 here, which is too small. <code>ceiling()</code> always goes up.</p>
+
+<h2>Pulling out the numbers</h2>
+<pre><code class="r">n_needed = ceiling(z^2 * sigma^2 / E^2)   # store the answer
+n_needed</code></pre>
+<pre class="out">[1] 2801</pre>
+</template>
+
+<template data-tool="n-mean" data-tab="theory">
+<h2>The idea</h2>
+<p>The sample mean’s typical miss is σ/√n. Pick n so that a z-score’s worth of misses fits inside the tolerance E.</p>
+<p>Symbols: E is the tolerable error, prob the required probability, σ the population SD, z the standard Normal value with prob in the middle.</p>
+<h2 data-anchor="formula">Derivation (Sept 1)</h2>
+\[\begin{aligned}
+\text{prob} &= P(|\bar X - \mu| \le E) \\
+&= P\left(|Z| \le \frac{E}{\sigma/\sqrt n}\right) \\
+z &= \frac{E\sqrt n}{\sigma} \\
+\sqrt n &= \frac{z\,\sigma}{E} \\
+n &= \frac{z^2\sigma^2}{E^2}
+\end{aligned}\]
+<p>Any n at least this big makes the probability at least prob, which is why the answer is an inequality and is rounded up.</p>
+</template>
+
+<!-- ======================= n-prop ======================= -->
+<template data-tool="n-prop" data-tab="workflow">
+<h2>Signals that point here</h2>
+<div class="signal-grid">
+  <div class="box">
+    <p class="box-label">Question wording</p>
+    <ul>
+      <li>“How many Albertans must be sampled so \(\hat p\) is within 4 percentage points of p with probability 0.95?”</li>
+      <li>“… assuming you have no idea of p.”</li>
+    </ul>
+  </div>
+  <div class="box">
+    <p class="box-label">Inputs</p>
+    <p>A tolerable error E (as a proportion: 0.04), a probability, and a guess for p (or 0.5).</p>
+  </div>
+</div>
+
+<h2>Conditions</h2>
+<ol>
+  <li><b>A planning value for p</b>: an earlier estimate, or 0.5 when there is none.</li>
+</ol>
+
+<h2>Steps</h2>
+<ol class="steps">
+  <li><b>z value</b>: <code>qnorm(0.5 + prob/2)</code>.
+<div class="chunk">
+<pre data-script="1 · Inputs and z"><code class="r">E = 0.04                   # tolerable error as a proportion (4 points = 0.04)
+prob = 0.95                # required probability
+z = qnorm(0.5 + prob/2)    # = qnorm(0.975)
+z</code></pre>
+<pre class="out" data-out>[1] 1.959964</pre>
+<p class="read"><b>Read:</b> z = 1.96.</p>
+</div></li>
+  <li><b>Compute</b>
+    \[n \ge \frac{z^2\,p(1-p)}{E^2}\]
+<div class="chunk">
+<pre data-script="2 · The formula, two planning values"><code class="r">z^2 * 0.30 * (1 - 0.30) / E^2    # planning value p = 0.30 (earlier estimate)
+z^2 * 0.5 * (1 - 0.5) / E^2      # no idea of p: use 0.5</code></pre>
+<pre class="out" data-out>[1] 504.1915
+[1] 600.2279</pre>
+<p class="read"><b>Read:</b> 504.19 with p = 0.30 and 600.23 with p = 0.5 (504.21 and 600.25 with the notes’ 1.96).</p>
+</div></li>
+  <li><b>Round up.</b>
+<div class="chunk">
+<pre data-script="3 · Round up"><code class="r">ceiling(z^2 * 0.30 * (1 - 0.30) / E^2)   # p = 0.30
+ceiling(z^2 * 0.5 * (1 - 0.5) / E^2)     # p = 0.5</code></pre>
+<pre class="out" data-out>[1] 505
+[1] 601</pre>
+<p class="read"><b>Read:</b> n ≥ 505 with p = 0.30; n ≥ 601 with no idea of p.</p>
+</div></li>
+</ol>
+
+<h2>Worked example from the notes</h2>
+<div class="box example" data-anchor="ex-alberta">
+  <p class="box-label">Sept 1 · Alberta, E = 0.04, prob = 0.95</p>
+  <p>With p = 0.30: \(n \ge 1.96^2 \times 0.30 \times 0.70 / 0.04^2 = 504.21\), so <b>n ≥ 505</b>.</p>
+  <p>With no idea of p (use 0.5): \(n \ge 1.96^2 \times 0.25/0.04^2 = 600.25\), so <b>n ≥ 601</b>. Not knowing p costs about 100 extra people.</p>
+</div>
+
+<h2>Conclusion template</h2>
+<div class="box tmpl">
+  <p>At least <span class="blank">n</span> <span class="blank">units</span> must be sampled for the sample proportion to be within <span class="blank">E</span> of the population proportion with probability <span class="blank">prob</span>.</p>
+</div>
+
+<h2>Traps</h2>
+<div class="box traps">
+  <p class="box-label">Watch for these</p>
+  <ul>
+    <li><b>E as a proportion</b>: 4 percentage points is 0.04.</li>
+    <li><b>p = 0.5 is the safe default</b>: it gives the largest n for any E.</li>
+    <li><b>Always round up</b> (504.21 → 505).</li>
+  </ul>
+</div>
+</template>
+
+<template data-tool="n-prop" data-tab="r">
+<p class="lead">The script works the Sept 1 Alberta sample-size question (E = 0.04, probability 0.95) with p = 0.30 and with p = 0.5.</p>
+<div data-full-script></div>
+
+<h2>Function notes</h2>
+<pre><code class="r">qnorm(0.5 + prob/2)        # p: left area; 0.975 for prob = 0.95</code></pre>
+<pre><code class="r">ceiling(504.19)            # x: rounds UP to 505; round() would give 504, too small</code></pre>
+
+<h2>Pulling out the numbers</h2>
+<pre><code class="r">p_plan = c(0.30, 0.5)                          # both planning values at once
+ceiling(z^2 * p_plan * (1 - p_plan) / E^2)     # one n for each</code></pre>
+<pre class="out">[1] 505 601</pre>
+</template>
+
+<template data-tool="n-prop" data-tab="theory">
+<h2>The idea</h2>
+<p>Same as for a mean, with the proportion’s spread \(\sqrt{p(1-p)/n}\) in place of σ/√n. Setting \(z\sqrt{p(1-p)/n} = E\) and solving gives \(n = z^2p(1-p)/E^2\).</p>
+<h2>Why p = 0.5 is the safe choice (Sept 1)</h2>
+<p>\(p(1-p)\) is largest at p = 0.5, where it equals 0.25. Any other p gives a smaller value and so a smaller n. Using 0.5 guarantees the error target whatever p turns out to be:</p>
+\[p(1-p) = \tfrac14 - \left(p - \tfrac12\right)^2 \;\le\; \tfrac14\]
+</template>
+
+<!-- ======================= error-rates ======================= -->
+<template data-tool="error-rates" data-tab="workflow">
+<h2>Signals that point here</h2>
+<div class="signal-grid">
+  <div class="box">
+    <p class="box-label">Question wording</p>
+    <ul>
+      <li>“If 15 or more of 30 say yes, you will conclude support has increased.” (a decision rule)</li>
+      <li>“What is the probability of a Type I error?”, “… of concluding support has not increased when it really is 42%?”</li>
+      <li>“What happens to both errors if the rule changes to X ≥ 16?”</li>
+    </ul>
+  </div>
+  <div class="box">
+    <p class="box-label">Inputs</p>
+    <p>n, the rejection region (X ≥ k), the null value p₀, and a specific true value p₁ for β.</p>
+  </div>
+</div>
+
+<h2>Conditions</h2>
+<ol>
+  <li><b>X is Binomial</b>: n independent yes/no trials with the same p.</li>
+  <li><b>β needs a specific alternative p</b>: there is no single β for “H₀ is false”.</li>
+</ol>
+
+<h2>Steps</h2>
+<ol class="steps">
+  <li><b>Hypotheses</b>, e.g. H₀: p ≤ 0.38, Hₐ: p > 0.38.</li>
+  <li><b>Decision rule</b>: reject H₀ if X ≥ k.
+<div class="chunk">
+<pre data-script="1 · Inputs (Sept 15 PST example)"><code class="r">n = 30        # number of residents asked
+p0 = 0.38     # p under H0
+p1 = 0.42     # a specific true p under Ha (for beta)
+k = 15        # rule: reject H0 if X &gt;= 15</code></pre>
+<p class="read"><b>Read:</b> nothing prints. The rejection region is X = 15, 16, …, 30.</p>
+</div></li>
+  <li><b>α = P(reject H₀ | H₀ true)</b> \(= P(X \ge k \mid p_0)\) = <code>1 - pbinom(k - 1, n, p0)</code>.
+<div class="chunk">
+<pre data-script="2 · Type I error, alpha"><code class="r">1 - pbinom(k - 1, n, p0)     # P(X &gt;= 15 | p0) = 1 - P(X &lt;= 14): note k - 1
+sum(dbinom(k:n, n, p0))      # the notes' other route: P(X = 15) + ... + P(X = 30)</code></pre>
+<pre class="out" data-out>[1] 0.1225731
+[1] 0.1225731</pre>
+<p class="read"><b>Read:</b> α = 0.1226 both ways: a 12% chance of concluding support has increased when it is still 38%.</p>
+</div></li>
+  <li><b>β = P(fail to reject | H₀ false)</b> \(= P(X \le k - 1 \mid p_1)\) = <code>pbinom(k - 1, n, p1)</code>.
+<div class="chunk">
+<pre data-script="3 · Type II error, beta"><code class="r">pbinom(k - 1, n, p1)         # P(X &lt;= 14 | p1): the fail-to-reject region, under the TRUE p</code></pre>
+<pre class="out" data-out>[1] 0.7601885</pre>
+<p class="read"><b>Read:</b> β = 0.7602: if support is really 42%, this rule misses it about three times in four.</p>
+</div></li>
+  <li><b>Power = 1 − β</b>: the chance of correctly rejecting when p = p₁.
+<div class="chunk">
+<pre data-script="4 · Power"><code class="r">1 - pbinom(k - 1, n, p1)     # P(X &gt;= 15 | p1) = 1 - beta</code></pre>
+<pre class="out" data-out>[1] 0.2398115</pre>
+<p class="read"><b>Read:</b> power = 0.2398.</p>
+</div></li>
+  <li><b>Interpret both in context</b>, and say what changing k does.
+<div class="chunk">
+<pre data-script="5 · New rule, X &gt;= 16"><code class="r">k = 16                       # raise the cut-off
+1 - pbinom(k - 1, n, p0)     # alpha = P(X &gt;= 16 | p0)
+pbinom(k - 1, n, p1)         # beta  = P(X &lt;= 15 | p1)
+dbinom(15, n, p0)            # what alpha lost: P(X = 15 | p0)
+dbinom(15, n, p1)            # what beta gained: P(X = 15 | p1)</code></pre>
+<pre class="out" data-out>[1] 0.06324093
+[1] 0.8580969
+[1] 0.05933216
+[1] 0.09790844</pre>
+<p class="read"><b>Read:</b> α drops to 0.0632 and β rises to 0.8581. The last two lines are the size of each change: α loses 0.0593, β gains 0.0979.</p>
+</div>
+<p>All cut-offs at once <span class="src-inline">New — check me</span>:</p>
+<div class="chunk">
+<pre data-script="6 · All cut-offs at once"><code class="r">k_all = 12:20                                      # candidate cut-offs
+data.frame(k = k_all,
+           alpha = 1 - pbinom(k_all - 1, n, p0),   # P(X &gt;= k | p0)
+           beta  = pbinom(k_all - 1, n, p1))       # P(X &lt;= k - 1 | p1)</code></pre>
+<pre class="out" data-out>   k       alpha      beta
+1 12 0.478963839 0.3455046
+2 13 0.335270822 0.4892776
+3 14 0.213327866 0.6334320
+4 15 0.122573085 0.7601885
+5 16 0.063240927 0.8580969
+6 17 0.029148860 0.9245649
+7 18 0.011941100 0.9642031
+8 19 0.004324044 0.9849333
+9 20 0.001375507 0.9944143</pre>
+<p class="read"><b>Read:</b> going down the table α falls and β rises. No row makes both small: only a bigger n does that.</p>
+</div></li>
+</ol>
+
+<h2>Worked example from the notes</h2>
+<div class="box example" data-anchor="ex-pst">
+  <p class="box-label">Sept 15 · support for a provincial sales tax, n = 30, p₀ = 0.38, true p = 0.42</p>
+  <p>Rule X ≥ 15: \(\alpha = P(X \ge 15 \mid 0.38) = 0.1226\); \(\beta = P(X \le 14 \mid 0.42) = 0.7602\); power 0.2398.</p>
+  <p>Rule X ≥ 16: \(\alpha = 0.0632\); \(\beta = P(X \le 15 \mid 0.42) = 0.8581\); power 0.1419.</p>
+  <p>Raising the cut-off lowers α by about 0.06 but raises β by about 0.10: the two errors trade off, and not one-for-one. With n = 30 and p₁ this close to p₀, both rules miss a real increase most of the time.</p>
+</div>
+
+<h2>Conclusion template</h2>
+<div class="box tmpl">
+  <p>Using the rule “reject H₀ if <span class="blank">X ≥ k</span>”, the probability of concluding <span class="blank">Hₐ in words</span> when in fact <span class="blank">H₀ in words</span> is α = <span class="blank">value</span>. If the true <span class="blank">p</span> is <span class="blank">p₁</span>, the probability of failing to detect it is β = <span class="blank">value</span>.</p>
+</div>
+
+<h2>Traps</h2>
+<div class="box traps">
+  <p class="box-label">Watch for these</p>
+  <ul>
+    <li><b>Right tail off by one</b>: \(P(X \ge q)\) = <code>1 - pbinom(q - 1, n, p)</code>. So \(P(X \ge 15)\) = <code>1 - pbinom(14, …)</code>, not <code>1 - pbinom(15, …)</code>.</li>
+    <li><b>α uses p₀; β uses the true p₁.</b> Mixing them is the usual slip.</li>
+    <li><b>β’s region is the complement</b> of the rejection region: X ≥ 15 rejects, so X ≤ 14 fails to reject.</li>
+    <li><b>α and β don’t add to 1</b>; they are probabilities under different truths.</li>
+    <li><b>Only a bigger n lowers both</b> at once.</li>
+  </ul>
+</div>
+</template>
+
+<template data-tool="error-rates" data-tab="r">
+<p class="lead">The script works the Sept 15 PST example (n = 30, p₀ = 0.38, p₁ = 0.42): α, β and power for the rule X ≥ 15, then for X ≥ 16, then a table of cut-offs.</p>
+<div data-full-script></div>
+
+<h2>Function notes</h2>
+<pre><code class="r">pbinom(14,                 # q: count; gives P(X &lt;= 14), the left tail INCLUDING 14
+       30,                 # size: n trials
+       0.38)               # prob: p (p0 for alpha, p1 for beta)</code></pre>
+<p><code>pbinom</code> is cumulative up to and including q. For a right tail \(P(X \ge q)\), take <code>1 - pbinom(q - 1, n, p)</code>.</p>
+<pre><code class="r">dbinom(15:30,              # x: one count or a vector of counts
+       30,                 # size: n
+       0.38)               # prob: p</code></pre>
+<p>The probability of each exact count. <code>sum(dbinom(15:30, 30, 0.38))</code> adds them up to the same α.</p>
+
+<h2>Pulling out the numbers</h2>
+<pre><code class="r">alpha = 1 - pbinom(14, 30, 0.38)       # store each rate
+beta  = pbinom(14, 30, 0.42)
+round(c(alpha = alpha, beta = beta, power = 1 - beta), 4)</code></pre>
+<pre class="out"> alpha   beta  power
+0.1226 0.7602 0.2398 </pre>
+</template>
+
+<template data-tool="error-rates" data-tab="theory">
+<h2>The idea</h2>
+<p>A decision rule splits the possible counts into “reject” and “don’t reject”. Each error rate is just the probability of landing in the wrong part: computed under H₀ for α, and under a specific alternative for β.</p>
+<p>Symbols: X is the count of yeses in n trials; k the cut-off; p₀ the null value; p₁ a specific true value.</p>
+<p class="see-block">The four outcomes of a test, with α, β and power, are explained once in <a href="#/why/errors-power">Type I and II errors and power</a>.</p>
+<h2>Why they trade off</h2>
+<p>Moving the cut-off from 15 to 16 removes the count 15 from the rejection region. Under p₀ that removes P(X = 15 | 0.38) = 0.0593 from α; under p₁ it adds P(X = 15 | 0.42) = 0.0979 to β. The two distributions overlap heavily when p₀ and p₁ are close, so you cannot shrink one error without growing the other. A larger n narrows both distributions, pulls them apart, and lowers both errors.</p>
+</template>

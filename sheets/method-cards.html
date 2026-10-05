@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DATA 602 — Method Cards: Sampling Distributions &amp; Inference</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Serif:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F3F5F7;--card:#FFFFFF;--ink:#161B29;--muted:#59627A;--faint:#8A93A6;
+    --prob:#1F6E74;--prob-bg:#E6F1F1;--conv:#5A4B8A;--conv-bg:#EDEAF5;--boot:#2E7D5B;--boot-bg:#E5F1EA;
+    --amber:#A9520B;--amber-bg:#FBF1E6;--blue:#215E9E;--blue-bg:#E9F0F8;--rule:#E2E6EC;
+    --code-bg:#141925;--code-fg:#E7EBF2;--code-c:#82BE9F;--code-fn:#86B4E6;--code-n:#E3B570;--code-kw:#C89BE0;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:"IBM Plex Sans",system-ui,sans-serif;line-height:1.55;font-size:16px;padding:40px 20px 72px}
+  .wrap{max-width:960px;margin:0 auto}
+  .eyebrow{font-family:"IBM Plex Mono",monospace;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+  h1{font-family:"IBM Plex Serif",Georgia,serif;font-weight:700;font-size:clamp(28px,5.2vw,44px);line-height:1.06;margin:0 0 12px;letter-spacing:-.01em}
+  .lede{color:var(--muted);max-width:66ch;margin:0 0 4px;font-size:15.5px}
+  .lede b{color:var(--ink)}
+  .hr{height:2px;background:var(--ink);border:0;margin:26px 0 30px}
+  h2.sec{font-family:"IBM Plex Serif",serif;font-size:24px;margin:40px 0 6px;letter-spacing:-.01em}
+  h2.sec .num{font-family:"IBM Plex Mono",monospace;font-size:14px;color:var(--faint);margin-right:10px;font-weight:500}
+  .secsub{color:var(--muted);font-size:14.5px;margin:0 0 20px;max-width:72ch}
+  .secsub b{color:var(--ink)}
+  .band{height:1px;background:var(--rule);margin:6px 0 22px}
+
+  .maptable{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--rule);border-radius:8px;overflow:hidden;font-size:13.5px;margin-bottom:6px}
+  .maptable th,.maptable td{padding:11px 14px;text-align:left;vertical-align:top;border-bottom:1px solid var(--rule)}
+  .maptable thead th{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#fff;font-weight:600}
+  .maptable thead th:nth-child(1){background:var(--ink)}
+  .maptable thead th:nth-child(2){background:var(--prob)}
+  .maptable thead th:nth-child(3){background:var(--conv)}
+  .maptable thead th:nth-child(4){background:var(--boot)}
+  .maptable tbody tr:last-child td{border-bottom:0}
+  .maptable td.par{font-family:"IBM Plex Serif",serif;font-weight:600;font-size:15px;color:var(--ink);white-space:nowrap}
+  .maptable td.par span{display:block;font-family:"IBM Plex Sans",sans-serif;font-weight:400;font-size:11.5px;color:var(--faint)}
+  .maptable code{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--muted)}
+  .maptable .dash{color:var(--faint)}
+
+  .card{background:var(--card);border:1px solid var(--rule);border-radius:8px;overflow:hidden;margin-bottom:22px;display:grid;grid-template-columns:minmax(0,7fr) minmax(0,9fr)}
+  @media(max-width:760px){.card{grid-template-columns:1fr}}
+  .meta{padding:20px 22px;border-right:1px solid var(--rule)}
+  @media(max-width:760px){.meta{border-right:0;border-bottom:1px solid var(--rule)}}
+  .tag{font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;font-weight:600;padding:3px 8px;border-radius:3px;display:inline-block;margin-bottom:12px}
+  .tag.prob{color:var(--prob);background:var(--prob-bg)}
+  .tag.conv{color:var(--conv);background:var(--conv-bg)}
+  .tag.boot{color:var(--boot);background:var(--boot-bg)}
+  .name{font-family:"IBM Plex Serif",serif;font-weight:600;font-size:23px;line-height:1.1;margin:0 0 3px}
+  .notation{font-family:"IBM Plex Mono",monospace;font-size:13.5px;color:var(--muted);margin:0 0 14px;line-height:1.5}
+  .use{font-size:14px;margin:0 0 12px}.use b{font-weight:600}
+  .estimates{font-size:12.5px;color:var(--muted);margin:0 0 12px}
+  .estimates .est{font-family:"IBM Plex Mono",monospace;color:var(--ink)}
+  .params{list-style:none;margin:0;padding:0}
+  .params li{font-size:13px;margin-bottom:6px;display:flex;gap:10px}
+  .params li:last-child{margin-bottom:0}
+  .params .sym{font-family:"IBM Plex Mono",monospace;font-weight:600;color:var(--ink);min-width:56px}
+  .params .def{color:var(--muted)}
+  .cond{margin-top:13px;font-size:12.5px;color:var(--muted);border-top:1px dashed var(--rule);padding-top:11px}
+  .cond b{color:var(--ink);font-weight:600}
+
+  .codewrap{padding:0;display:flex;flex-direction:column}
+  pre{margin:0;background:var(--code-bg);color:var(--code-fg);font-family:"IBM Plex Mono",monospace;font-size:12.5px;line-height:1.72;padding:18px 20px;overflow-x:auto;flex:1}
+  pre .c{color:var(--code-c)}pre .fn{color:var(--code-fn)}pre .n{color:var(--code-n)}pre .kw{color:var(--code-kw)}
+  .gotcha{background:var(--amber-bg);border-top:1px solid #EAD9C4;padding:12px 20px;font-size:12.5px;color:#5c3410}
+  .gotcha b{color:var(--amber);font-weight:600}
+  .gotcha code{font-family:"IBM Plex Mono",monospace;background:#F3E4D2;padding:1px 5px;border-radius:3px;font-size:11.5px}
+
+  .concept{background:var(--blue-bg);border:1px solid #CFDCEC;border-left:4px solid var(--blue);border-radius:6px;padding:16px 20px;margin-bottom:22px;font-size:14px}
+  .concept h4{margin:0 0 8px;font-family:"IBM Plex Mono",monospace;font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--blue);font-weight:600}
+  .concept p{margin:0 0 9px}.concept p:last-child{margin:0}.concept b{font-weight:600}
+
+  .algo{list-style:none;counter-reset:s;margin:0 0 18px;padding:0}
+  .algo li{counter-increment:s;position:relative;padding-left:32px;margin-bottom:9px;font-size:13.5px;line-height:1.45}
+  .algo li:last-child{margin-bottom:0}
+  .algo li::before{content:counter(s);position:absolute;left:0;top:0;width:21px;height:21px;border-radius:50%;background:var(--boot);color:#fff;font-family:"IBM Plex Mono",monospace;font-size:11px;display:flex;align-items:center;justify-content:center;font-weight:600}
+  .algo b{font-weight:600}
+
+  .panel{background:var(--card);border:1px solid var(--rule);border-radius:6px;padding:18px 20px;margin-bottom:22px}
+  .panel h3{font-family:"IBM Plex Mono",monospace;font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink);margin:0 0 14px;font-weight:600}
+  table.rindex{width:100%;border-collapse:collapse;font-size:13px}
+  table.rindex td{padding:6px 4px;border-bottom:1px solid var(--rule);vertical-align:top}
+  table.rindex tr:last-child td{border-bottom:0}
+  table.rindex td.fn{font-family:"IBM Plex Mono",monospace;color:var(--ink);white-space:nowrap;padding-right:16px}
+  table.rindex td.d{color:var(--muted)}
+
+  .mapnote{background:var(--card);border:1px solid var(--rule);border-left:4px solid var(--ink);border-radius:6px;padding:13px 16px;font-size:13.5px;color:var(--muted);margin-bottom:26px}
+  .mapnote b{color:var(--ink)}
+
+  footer{margin-top:38px;padding-top:20px;border-top:1px solid var(--rule);font-size:12.5px;color:var(--faint)}
+  footer p{margin:0 0 8px}footer b{color:var(--muted);font-weight:600}
+
+  @media print{
+    body{background:#fff;padding:0;font-size:11px}.wrap{max-width:none}
+    .card,.panel,.concept{break-inside:avoid;border:1px solid #bbb}
+    pre{background:#f4f4f4;color:#111;border:1px solid #ccc}
+    pre .c{color:#256b45}pre .fn{color:#1a4d80}pre .n{color:#8a5a00}pre .kw{color:#6a3d8a}
+    .gotcha{background:#faf3e8}.concept{background:#eef3f9}.hr{background:#000}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <p class="eyebrow">DATA 602 · Method Cards · Lectures Sept 1–10</p>
+  <h1>Sampling Distributions &amp; Inference</h1>
+  <p class="lede">The reference half: for each box on the master map, <b>what it estimates</b>, the <b>formula</b>, a <b>brief note on each parameter</b>, and the <b>exact R with every argument commented in place</b>. Route with the map; look up the details here.</p>
+  <hr class="hr">
+
+  <div class="mapnote"><b>Companion:</b> the branching lives on the <b>Master Method Map</b> sheet — start there to pick a box, then jump to its card below.</div>
+
+  <!-- MAP TABLE -->
+  <h2 class="sec"><span class="num">01</span>Orientation — parameter × regime</h2>
+  <p class="secsub">Row = the parameter (fixed by the problem). Column = the regime. Every card below is one cell.</p>
+  <table class="maptable">
+    <thead><tr><th>Parameter</th><th>Known model → P(data)</th><th>Unknown → conventional CI</th><th>Unknown → bootstrap CI</th></tr></thead>
+    <tbody>
+      <tr><td class="par">Mean μ<span>numerical</span></td><td>x̄ ~ Normal(μ, σ/√n) · <code>pnorm</code></td><td>t-interval · <code>t.test()$conf</code></td><td>resample means · <code>qdata</code></td></tr>
+      <tr><td class="par">Proportion p<span>categorical</span></td><td>p̂ ~ Normal(p, √[p(1−p)/n]) · <code>pnorm</code></td><td>Agresti-Coull · <code>binom.test(...,"Plus4")</code></td><td>resample 0/1s</td></tr>
+      <tr><td class="par">Variance σ²<span>→ σ</span></td><td>(n−1)S²/σ² ~ χ²<sub>n−1</sub> · <code>pchisq</code></td><td>χ² interval, then √ · <code>qchisq</code></td><td>resample S</td></tr>
+      <tr><td class="par">Diff μ₁−μ₂<span>two samples</span></td><td class="dash">— inference-only</td><td>Welch t · <code>t.test(~y|grp, var.equal=F)</code></td><td>resample each group</td></tr>
+    </tbody>
+  </table>
+
+  <!-- CONCEPT -->
+  <h2 class="sec"><span class="num">02</span>What a confidence interval means</h2>
+  <div class="band"></div>
+  <div class="concept">
+    <h4>The relative-frequency reading</h4>
+    <p>A 95% CI is a statement about the <b>procedure</b>: of all samples you could have drawn, 95% of the intervals built this way capture the true parameter. Your one interval either caught it or it didn't — the 95% is the method's long-run hit rate, not "a 95% chance the truth is inside this one."</p>
+    <p><b>Inferring from it:</b> a value <b>outside</b> the interval is one the data argue against. For μ₁−μ₂, an interval that <b>excludes 0</b> is evidence the two means differ; one that straddles 0 leaves "no difference" on the table.</p>
+  </div>
+
+  <!-- ===== SECTION 03: SAMPLING DISTRIBUTIONS ===== -->
+  <h2 class="sec"><span class="num">03</span>Probability side — sampling distributions</h2>
+  <p class="secsub"><b>Known model.</b> Parameters are given; a statistic is itself random, so you compute the probability of it landing in a range (Sept 1 &amp; 3).</p>
+
+  <!-- sample mean -->
+  <div class="card">
+    <div class="meta">
+      <span class="tag prob">Probability · Sept 1</span>
+      <p class="name">Sample mean x̄</p>
+      <p class="notation">x̄ ~ Normal( μ , σ/√n )<br>Z = (x̄ − μ) / (σ/√n)</p>
+      <p class="use"><b>Use when:</b> μ and σ are known and you want the chance the <b>average of n</b> lands in some range.</p>
+      <ul class="params">
+        <li><span class="sym">μ</span><span class="def">population mean (given)</span></li>
+        <li><span class="sym">σ/√n</span><span class="def">standard error — the SD of x̄, shrinks with n</span></li>
+        <li><span class="sym">n</span><span class="def">sample size</span></li>
+      </ul>
+      <p class="cond"><b>Condition:</b> CLT applies at <b>n ≥ 25</b>.</p>
+    </div>
+    <div class="codewrap">
+<pre><span class="c"># Wait time: mu = 2.5 hrs, sigma = 2.5 hrs, n = 100</span>
+se <span class="kw">=</span> <span class="n">2.5</span> / <span class="fn">sqrt</span>(<span class="n">100</span>)   <span class="c"># sigma/sqrt(n): SD of the MEAN (not sigma)</span>
+
+<span class="c"># P(2.25 &lt;= xbar &lt;= 2.6)</span>
+<span class="fn">pnorm</span>(<span class="n">2.6</span>,           <span class="c"># x   : upper value</span>
+      <span class="n">2.5</span>,           <span class="c"># mean: mu of xbar (= population mu)</span>
+      se) <span class="kw">-</span>          <span class="c"># sd  : sigma/sqrt(n)</span>
+<span class="fn">pnorm</span>(<span class="n">2.25</span>, <span class="n">2.5</span>, se) <span class="c"># same call, lower value</span>
+
+<span class="c"># "5% of samples give xbar below what value?"</span>
+<span class="fn">qnorm</span>(<span class="n">0.05</span>,          <span class="c"># p   : cumulative prob (the percentile)</span>
+      <span class="n">2.5</span>, se)       <span class="c"># mean, sd of xbar</span></pre>
+      <div class="gotcha"><b>Trap #1 — individual vs average:</b> <b>one</b> person's wait uses <code>sd = σ</code>; the <b>average of n</b> uses <code>sd = σ/√n</code>. Same μ, different SD. Check which is asked before typing <code>pnorm</code>.</div>
+    </div>
+  </div>
+
+  <!-- sample proportion -->
+  <div class="card">
+    <div class="meta">
+      <span class="tag prob">Probability · Sept 1</span>
+      <p class="name">Sample proportion p̂</p>
+      <p class="notation">p̂ ~ Normal( p , √[p(1−p)/n] )<br>Z = (p̂ − p) / √[p(1−p)/n]</p>
+      <p class="use"><b>Use when:</b> p is known and you want the chance the <b>sample proportion</b> from n trials lands in a range.</p>
+      <ul class="params">
+        <li><span class="sym">p</span><span class="def">population proportion (given)</span></li>
+        <li><span class="sym">n</span><span class="def">sample size</span></li>
+      </ul>
+      <p class="cond"><b>Condition:</b> <b>np ≥ 10 and n(1−p) ≥ 10</b>.</p>
+    </div>
+    <div class="codewrap">
+<pre><span class="c"># p = 0.30, n = 1500  (np=450, n(1-p)=1050 -&gt; OK)</span>
+sd_phat <span class="kw">=</span> <span class="fn">sqrt</span>(<span class="n">0.30</span> * (<span class="n">1</span> - <span class="n">0.30</span>) / <span class="n">1500</span>)
+<span class="c">#            p    *   (1 - p)      /  n   : SD of p-hat, uses POPULATION p</span>
+
+<span class="c"># P(0.29 &lt;= phat &lt;= 0.33)</span>
+<span class="fn">pnorm</span>(<span class="n">0.33</span>,          <span class="c"># x   : upper proportion</span>
+      <span class="n">0.30</span>,          <span class="c"># mean: population p</span>
+      sd_phat) <span class="kw">-</span>     <span class="c"># sd  : sqrt(p(1-p)/n)</span>
+<span class="fn">pnorm</span>(<span class="n">0.29</span>, <span class="n">0.30</span>, sd_phat)</pre>
+      <div class="gotcha"><b>Watch:</b> on this known-p side the SD uses the <b>population p</b>, not p̂. This CLT rule (np, n(1−p) ≥ 10) is <b>separate</b> from the n ≥ 25 mean rule.</div>
+    </div>
+  </div>
+
+  <!-- sample variance -->
+  <div class="card">
+    <div class="meta">
+      <span class="tag prob">Probability · Sept 3</span>
+      <p class="name">Sample variance S²</p>
+      <p class="notation">(n−1)S² / σ² ~ χ²<sub>df = n−1</sub><br>mean = n−1, SD = √[2(n−1)]</p>
+      <p class="use"><b>Use when:</b> σ is known and you want the chance a sample gives an S beyond some value. Transform S to a χ² value first.</p>
+      <ul class="params">
+        <li><span class="sym">σ²</span><span class="def">population variance (given)</span></li>
+        <li><span class="sym">S</span><span class="def">observed sample SD</span></li>
+        <li><span class="sym">df</span><span class="def">n − 1</span></li>
+      </ul>
+      <p class="cond"><b>Condition:</b> Normal parent; the χ² is right-skewed.</p>
+    </div>
+    <div class="codewrap">
+<pre><span class="c"># distance: sigma = 702, n = 1000; want P(S &gt; 716.40)</span>
+chi_obs <span class="kw">=</span> ((<span class="n">1000</span> - <span class="n">1</span>) * <span class="n">716.40</span>^<span class="n">2</span>) / (<span class="n">702</span>^<span class="n">2</span>)
+<span class="c">#          (n - 1)    *  S^2       /  sigma^2  : turns S into a chi-square value</span>
+
+<span class="n">1</span> - <span class="fn">pchisq</span>(chi_obs,     <span class="c"># q  : the chi-square value</span>
+           <span class="n">1000</span> - <span class="n">1</span>)   <span class="c"># df : degrees of freedom = n - 1 (never omit)</span></pre>
+      <div class="gotcha"><b>Trap #2 — S vs σ:</b> the denominator is the <b>population σ²</b>, never the sample S². And <code>pchisq</code> needs <code>df</code> — leaving it out fails silently.</div>
+    </div>
+  </div>
+
+  <!-- sample size -->
+  <div class="card">
+    <div class="meta">
+      <span class="tag prob">Planning · Sept 1</span>
+      <p class="name">Sample-size determination</p>
+      <p class="notation">mean:&nbsp; n ≥ z²σ² / E²<br>prop:&nbsp; n ≥ z²·p(1−p) / E²</p>
+      <p class="use"><b>Use when:</b> "how large a sample so the estimate is within E with probability P." Solve for n, round <b>up</b>.</p>
+      <ul class="params">
+        <li><span class="sym">E</span><span class="def">tolerated error (margin)</span></li>
+        <li><span class="sym">z</span><span class="def">qnorm(0.5 + P/2)</span></li>
+        <li><span class="sym">p</span><span class="def">use 0.5 if unknown (worst case)</span></li>
+      </ul>
+    </div>
+    <div class="codewrap">
+<pre><span class="c"># mean: sigma = 54, within E = 2, prob = 0.95</span>
+z <span class="kw">=</span> <span class="fn">qnorm</span>(<span class="n">0.5</span> + <span class="n">0.95</span>/<span class="n">2</span>)  <span class="c"># 0.5 + prob/2 = 0.975 -&gt; z = 1.96</span>
+<span class="fn">ceiling</span>( (z^<span class="n">2</span> * <span class="n">54</span>^<span class="n">2</span>) / (<span class="n">2</span>^<span class="n">2</span>) )
+<span class="c">#           z^2 *  sigma^2 /  E^2   : n &gt;= z^2 sigma^2 / E^2, round UP</span>
+
+<span class="c"># proportion, p unknown -&gt; 0.5 (max variance), E = 0.04</span>
+<span class="fn">ceiling</span>( (z^<span class="n">2</span> * <span class="n">0.5</span> * <span class="n">0.5</span>) / (<span class="n">0.04</span>^<span class="n">2</span>) )
+<span class="c">#           z^2 *  p  * (1-p)  /  E^2</span></pre>
+      <div class="gotcha"><b>Watch:</b> round <b>up</b> (<code>ceiling</code>). Bigger P or smaller E both push n up.</div>
+    </div>
+  </div>
+
+  <!-- ===== SECTION 04: CONVENTIONAL CIs ===== -->
+  <h2 class="sec"><span class="num">04</span>Inference — conventional (formula) CIs</h2>
+  <p class="secsub"><b>Unknown parameter</b> (Sept 8 &amp; 10). Each uses a <b>pivotal quantity</b> whose distribution is free of the parameter. Data assumed roughly Normal — check with a normal probability plot, most important when n is small.</p>
+
+  <!-- mean t -->
+  <div class="card">
+    <div class="meta">
+      <span class="tag conv">Conventional · μ · Sept 8</span>
+      <p class="name">t-interval for μ</p>
+      <p class="notation">x̄ ± t<sub>1−α/2, n−1</sub> · (S/√n)</p>
+      <p class="estimates">estimates <span class="est">μ</span> when <span class="est">σ is unknown</span></p>
+      <p class="use"><b>Why t, not z:</b> using S for the unknown σ adds uncertainty → fatter tails, df = n−1.</p>
+      <ul class="params">
+        <li><span class="sym">x̄, S</span><span class="def">sample mean and SD</span></li>
+        <li><span class="sym">S/√n</span><span class="def">standard error</span></li>
+        <li><span class="sym">df</span><span class="def">n − 1</span></li>
+      </ul>
+      <p class="cond"><b>Condition:</b> Normal data (or n ≥ 25); check with <code>stat_qq</code>.</p>
+    </div>
+    <div class="codewrap">
+<pre><span class="c"># Enmax bill sample, n = 15</span>
+<span class="fn">t.test</span>(~enmax_bill,         <span class="c"># ~var : the sample column (formula form)</span>
+       conf.level <span class="kw">=</span> <span class="n">0.95</span>,   <span class="c"># 1 - alpha  (0.95 -&gt; 95% CI)</span>
+       data <span class="kw">=</span> ci_ex1.df    <span class="c"># the data frame</span>
+      )$conf                <span class="c"># $conf : return only the interval</span>
+
+<span class="c"># by hand (identical):</span>
+xbar + <span class="fn">c</span>(-<span class="n">1</span>, <span class="n">1</span>) *          <span class="c"># centre +/- margin</span>
+  <span class="fn">qt</span>(<span class="n">0.975</span>,              <span class="c"># p  : 1 - alpha/2  (NOT 0.95)</span>
+     n - <span class="n">1</span>) *             <span class="c"># df : n - 1</span>
+  (S / <span class="fn">sqrt</span>(n))           <span class="c"># standard error</span></pre>
+      <div class="gotcha"><b>Watch:</b> <code>qt</code> uses cumulative prob <b>1 − α/2</b> (0.975 for 95%) and <b>df = n − 1</b>. Narrower CI comes only from bigger n or lower confidence.</div>
+    </div>
+  </div>
+
+  <!-- proportion AC -->
+  <div class="card">
+    <div class="meta">
+      <span class="tag conv">Conventional · p · Sept 8</span>
+      <p class="name">Agresti-Coull for p</p>
+      <p class="notation">p̃ ± z<sub>1−α/2</sub> · √[ p̃(1−p̃)/(n+4) ]<br>p̃ = (X + 2)/(n + 4)</p>
+      <p class="estimates">estimates <span class="est">p</span> — the "plus-2 / plus-4" interval</p>
+      <p class="use"><b>Use when:</b> estimating a proportion from X successes in n trials.</p>
+      <ul class="params">
+        <li><span class="sym">X</span><span class="def">number of successes</span></li>
+        <li><span class="sym">p̃</span><span class="def">add 2 successes + 2 failures, then take the proportion</span></li>
+        <li><span class="sym">z</span><span class="def">qnorm(1 − α/2)</span></li>
+      </ul>
+      <p class="cond"><b>Why over Wald:</b> tighter, and can't return an impossible negative bound for small p.</p>
+    </div>
+    <div class="codewrap">
+<pre><span class="c"># 1290 successes of n = 1518</span>
+<span class="fn">binom.test</span>(<span class="n">1290</span>,               <span class="c"># x : number of successes</span>
+           <span class="n">1518</span>,               <span class="c"># n : number of trials</span>
+           conf.level <span class="kw">=</span> <span class="n">0.95</span>,   <span class="c"># 1 - alpha</span>
+           ci.method <span class="kw">=</span> <span class="n">"Plus4"</span>  <span class="c"># Agresti-Coull / plus-2-plus-4</span>
+          )$conf
+
+<span class="c"># by hand:</span>
+ptil <span class="kw">=</span> (x + <span class="n">2</span>) / (n + <span class="n">4</span>)      <span class="c"># add 2 successes + 2 failures</span>
+ptil + <span class="fn">c</span>(-<span class="n">1</span>,<span class="n">1</span>) *
+  <span class="fn">qnorm</span>(<span class="n">0.975</span>) *              <span class="c"># z at 1 - alpha/2</span>
+  <span class="fn">sqrt</span>(ptil*(<span class="n">1</span>-ptil)/(n + <span class="n">4</span>)) <span class="c"># note the n + 4</span></pre>
+      <div class="gotcha"><b>Watch the swap:</b> Agresti-Coull is for the <b>proportion</b>, not variance (that's chi-squared, next). <code>prop.test(x,n)$conf</code> also works.</div>
+    </div>
+  </div>
+
+  <!-- variance chi-sq -->
+  <div class="card">
+    <div class="meta">
+      <span class="tag conv">Conventional · σ² · Sept 8</span>
+      <p class="name">Chi-squared for σ² (then σ)</p>
+      <p class="notation">(n−1)S²/χ²<sub>1−α/2</sub> ≤ σ² ≤ (n−1)S²/χ²<sub>α/2</sub><br>then √ both bounds → σ</p>
+      <p class="estimates">estimates <span class="est">σ²</span>; √ the bounds for <span class="est">σ</span></p>
+      <p class="use"><b>Use when:</b> estimating population spread from S². Same pivot as Sept 3, solved for σ².</p>
+      <ul class="params">
+        <li><span class="sym">S²</span><span class="def">sample variance — here it's the input</span></li>
+        <li><span class="sym">df</span><span class="def">n − 1</span></li>
+      </ul>
+      <p class="cond"><b>Condition:</b> Normal data. Interval is <b>asymmetric</b> — not "estimate ± margin."</p>
+    </div>
+    <div class="codewrap">
+<pre><span class="c"># n = 15, S = 29.262</span>
+lo_den <span class="kw">=</span> <span class="fn">qchisq</span>(<span class="n">0.975</span>,    <span class="c"># p  : 1 - alpha/2  -&gt; the LARGER quantile</span>
+                n - <span class="n">1</span>)    <span class="c"># df : n - 1</span>
+hi_den <span class="kw">=</span> <span class="fn">qchisq</span>(<span class="n">0.025</span>,    <span class="c"># p  : alpha/2      -&gt; the smaller quantile</span>
+                n - <span class="n">1</span>)
+lower <span class="kw">=</span> (n - <span class="n">1</span>) * S^<span class="n">2</span> / lo_den  <span class="c"># bigger denominator -&gt; LOWER bound</span>
+upper <span class="kw">=</span> (n - <span class="n">1</span>) * S^<span class="n">2</span> / hi_den
+<span class="fn">c</span>(<span class="fn">sqrt</span>(lower), <span class="fn">sqrt</span>(upper))     <span class="c"># sqrt -&gt; sigma (from sigma^2)</span></pre>
+      <div class="gotcha"><b>Watch the flip:</b> the <b>bigger</b> quantile (0.975) sits under the <b>lower</b> bound. Here S is the <b>input</b> — the mirror of Trap #2.</div>
+    </div>
+  </div>
+
+  <!-- two means Welch -->
+  <div class="card">
+    <div class="meta">
+      <span class="tag conv">Conventional · μ₁−μ₂ · Sept 10</span>
+      <p class="name">Welch t for μ₁ − μ₂</p>
+      <p class="notation">(x̄₁ − x̄₂) ± t<sub>1−α/2, df</sub> · √[ S₁²/n₁ + S₂²/n₂ ]</p>
+      <p class="estimates">estimates <span class="est">μ₁ − μ₂</span> from two independent samples</p>
+      <p class="use"><b>Use when:</b> comparing two group means. Welch does <b>not</b> assume equal variances.</p>
+      <ul class="params">
+        <li><span class="sym">SE</span><span class="def">√(S₁²/n₁ + S₂²/n₂) — the two SEs add in quadrature</span></li>
+        <li><span class="sym">df</span><span class="def">Satterthwaite formula — let R compute it</span></li>
+      </ul>
+      <p class="cond"><b>Reading it:</b> excludes 0 → means differ; covers 0 → can't conclude a difference.</p>
+    </div>
+    <div class="codewrap">
+<pre><span class="fn">t.test</span>(~ minlatearriving | airline, <span class="c"># response | group (group must be categorical)</span>
+       data <span class="kw">=</span> twosampleex1.df,
+       conf.level <span class="kw">=</span> <span class="n">0.95</span>,        <span class="c"># 1 - alpha</span>
+       var.equal <span class="kw">=</span> <span class="kw">FALSE</span>          <span class="c"># Welch: do NOT assume equal variances</span>
+      )$conf                        <span class="c"># the interval</span>
+
+<span class="fn">t.test</span>(~ minlatearriving | airline,
+       data <span class="kw">=</span> twosampleex1.df,
+       var.equal <span class="kw">=</span> <span class="kw">FALSE</span>
+      )$parameter                   <span class="c"># the Welch (Satterthwaite) df</span></pre>
+      <div class="gotcha"><b>Watch:</b> keep <code>var.equal = FALSE</code>. The <code>y | group</code> formula needs a categorical group column — <code>as.character()</code> it if it's numeric (e.g. election year).</div>
+    </div>
+  </div>
+
+  <!-- ===== SECTION 05: BOOTSTRAP ===== -->
+  <h2 class="sec"><span class="num">05</span>Inference — bootstrap (resampling) CIs</h2>
+  <p class="secsub">The other engine for the same unknown parameters (Sept 8 &amp; 10). No Normal assumption — resample your sample. One recipe; only the statistic changes.</p>
+
+  <ol class="algo">
+    <li><b>Treat your sample as the population.</b></li>
+    <li><b>Resample with replacement</b>, same size n → one bootstrap sample.</li>
+    <li><b>Compute the statistic</b> (mean, proportion, S, or a difference).</li>
+    <li><b>Repeat B times</b> (1000–2000) → the bootstrap distribution.</li>
+    <li><b>CI = the 2.5th and 97.5th percentiles</b> of that distribution.</li>
+  </ol>
+
+  <!-- bootstrap mean -->
+  <div class="card">
+    <div class="meta">
+      <span class="tag boot">Bootstrap · μ (&amp; p) · Sept 8</span>
+      <p class="name">Percentile CI — mean</p>
+      <p class="notation">CI = [ Q<sub>0.025</sub> , Q<sub>0.975</sub> ] of the resampled means</p>
+      <p class="use"><b>Two codings:</b> explicit loop (lecture) and mosaic one-liner (course idiom) — same result.</p>
+      <ul class="params">
+        <li><span class="sym">n</span><span class="def">resample size = your original n</span></li>
+        <li><span class="sym">B</span><span class="def">number of resamples</span></li>
+      </ul>
+      <p class="cond"><b>For a proportion:</b> same code, data are 0/1 and the statistic is their <code>mean</code> (= p̂).</p>
+    </div>
+    <div class="codewrap">
+<pre><span class="c"># --- explicit loop ---</span>
+B <span class="kw">=</span> <span class="n">1000</span>                 <span class="c"># B : number of resamples (picture resolution)</span>
+boot <span class="kw">=</span> <span class="fn">numeric</span>(B)        <span class="c"># empty vector to hold each bootstrap mean</span>
+<span class="kw">for</span> (i <span class="kw">in</span> <span class="n">1</span>:B) {
+  s <span class="kw">=</span> <span class="fn">sample</span>(debt.df$stdebtdata,          <span class="c"># the original sample</span>
+             <span class="fn">length</span>(debt.df$stdebtdata), <span class="c"># size = n : SAME as original</span>
+             replace <span class="kw">=</span> <span class="kw">TRUE</span>)        <span class="c"># WITH replacement (the whole point)</span>
+  boot[i] <span class="kw">=</span> <span class="fn">mean</span>(s)               <span class="c"># the bootstrap statistic</span>
+}
+<span class="fn">qdata</span>(~boot,             <span class="c"># ~col : the bootstrap distribution</span>
+      <span class="fn">c</span>(<span class="n">0.025</span>, <span class="n">0.975</span>))   <span class="c"># the two percentiles -&gt; the CI</span>
+
+<span class="c"># --- mosaic one-liner (course idiom) ---</span>
+boot <span class="kw">=</span> <span class="fn">do</span>(<span class="n">1000</span>) *                 <span class="c"># repeat 1000 times</span>
+  <span class="fn">mean</span>(~stdebtdata, data <span class="kw">=</span> <span class="fn">resample</span>(debt.df)) <span class="c"># mean of one resample</span>
+<span class="fn">qdata</span>(~mean, <span class="fn">c</span>(<span class="n">0.025</span>, <span class="n">0.975</span>), data <span class="kw">=</span> boot)</pre>
+      <div class="gotcha"><b>Trap #3 — n vs B:</b> <b>n</b> (= your original n) sets how <b>wide</b> the CI is and is fixed by your data. <b>B</b> only smooths the <b>picture</b> — a bigger B does <u>not</u> shrink the interval. You can't bootstrap your way to a bigger sample.</div>
+    </div>
+  </div>
+
+  <!-- bootstrap diff -->
+  <div class="card">
+    <div class="meta">
+      <span class="tag boot">Bootstrap · μ₁−μ₂ · Sept 10</span>
+      <p class="name">Percentile CI — difference of means</p>
+      <p class="notation">statistic each round = x̄₁* − x̄₂*</p>
+      <p class="use"><b>Use when:</b> comparing two groups without Normal / Welch assumptions. Resample <b>each group separately</b>, take the difference each round.</p>
+      <p class="cond"><b>Reading it:</b> as with Welch — excluding 0 is evidence of a real difference.</p>
+    </div>
+    <div class="codewrap">
+<pre>B <span class="kw">=</span> <span class="n">2000</span>
+diff <span class="kw">=</span> <span class="fn">numeric</span>(B)
+aa <span class="kw">=</span> <span class="fn">filter</span>(twosampleex1.df, airline <span class="kw">==</span> <span class="n">"AA"</span>)  <span class="c"># group 1</span>
+dl <span class="kw">=</span> <span class="fn">filter</span>(twosampleex1.df, airline <span class="kw">==</span> <span class="n">"DL"</span>)  <span class="c"># group 2</span>
+<span class="kw">for</span> (i <span class="kw">in</span> <span class="n">1</span>:B) {
+  m1 <span class="kw">=</span> <span class="fn">mean</span>(<span class="fn">sample</span>(aa$minlatearriving, <span class="c"># resample group 1...</span>
+                   <span class="fn">nrow</span>(aa),            <span class="c"># ...at its OWN size n1</span>
+                   replace <span class="kw">=</span> <span class="kw">TRUE</span>))
+  m2 <span class="kw">=</span> <span class="fn">mean</span>(<span class="fn">sample</span>(dl$minlatearriving, <span class="c"># resample group 2...</span>
+                   <span class="fn">nrow</span>(dl),            <span class="c"># ...at its OWN size n2</span>
+                   replace <span class="kw">=</span> <span class="kw">TRUE</span>))
+  diff[i] <span class="kw">=</span> m1 - m2                    <span class="c"># statistic = the difference</span>
+}
+<span class="fn">qdata</span>(~diff, <span class="fn">c</span>(<span class="n">0.025</span>, <span class="n">0.975</span>))</pre>
+      <div class="gotcha"><b>Watch:</b> resample the two groups <b>independently</b>, each at its own size (n₁, n₂). Don't pool them before resampling.</div>
+    </div>
+  </div>
+
+  <!-- R INDEX -->
+  <h2 class="sec"><span class="num">06</span>R commands used here</h2>
+  <div class="band"></div>
+  <div class="panel">
+    <h3>Quick index</h3>
+    <table class="rindex">
+      <tr><td class="fn">pnorm(x, mean, sd)</td><td class="d">P(X ≤ x) — sample-mean &amp; proportion probabilities</td></tr>
+      <tr><td class="fn">qnorm(p, mean, sd)</td><td class="d">value at a percentile; also the z-multiplier <code>qnorm(1−α/2)</code></td></tr>
+      <tr><td class="fn">pchisq(q, df)</td><td class="d">χ² tail for S² — <b>df = n−1 required</b></td></tr>
+      <tr><td class="fn">qchisq(p, df)</td><td class="d">χ² quantile — the denominators of the variance CI</td></tr>
+      <tr><td class="fn">qt(p, df)</td><td class="d">t-multiplier; <code>p = 1−α/2</code>, <code>df = n−1</code></td></tr>
+      <tr><td class="fn">t.test(~y, data)$conf</td><td class="d">one-sample mean CI · <code>$conf</code> = interval only</td></tr>
+      <tr><td class="fn">t.test(~y|grp, var.equal=FALSE)</td><td class="d">Welch two-mean CI · <code>$parameter</code> = df</td></tr>
+      <tr><td class="fn">binom.test(x, n, ci.method="Plus4")</td><td class="d">Agresti-Coull proportion CI</td></tr>
+      <tr><td class="fn">prop.test(x, n)$conf</td><td class="d">alternative proportion CI</td></tr>
+      <tr><td class="fn">sample(x, size, replace=TRUE)</td><td class="d">one bootstrap resample · <code>resample(df)</code> = mosaic wrapper</td></tr>
+      <tr><td class="fn">do(B) * stat(~y, data=resample(df))</td><td class="d">mosaic idiom to build a bootstrap distribution</td></tr>
+      <tr><td class="fn">qdata(~col, c(0.025, 0.975))</td><td class="d">percentiles → the bootstrap CI bounds</td></tr>
+      <tr><td class="fn">favstats(~y | grp, data)</td><td class="d">n, mean, sd per group — feeds every formula</td></tr>
+    </table>
+  </div>
+
+  <footer>
+    <p><b>Covers:</b> Sept 1 (parameters, CLT for the mean, proportion sampling distribution, sample-size determination) · Sept 3 (variance sampling distribution, χ²) · Sept 8 (t / Agresti-Coull / χ² CIs; bootstrap percentile CIs) · Sept 10 (two means: bootstrap &amp; Welch t).</p>
+    <p><b>Two-sheet set:</b> the <b>Master Method Map</b> routes you to a box; this sheet is the lookup. Sheet 1 (probability distributions, Modules II–III) holds the raw-count models.</p>
+    <p><b>The one fork:</b> known model → probability (§03) · unknown parameter → confidence interval (§04–05).</p>
+  </footer>
+
+</div>
+</body>
+</html>

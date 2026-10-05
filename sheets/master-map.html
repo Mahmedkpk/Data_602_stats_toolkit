@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DATA 602 — Master Method Map</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Serif:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  body{margin:0;background:#F3F5F7;color:#161B29;font-family:"IBM Plex Sans",system-ui,sans-serif;padding:40px 20px 64px;line-height:1.5}
+  .wrap{max-width:1040px;margin:0 auto}
+  .eyebrow{font-family:"IBM Plex Mono",monospace;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:#59627A;margin:0 0 10px}
+  h1{font-family:"IBM Plex Serif",Georgia,serif;font-weight:700;font-size:clamp(28px,5vw,42px);margin:0 0 12px;letter-spacing:-.01em}
+  .lede{color:#59627A;max-width:70ch;margin:0 0 22px;font-size:15.5px}
+  .board{background:#FFFFFF;border:1px solid #E2E6EC;border-radius:10px;padding:20px 18px;overflow-x:auto}
+  .legend{display:flex;flex-wrap:wrap;gap:16px;margin:20px 2px 0;font-size:13px;color:#59627A}
+  .legend span{display:inline-flex;align-items:center;gap:7px}
+  .sw{width:14px;height:14px;border-radius:3px;display:inline-block;border:1px solid rgba(0,0,0,.12)}
+  .note{margin-top:18px;font-size:13.5px;color:#59627A;background:#FFFFFF;border:1px solid #E2E6EC;border-left:4px solid #5A4B8A;border-radius:6px;padding:13px 16px}
+  .note b{color:#161B29}
+  footer{margin-top:26px;font-size:12.5px;color:#8A93A6}
+  @media print{body{background:#fff;padding:0}.board{border:1px solid #bbb;overflow:visible}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="eyebrow">DATA 602 · Master Map · Lectures Sept 1–10</p>
+  <h1>From problem to method</h1>
+  <p class="lede">The single fork at the root decides everything: do you <b>know</b> the model (compute a probability) or is the parameter <b>unknown</b> (build a confidence interval). Read left to right. μ₁−μ₂ sits on the inference side only — there is no known-model / probability version of it.</p>
+  <div class="board">
+    <svg viewBox="0 0 902 812" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="DATA 602 method decision map">
+<path d="M 176 353.5 H 195.0 V 151.0 H 214" fill="none" stroke="#AEB6C2" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 176 353.5 H 195.0 V 556.0 H 214" fill="none" stroke="#AEB6C2" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 392 151.0 H 411.0 V 52 H 430" fill="none" stroke="#AEB6C2" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 392 151.0 H 411.0 V 184.0 H 430" fill="none" stroke="#AEB6C2" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 612 52 H 630.0 V 52 H 648" fill="none" stroke="#AEB6C2" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 612 184.0 H 630.0 V 118 H 648" fill="none" stroke="#AEB6C2" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 612 184.0 H 630.0 V 184 H 648" fill="none" stroke="#AEB6C2" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 612 184.0 H 630.0 V 250 H 648" fill="none" stroke="#AEB6C2" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 392 556.0 H 411.0 V 367.0 H 430" fill="none" stroke="#AEB6C2" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 392 556.0 H 411.0 V 493.0 H 430" fill="none" stroke="#AEB6C2" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 392 556.0 H 411.0 V 619.0 H 430" fill="none" stroke="#AEB6C2" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 392 556.0 H 411.0 V 745.0 H 430" fill="none" stroke="#AEB6C2" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 612 367.0 H 630.0 V 336 H 648" fill="none" stroke="#AEB6C2" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 612 367.0 H 630.0 V 398 H 648" fill="none" stroke="#AEB6C2" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 612 493.0 H 630.0 V 462 H 648" fill="none" stroke="#AEB6C2" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 612 493.0 H 630.0 V 524 H 648" fill="none" stroke="#AEB6C2" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 612 619.0 H 630.0 V 588 H 648" fill="none" stroke="#AEB6C2" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 612 619.0 H 630.0 V 650 H 648" fill="none" stroke="#AEB6C2" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 612 745.0 H 630.0 V 714 H 648" fill="none" stroke="#AEB6C2" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 612 745.0 H 630.0 V 776 H 648" fill="none" stroke="#AEB6C2" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="100.0" y="18" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="600" fill="#8A93A6">THE QUESTION</text>
+<text x="303.0" y="18" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="600" fill="#8A93A6">REGIME</text>
+<text x="521.0" y="18" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="600" fill="#8A93A6">WHICH / WHAT</text>
+<text x="767.0" y="18" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="600" fill="#8A93A6">METHOD → TOOL</text>
+<rect x="24" y="315.5" width="152" height="76" rx="7" fill="#161B29" stroke="#161B29" stroke-width="1.5"/>
+<text x="100.0" y="339.5" text-anchor="middle" font-family="'IBM Plex Sans', system-ui, sans-serif" font-size="13" font-weight="600" fill="#FFFFFF">What is the</text>
+<text x="100.0" y="355.5" text-anchor="middle" font-family="'IBM Plex Sans', system-ui, sans-serif" font-size="13" font-weight="600" fill="#FFFFFF">problem asking?</text>
+<text x="100.0" y="375.5" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="9" font-weight="500" fill="#AEB7C9">START HERE</text>
+<rect x="214" y="118.0" width="178" height="66" rx="7" fill="#1F6E74" stroke="#1F6E74" stroke-width="1.5"/><text x="303.0" y="148.0" text-anchor="middle" font-family="'IBM Plex Sans', system-ui, sans-serif" font-size="12.5" font-weight="600" fill="#FFFFFF">A · KNOWN model</text><text x="303.0" y="163.0" text-anchor="middle" font-family="'IBM Plex Sans', system-ui, sans-serif" font-size="10" font-weight="400" fill="#DDEBEB" font-style="italic">→ probability</text>
+<rect x="214" y="523.0" width="178" height="66" rx="7" fill="#5A4B8A" stroke="#5A4B8A" stroke-width="1.5"/><text x="303.0" y="553.0" text-anchor="middle" font-family="'IBM Plex Sans', system-ui, sans-serif" font-size="12.5" font-weight="600" fill="#FFFFFF">B · UNKNOWN parameter</text><text x="303.0" y="568.0" text-anchor="middle" font-family="'IBM Plex Sans', system-ui, sans-serif" font-size="10" font-weight="400" fill="#E4DEF1" font-style="italic">→ confidence interval</text>
+<rect x="430" y="28.0" width="182" height="48" rx="7" fill="#E6F1F1" stroke="#1F6E74" stroke-width="1.5"/><text x="521.0" y="49" text-anchor="middle" font-family="'IBM Plex Sans', system-ui, sans-serif" font-size="12" font-weight="600" fill="#1F6E74">Raw count?</text><text x="521.0" y="64" text-anchor="middle" font-family="'IBM Plex Sans', system-ui, sans-serif" font-size="9.5" font-weight="400" fill="#59627A" font-style="italic">how many successes / events</text>
+<rect x="430" y="160.0" width="182" height="48" rx="7" fill="#E6F1F1" stroke="#1F6E74" stroke-width="1.5"/><text x="521.0" y="181.0" text-anchor="middle" font-family="'IBM Plex Sans', system-ui, sans-serif" font-size="12" font-weight="600" fill="#1F6E74">About a statistic?</text><text x="521.0" y="196.0" text-anchor="middle" font-family="'IBM Plex Sans', system-ui, sans-serif" font-size="9.5" font-weight="400" fill="#59627A" font-style="italic">x̄, p̂ or S from a sample</text>
+<rect x="430" y="343.0" width="182" height="48" rx="7" fill="#EDEAF5" stroke="#5A4B8A" stroke-width="1.5"/><text x="521.0" y="364.0" text-anchor="middle" font-family="'IBM Plex Sans', system-ui, sans-serif" font-size="12.5" font-weight="600" fill="#5A4B8A">Mean  μ</text><text x="521.0" y="379.0" text-anchor="middle" font-family="'IBM Plex Sans', system-ui, sans-serif" font-size="9.5" font-weight="400" fill="#59627A" font-style="italic">numerical data</text>
+<rect x="430" y="469.0" width="182" height="48" rx="7" fill="#EDEAF5" stroke="#5A4B8A" stroke-width="1.5"/><text x="521.0" y="490.0" text-anchor="middle" font-family="'IBM Plex Sans', system-ui, sans-serif" font-size="12.5" font-weight="600" fill="#5A4B8A">Proportion  p</text><text x="521.0" y="505.0" text-anchor="middle" font-family="'IBM Plex Sans', system-ui, sans-serif" font-size="9.5" font-weight="400" fill="#59627A" font-style="italic">categorical / 0–1</text>
+<rect x="430" y="595.0" width="182" height="48" rx="7" fill="#EDEAF5" stroke="#5A4B8A" stroke-width="1.5"/><text x="521.0" y="616.0" text-anchor="middle" font-family="'IBM Plex Sans', system-ui, sans-serif" font-size="12.5" font-weight="600" fill="#5A4B8A">Variance  σ² → σ</text><text x="521.0" y="631.0" text-anchor="middle" font-family="'IBM Plex Sans', system-ui, sans-serif" font-size="9.5" font-weight="400" fill="#59627A" font-style="italic">spread</text>
+<rect x="430" y="721.0" width="182" height="48" rx="7" fill="#EDEAF5" stroke="#5A4B8A" stroke-width="1.5"/><text x="521.0" y="742.0" text-anchor="middle" font-family="'IBM Plex Sans', system-ui, sans-serif" font-size="12.5" font-weight="600" fill="#5A4B8A">Difference  μ₁ − μ₂</text><text x="521.0" y="757.0" text-anchor="middle" font-family="'IBM Plex Sans', system-ui, sans-serif" font-size="9" font-weight="400" fill="#8A93A6" font-style="italic">inference-only — no P form</text>
+<rect x="648" y="28.0" width="238" height="48" rx="7" fill="#F3F5F7" stroke="#CBD2DC" stroke-width="1.5"/><text x="767.0" y="49" text-anchor="middle" font-family="'IBM Plex Sans', system-ui, sans-serif" font-size="11.5" font-weight="600" fill="#8A93A6">Count models — see Sheet 1</text><text x="767.0" y="64" text-anchor="middle" font-family="'IBM Plex Sans', system-ui, sans-serif" font-size="9" font-weight="400" fill="#8A93A6" font-style="italic">Binomial·Poisson·Hyper·NegBin</text>
+<rect x="648" y="94.0" width="238" height="48" rx="7" fill="#E6F1F1" stroke="#1F6E74" stroke-width="1.5"/><text x="767.0" y="115" text-anchor="middle" font-family="'IBM Plex Sans', system-ui, sans-serif" font-size="12" font-weight="600" fill="#1F6E74">Normal(μ, σ/√n)</text><text x="767.0" y="130" text-anchor="middle" font-family="'IBM Plex Sans', system-ui, sans-serif" font-size="9.5" font-weight="400" fill="#59627A" font-style="italic">n ≥ 25  ·  pnorm</text>
+<rect x="648" y="160.0" width="238" height="48" rx="7" fill="#E6F1F1" stroke="#1F6E74" stroke-width="1.5"/><text x="767.0" y="181" text-anchor="middle" font-family="'IBM Plex Sans', system-ui, sans-serif" font-size="12" font-weight="600" fill="#1F6E74">Normal(p, √[p(1−p)/n])</text><text x="767.0" y="196" text-anchor="middle" font-family="'IBM Plex Sans', system-ui, sans-serif" font-size="9.5" font-weight="400" fill="#59627A" font-style="italic">np, n(1−p) ≥ 10  ·  pnorm</text>
+<rect x="648" y="226.0" width="238" height="48" rx="7" fill="#E6F1F1" stroke="#1F6E74" stroke-width="1.5"/><text x="767.0" y="247" text-anchor="middle" font-family="'IBM Plex Sans', system-ui, sans-serif" font-size="12" font-weight="600" fill="#1F6E74">χ² : (n−1)S²/σ²</text><text x="767.0" y="262" text-anchor="middle" font-family="'IBM Plex Sans', system-ui, sans-serif" font-size="9.5" font-weight="400" fill="#59627A" font-style="italic">df = n−1  ·  pchisq</text>
+<rect x="648" y="312.0" width="238" height="48" rx="7" fill="#EDEAF5" stroke="#5A4B8A" stroke-width="1.5"/><text x="767.0" y="333" text-anchor="middle" font-family="'IBM Plex Sans', system-ui, sans-serif" font-size="12" font-weight="600" fill="#5A4B8A">t-interval</text><text x="767.0" y="348" text-anchor="middle" font-family="'IBM Plex Sans', system-ui, sans-serif" font-size="9.5" font-weight="400" fill="#59627A" font-style="italic">x̄ ± t·S/√n  ·  t.test()</text>
+<rect x="648" y="374.0" width="238" height="48" rx="7" fill="#E5F1EA" stroke="#2E7D5B" stroke-width="1.5"/><text x="767.0" y="395" text-anchor="middle" font-family="'IBM Plex Sans', system-ui, sans-serif" font-size="12" font-weight="600" fill="#2E7D5B">Bootstrap</text><text x="767.0" y="410" text-anchor="middle" font-family="'IBM Plex Sans', system-ui, sans-serif" font-size="9.5" font-weight="400" fill="#59627A" font-style="italic">resample means · qdata</text>
+<rect x="648" y="438.0" width="238" height="48" rx="7" fill="#EDEAF5" stroke="#5A4B8A" stroke-width="1.5"/><text x="767.0" y="459" text-anchor="middle" font-family="'IBM Plex Sans', system-ui, sans-serif" font-size="12" font-weight="600" fill="#5A4B8A">Agresti-Coull</text><text x="767.0" y="474" text-anchor="middle" font-family="'IBM Plex Sans', system-ui, sans-serif" font-size="9.5" font-weight="400" fill="#59627A" font-style="italic">plus-4 · binom.test</text>
+<rect x="648" y="500.0" width="238" height="48" rx="7" fill="#E5F1EA" stroke="#2E7D5B" stroke-width="1.5"/><text x="767.0" y="521" text-anchor="middle" font-family="'IBM Plex Sans', system-ui, sans-serif" font-size="12" font-weight="600" fill="#2E7D5B">Bootstrap</text><text x="767.0" y="536" text-anchor="middle" font-family="'IBM Plex Sans', system-ui, sans-serif" font-size="9.5" font-weight="400" fill="#59627A" font-style="italic">resample 0/1s</text>
+<rect x="648" y="564.0" width="238" height="48" rx="7" fill="#EDEAF5" stroke="#5A4B8A" stroke-width="1.5"/><text x="767.0" y="585" text-anchor="middle" font-family="'IBM Plex Sans', system-ui, sans-serif" font-size="12" font-weight="600" fill="#5A4B8A">Chi-squared</text><text x="767.0" y="600" text-anchor="middle" font-family="'IBM Plex Sans', system-ui, sans-serif" font-size="9.5" font-weight="400" fill="#59627A" font-style="italic">(n−1)S²/χ² · qchisq</text>
+<rect x="648" y="626.0" width="238" height="48" rx="7" fill="#E5F1EA" stroke="#2E7D5B" stroke-width="1.5"/><text x="767.0" y="647" text-anchor="middle" font-family="'IBM Plex Sans', system-ui, sans-serif" font-size="12" font-weight="600" fill="#2E7D5B">Bootstrap</text><text x="767.0" y="662" text-anchor="middle" font-family="'IBM Plex Sans', system-ui, sans-serif" font-size="9.5" font-weight="400" fill="#59627A" font-style="italic">resample S</text>
+<rect x="648" y="690.0" width="238" height="48" rx="7" fill="#EDEAF5" stroke="#5A4B8A" stroke-width="1.5"/><text x="767.0" y="711" text-anchor="middle" font-family="'IBM Plex Sans', system-ui, sans-serif" font-size="12" font-weight="600" fill="#5A4B8A">Welch t</text><text x="767.0" y="726" text-anchor="middle" font-family="'IBM Plex Sans', system-ui, sans-serif" font-size="9.5" font-weight="400" fill="#59627A" font-style="italic">var.equal=FALSE</text>
+<rect x="648" y="752.0" width="238" height="48" rx="7" fill="#E5F1EA" stroke="#2E7D5B" stroke-width="1.5"/><text x="767.0" y="773" text-anchor="middle" font-family="'IBM Plex Sans', system-ui, sans-serif" font-size="12" font-weight="600" fill="#2E7D5B">Bootstrap</text><text x="767.0" y="788" text-anchor="middle" font-family="'IBM Plex Sans', system-ui, sans-serif" font-size="9.5" font-weight="400" fill="#59627A" font-style="italic">resample each group</text>
+</svg>
+  </div>
+  <div class="legend">
+    <span><span class="sw" style="background:#E6F1F1;border-color:#1F6E74"></span>Probability (known → P)</span>
+    <span><span class="sw" style="background:#EDEAF5;border-color:#5A4B8A"></span>Conventional CI (formula)</span>
+    <span><span class="sw" style="background:#E5F1EA;border-color:#2E7D5B"></span>Bootstrap CI (resample)</span>
+    <span><span class="sw" style="background:#F3F5F7;border-color:#8A93A6"></span>On Sheet 1</span>
+  </div>
+  <div class="note"><b>How to use it:</b> the map gets you to the right box; the companion card sheet gives the formula, the parameter meanings, and the exact R for whichever box you land on.</div>
+  <footer>Covers Sept 1 (parameters, CLT for the mean, proportion sampling distribution, sample-size determination) · Sept 3 (variance sampling distribution, χ²) · Sept 8 (t / Agresti-Coull / χ² CIs; bootstrap percentile CIs) · Sept 10 (two means: bootstrap &amp; Welch t).</footer>
+</div>
+</body>
+</html>

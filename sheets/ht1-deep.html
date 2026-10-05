@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DATA 602 — HT1: Foundations & One-Sample Tests</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F5F6F8;
+    --card:#FFFFFF;
+    --ink:#1B1E26;
+    --ink-soft:#495062;
+    --ink-faint:#727A8C;
+    --teal:#0B6E5F;
+    --teal-deep:#075346;
+    --teal-tint:#E4F1EE;
+    --teal-line:#B6D9D0;
+    --red:#A6342E;
+    --red-bg:#FAEBEA;
+    --red-line:#E3B4B0;
+    --green:#0E6B4F;
+    --green-bg:#E6F2EC;
+    --green-line:#AFD6C4;
+    --amber:#8A560A;
+    --amber-bg:#FAF1DF;
+    --amber-line:#E3C284;
+    --code-bg:#14171F;
+    --code-ink:#E6E9F1;
+    --code-dim:#8A90A2;
+    --code-key:#8FB7FF;
+    --code-str:#8FD6A9;
+    --code-num:#E7B173;
+    --code-com:#6E7590;
+    --rule:#DBDFE7;
+    --maxw:840px;
+  }
+  *{box-sizing:border-box;}
+  html{-webkit-text-size-adjust:100%;}
+  body{
+    margin:0;background:var(--paper);color:var(--ink);
+    font-family:"Newsreader",Georgia,serif;font-size:17.5px;line-height:1.64;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:var(--maxw);margin:0 auto;padding:0 22px 90px;}
+
+  /* HERO */
+  .hero{padding:52px 0 26px;border-bottom:2px solid var(--ink);}
+  .unit-tag{
+    font-family:"Space Grotesk",sans-serif;font-weight:600;font-size:.8rem;
+    color:var(--teal);margin:0 0 12px;
+  }
+  .unit-tag em{font-style:normal;color:var(--ink-faint);font-weight:500;}
+  h1{
+    font-family:"Space Grotesk",sans-serif;font-weight:700;
+    font-size:2.35rem;line-height:1.08;letter-spacing:-.015em;margin:0 0 10px;
+  }
+  .lede{font-size:1.12rem;color:var(--ink-soft);margin:0;max-width:64ch;}
+
+  /* MATRIX */
+  .matrix-wrap{margin:30px 0 6px;overflow-x:auto;}
+  table.matrix{border-collapse:collapse;width:100%;min-width:520px;
+    font-family:"Space Grotesk",sans-serif;}
+  table.matrix caption{
+    text-align:left;font-size:.9rem;color:var(--ink-faint);
+    font-weight:500;padding-bottom:10px;
+  }
+  table.matrix th,table.matrix td{padding:14px 16px;text-align:left;vertical-align:top;}
+  table.matrix thead th{
+    font-size:.82rem;font-weight:600;color:var(--ink-soft);
+    border-bottom:1px solid var(--rule);
+  }
+  table.matrix tbody th{
+    font-size:.9rem;font-weight:600;color:var(--ink);width:38%;
+    border-right:1px solid var(--rule);
+  }
+  .cell{border-radius:8px;padding:12px 14px;}
+  .cell .verdict{font-weight:700;font-size:1rem;display:block;margin-bottom:2px;}
+  .cell .sub{font-size:.82rem;color:var(--ink-soft);font-family:"Newsreader",serif;}
+  .cell.correct{background:var(--green-bg);border:1px solid var(--green-line);}
+  .cell.correct .verdict{color:var(--green);}
+  .cell.err{background:var(--red-bg);border:1px solid var(--red-line);}
+  .cell.err .verdict{color:var(--red);}
+  .tok{font-family:"JetBrains Mono",monospace;font-weight:600;}
+
+  /* SECTIONS */
+  section{padding:34px 0 4px;border-bottom:1px solid var(--rule);}
+  h2{
+    font-family:"Space Grotesk",sans-serif;font-weight:600;
+    font-size:1.5rem;letter-spacing:-.01em;margin:0 0 6px;
+  }
+  h2 .n{color:var(--teal);font-weight:700;margin-right:.5rem;}
+  h3{font-family:"Space Grotesk",sans-serif;font-weight:600;font-size:1.08rem;
+    margin:22px 0 6px;color:var(--teal-deep);}
+  p{margin:.55rem 0;}
+  .muted{color:var(--ink-soft);}
+  strong{font-weight:600;}
+  em.term{font-style:italic;color:var(--teal-deep);font-weight:500;}
+
+  /* FORMULA */
+  .fx{
+    font-family:"Newsreader",serif;font-size:1.15rem;
+    background:var(--card);border:1px solid var(--rule);border-left:3px solid var(--teal);
+    border-radius:6px;padding:12px 16px;margin:12px 0;overflow-x:auto;
+  }
+  .frac{display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;
+    margin:0 .18em;}
+  .frac .num{border-bottom:1.5px solid var(--ink);padding:0 .35em;}
+  .frac .den{padding:0 .35em;}
+  var{font-style:italic;font-family:"Newsreader",serif;}
+  sub,sup{font-size:.72em;}
+
+  /* CODE */
+  pre{background:var(--code-bg);color:var(--code-ink);border-radius:9px;
+    padding:16px 18px;overflow-x:auto;margin:14px 0;
+    font-family:"JetBrains Mono",monospace;font-size:.86rem;line-height:1.66;}
+  pre .c{color:var(--code-com);font-style:italic;}
+  pre .k{color:var(--code-key);}
+  pre .s{color:var(--code-str);}
+  pre .num{color:var(--code-num);}
+  code{font-family:"JetBrains Mono",monospace;font-size:.86em;
+    background:var(--teal-tint);color:var(--teal-deep);padding:1px 6px;border-radius:4px;}
+
+  /* CALLOUT BOXES */
+  .box{border-radius:9px;padding:16px 18px;margin:16px 0;font-size:1rem;}
+  .box .bt{font-family:"Space Grotesk",sans-serif;font-weight:600;font-size:.92rem;
+    display:block;margin-bottom:6px;}
+  .box.trap{background:var(--amber-bg);border:1px solid var(--amber-line);}
+  .box.trap .bt{color:var(--amber);}
+  .box.duality{background:var(--teal-tint);border:1px solid var(--teal-line);}
+  .box.duality .bt{color:var(--teal-deep);}
+  .box.tmpl{background:var(--card);border:1px dashed var(--teal-line);}
+  .box.tmpl .bt{color:var(--teal-deep);}
+  .box ul{margin:.3rem 0 0;padding-left:1.15rem;}
+  .box li{margin:.32rem 0;}
+  .fill{background:var(--teal-tint);border-bottom:1px solid var(--teal);
+    padding:0 .5em;border-radius:3px 3px 0 0;color:var(--teal-deep);font-style:italic;}
+
+  /* DECISION STRIP */
+  .strip{width:100%;border-collapse:collapse;margin:14px 0;font-size:.95rem;}
+  .strip th,.strip td{border:1px solid var(--rule);padding:10px 12px;text-align:left;vertical-align:top;}
+  .strip th{background:var(--teal-tint);color:var(--teal-deep);
+    font-family:"Space Grotesk",sans-serif;font-weight:600;font-size:.85rem;}
+  .strip td code{background:#EEF1F5;color:var(--ink);}
+
+  /* EXAMPLE */
+  .ex{background:var(--card);border:1px solid var(--rule);border-radius:10px;
+    padding:18px 20px;margin:16px 0;}
+  .ex .tag{font-family:"Space Grotesk",sans-serif;font-weight:600;font-size:.82rem;
+    color:var(--teal);margin:0 0 4px;}
+  .steps{counter-reset:s;list-style:none;padding:0;margin:10px 0 0;}
+  .steps>li{counter-increment:s;position:relative;padding:0 0 12px 34px;margin:0;}
+  .steps>li::before{content:counter(s);position:absolute;left:0;top:1px;
+    width:22px;height:22px;border-radius:50%;background:var(--teal);color:#fff;
+    font-family:"Space Grotesk",sans-serif;font-weight:600;font-size:.8rem;
+    display:flex;align-items:center;justify-content:center;}
+
+  /* QUIZ */
+  .quiz{background:var(--card);border:1px solid var(--rule);border-radius:10px;padding:6px 20px 14px;}
+  .quiz ol{padding-left:1.3rem;}
+  .quiz li{margin:12px 0;}
+  .quiz .hint{color:var(--ink-faint);font-size:.9rem;font-style:italic;}
+
+  .foot{margin-top:30px;color:var(--ink-faint);font-size:.9rem;}
+  .foot b{color:var(--ink-soft);}
+
+  @media (max-width:560px){
+    body{font-size:16.5px;}
+    h1{font-size:1.9rem;}
+    .hero{padding:38px 0 20px;}
+  }
+  @media print{
+    body{background:#fff;font-size:11pt;}
+    .wrap{max-width:100%;padding:0;}
+    pre{border:1px solid #ccc;}
+    section{break-inside:avoid;}
+    .ex,.box,.quiz{break-inside:avoid;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <p class="unit-tag">HYPOTHESIS TESTING UNIT · SHEET 1 <em>— grounded in your Sept 15 notes</em></p>
+    <h1>Foundations &amp; One-Sample Tests</h1>
+    <p class="lede">Everything downstream in this course is a variation on one move: assume the null, measure how surprising your data is under that assumption, and decide. This sheet is that move for a single parameter — a proportion <var>p</var> or a mean <var>μ</var>.</p>
+
+    <div class="matrix-wrap">
+      <table class="matrix">
+        <caption>The whole game in one grid — every test lands you in one of these four boxes.</caption>
+        <thead>
+          <tr><th>Your decision ↓ &nbsp; / &nbsp; Truth →</th><th>H₀ is <em>true</em></th><th>H₀ is <em>false</em></th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th>Fail to reject H₀</th>
+            <td><div class="cell correct"><span class="verdict">Correct</span><span class="sub">prob = <span class="tok">1 − α</span></span></div></td>
+            <td><div class="cell err"><span class="verdict">Type II error</span><span class="sub">prob = <span class="tok">β</span> — missed a real effect</span></div></td>
+          </tr>
+          <tr>
+            <th>Reject H₀</th>
+            <td><div class="cell err"><span class="verdict">Type I error</span><span class="sub">prob = <span class="tok">α</span> — false alarm</span></div></td>
+            <td><div class="cell correct"><span class="verdict">Correct — Power</span><span class="sub">prob = <span class="tok">1 − β</span></span></div></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </header>
+
+  <!-- 1 THEORY -->
+  <section>
+    <h2><span class="n">1</span>What a hypothesis test actually is</h2>
+    <p>A <em class="term">statistical hypothesis</em> is a claim about a target parameter <var>θ</var> — here always <var>p</var> (categorical variable) or <var>μ</var> (numerical variable). Every test splits the world in two:</p>
+    <ul>
+      <li><strong>H₀ (null)</strong> — the default state of nature. Presumed true until the data forces otherwise. Always carries the <code>=</code> sign.</li>
+      <li><strong>Hₐ (alternative / research)</strong> — the complement, what you're actually trying to demonstrate.</li>
+    </ul>
+    <h3>Simple vs composite, and the direction</h3>
+    <p>The <em>wording of the claim</em> sets the alternative's direction — this is the single most error-prone step, so read it slowly:</p>
+    <table class="strip">
+      <tr><th>Claim language</th><th>Hₐ</th><th>Tails</th></tr>
+      <tr><td>"different than", "changed", "not equal"</td><td><var>θ</var> ≠ <var>θ₀</var></td><td>two-tailed</td></tr>
+      <tr><td>"increased", "more than", "at least"</td><td><var>θ</var> &gt; <var>θ₀</var></td><td>right-tailed</td></tr>
+      <tr><td>"decreased", "less than", "at most"</td><td><var>θ</var> &lt; <var>θ₀</var></td><td>left-tailed</td></tr>
+    </table>
+    <p class="muted">H₀ takes <code>=</code> even when the claim says "at least / at most" — the composite side (≥ or ≤) collapses to the boundary value <var>θ₀</var> for computation.</p>
+  </section>
+
+  <!-- 2 THE PROCESS -->
+  <section>
+    <h2><span class="n">2</span>The six-step process</h2>
+    <p class="muted">This is a genuine sequence — memorize the order, not just the pieces.</p>
+    <ol class="steps">
+      <li><strong>Formulate.</strong> Identify the population &amp; variable type → pick <var>p</var> or <var>μ</var>. State H₀ and Hₐ.</li>
+      <li><strong>Collect.</strong> Is it a probability sample? Wrangle into a data frame.</li>
+      <li><strong>Compute the statistic.</strong> Proportion → <var>X</var> (count of successes). Mean → <var>X̄</var> and <var>S</var>.</li>
+      <li><strong>Model its distribution under H₀.</strong> What's the mean/spread of that statistic <em>if H₀ is true</em>? (Binomial for counts; Student's <var>t</var><sub>n−1</sub> for the mean.)</li>
+      <li><strong>Compute the P-value.</strong> How likely is data at least this extreme, given H₀?</li>
+      <li><strong>Decide.</strong> Reject H₀ if P-value &lt; <var>α</var> (default <var>α</var> = 0.05).</li>
+    </ol>
+  </section>
+
+  <!-- 3 ERRORS AND POWER -->
+  <section>
+    <h2><span class="n">3</span>Errors, α, β, and power</h2>
+    <div class="fx"><var>α</var> = P(Reject H₀ | H₀ true) &nbsp;·&nbsp; <var>β</var> = P(Fail to reject H₀ | H₀ false) &nbsp;·&nbsp; Power = 1 − <var>β</var></div>
+    <p>For a decision rule stated as a rejection region on a count <var>X</var> ~ Binomial, both errors are just binomial tail sums:</p>
+    <pre><span class="c"># Setup: n=30, reject H0 if X >= 16, H0: p = 0.38, true p = 0.42</span>
+<span class="k">sum</span>(<span class="k">dbinom</span>(<span class="num">16</span>:<span class="num">30</span>, <span class="num">30</span>, <span class="num">0.38</span>))   <span class="c"># alpha  = P(X>=16 | p=0.38) = 0.0632</span>
+<span class="num">1</span> - <span class="k">pbinom</span>(<span class="num">15</span>, <span class="num">30</span>, <span class="num">0.38</span>)       <span class="c"># same alpha, complement form</span>
+<span class="k">pbinom</span>(<span class="num">15</span>, <span class="num">30</span>, <span class="num">0.42</span>)           <span class="c"># beta = P(X<=15 | p=0.42) = 0.8581</span></pre>
+    <div class="box duality">
+      <span class="bt">The tradeoff you cannot escape</span>
+      Tightening the rejection region (16 → 17) <em>lowers</em> <var>α</var> but <em>raises</em> <var>β</var> — and not by the same amount. The only free lunch is a bigger <var>n</var>: it shrinks both. This is why "power analysis" is really a sample-size question.
+    </div>
+  </section>
+
+  <!-- 4 P-VALUE -->
+  <section>
+    <h2><span class="n">4</span>The P-value, said correctly</h2>
+    <p><strong>Definition.</strong> Assuming H₀ is true, the P-value is the probability that a fresh sample of the same size <var>n</var> would produce evidence <em>at least as condemning</em> of H₀ as the data you already have.</p>
+    <div class="fx">Reject H₀ &nbsp;if&nbsp; P-value &lt; <var>α</var></div>
+    <div class="box trap">
+      <span class="bt">What the P-value is NOT</span>
+      It is <strong>not</strong> P(H₀ is true), and <strong>not</strong> P(you made a mistake). It is P(data this extreme | H₀ true). Flipping the conditioning is the single most common interpretation error — and the one most likely to cost you marks on the written portion.
+    </div>
+  </section>
+
+  <!-- 5 WHICH TEST -->
+  <section>
+    <h2><span class="n">5</span>Which test? — the decision strip</h2>
+    <table class="strip">
+      <tr><th>Situation</th><th>Parameter</th><th>Test / R call</th></tr>
+      <tr><td>Categorical variable, one sample</td><td><var>p</var></td><td><code>binom.test(x, n, p=p0, alternative=)</code></td></tr>
+      <tr><td>Numerical variable, one sample, roughly Normal (check QQ)</td><td><var>μ</var></td><td><code>t.test(~y, mu=mu0, alternative=, data=)</code></td></tr>
+      <tr><td>Numerical, one sample, <em>strays</em> from Normal on QQ</td><td><var>μ</var></td><td>Bootstrap the mean → percentile CI (fallback)</td></tr>
+      <tr><td>Spread / risk claim</td><td><var>σ²</var></td><td>Chi-square — see the Sept 3 sheet</td></tr>
+    </table>
+    <p class="muted">The QQ plot is the switch between <code>t.test</code> and bootstrap. On the line → <var>t</var>. Off the line → bootstrap.</p>
+  </section>
+
+  <!-- 6 WORKED: PROPORTION -->
+  <section>
+    <h2><span class="n">6</span>Worked example — proportion (left-tailed)</h2>
+    <div class="ex">
+      <p class="tag">A die, tested for being weighted against "six"</p>
+      <p>n = 100 rolls, <var>X<sub>obs</sub></var> = 13 sixes. Fair die → <var>p</var> = 1/6.</p>
+      <p><strong>H₀:</strong> <var>p</var> = 1/6 &nbsp;·&nbsp; <strong>Hₐ:</strong> <var>p</var> &lt; 1/6 ("weighted against a six" → left tail)</p>
+      <p>Under H₀, <var>X</var> ~ Binomial(100, 1/6), so E(X) = 16.67, SD = 3.73. The P-value collects everything <em>as or more</em> extreme in the direction of Hₐ — i.e. <var>X</var> ≤ 13:</p>
+      <div class="fx">P-value = P(<var>X</var> ≤ 13 | <var>p</var> = 1/6) = <span style="color:var(--teal-deep)">0.2000</span></div>
+      <pre><span class="k">pbinom</span>(<span class="num">13</span>, <span class="num">100</span>, <span class="num">1</span>/<span class="num">6</span>)                        <span class="c"># 0.2000</span>
+<span class="k">binom.test</span>(<span class="num">13</span>, <span class="num">100</span>, p = <span class="num">1</span>/<span class="num">6</span>, alternative = <span class="s">"less"</span>)  <span class="c"># full test object</span></pre>
+      <p><strong>Decision:</strong> 0.2000 is not &lt; 0.05 → <strong>fail to reject H₀</strong>. The data don't show the die is weighted against six.</p>
+    </div>
+  </section>
+
+  <!-- 7 WORKED: MEAN -->
+  <section>
+    <h2><span class="n">7</span>Worked example — mean (right-tailed, <var>t</var>-test)</h2>
+    <div class="ex">
+      <p class="tag">Do American Airlines NYC departures leave late, on average?</p>
+      <p>n = 100 flights, <var>X̄</var> = 24.66 min, <var>S</var> = 126.82 min.</p>
+      <p><strong>H₀:</strong> <var>μ</var> ≤ 0 &nbsp;·&nbsp; <strong>Hₐ:</strong> <var>μ</var> &gt; 0 (late, on average → right tail)</p>
+      <div class="fx"><var>T<sub>obs</sub></var> =
+        <span class="frac"><span class="num"><var>X̄</var> − <var>μ₀</var></span><span class="den"><var>S</var> ⁄ √<var>n</var></span></span>
+        =
+        <span class="frac"><span class="num">24.66 − 0</span><span class="den">126.82 ⁄ √100</span></span>
+        = 1.9445, &nbsp; df = <var>n</var> − 1 = 99</div>
+      <div class="fx">P-value = P(<var>T</var><sub>99</sub> ≥ 1.9445) = <span style="color:var(--teal-deep)">0.0273</span></div>
+      <pre><span class="c"># by hand from favstats, then the t-distribution tail:</span>
+<span class="num">1</span> - <span class="k">pt</span>(<span class="num">1.9445</span>, <span class="num">99</span>)                     <span class="c"># 0.02734</span>
+<span class="k">xpt</span>(<span class="num">1.9445</span>, <span class="num">99</span>)                       <span class="c"># mosaic: same tail, plotted</span>
+
+<span class="c"># or the whole thing in one call:</span>
+<span class="k">t.test</span>(~dep_delay, mu = <span class="num">0</span>,             <span class="c"># mu0 from H0</span>
+       alternative = <span class="s">"greater"</span>,         <span class="c"># direction of Ha</span>
+       data = aa_sample.df)</pre>
+      <p><strong>Decision:</strong> 0.0273 &lt; 0.05 → <strong>reject H₀</strong>. Evidence that AA flights depart late on average.</p>
+      <p class="muted">Switch <code>alternative="two.sided"</code> and the P-value doubles to 0.0546 — now <em>not</em> significant. Same data, different question. The tail is a modeling choice you make <em>before</em> looking.</p>
+    </div>
+  </section>
+
+  <!-- 8 DUALITY + TEMPLATE -->
+  <section>
+    <h2><span class="n">8</span>Test ↔ CI duality, and the conclusion sentence</h2>
+    <div class="box duality">
+      <span class="bt">Two views of the same evidence</span>
+      A two-tailed test rejects H₀ at level <var>α</var> <strong>if and only if</strong> the (1 − <var>α</var>) confidence interval for the parameter <em>excludes</em> <var>θ₀</var>. The CI sheets you already built and this HT sheet are the same machinery read from opposite ends — the CI shows <em>where</em> the parameter plausibly is; the test asks whether one specific value survives.
+    </div>
+    <div class="box tmpl">
+      <span class="bt">Conclusion template — reproduce this closed-book</span>
+      With a P-value of <span class="fill">&nbsp;___&nbsp;</span> (vs <var>α</var> = 0.05), we <span class="fill">&nbsp;reject / fail to reject&nbsp;</span> H₀. The data <span class="fill">&nbsp;do / do not&nbsp;</span> provide sufficient evidence that <span class="fill">&nbsp;restate Hₐ in context&nbsp;</span>. Interpreting the P-value: if H₀ were true, a repeat sample would give evidence this strong about <span class="fill">&nbsp;___&nbsp;</span>% of the time. <em>(Statistical significance ≠ practical significance.)</em>
+    </div>
+  </section>
+
+  <!-- 9 R REFERENCE -->
+  <section>
+    <h2><span class="n">9</span>R reference — every argument annotated</h2>
+    <pre><span class="c">## PROPORTION — one sample -------------------------------------</span>
+<span class="k">binom.test</span>(x, n,               <span class="c"># x = successes observed, n = sample size</span>
+           p = p0,             <span class="c"># p0 = the value under H0</span>
+           alternative = <span class="s">"less"</span>) <span class="c"># "less" | "greater" | "two.sided"  (= Ha)</span>
+<span class="k">binom.test</span>(x, n, ci.method = <span class="s">"plus4"</span>)$conf  <span class="c"># plus-4 CI; already adjusted — do NOT add +2/+4 yourself</span>
+
+<span class="c">## MEAN — one sample -------------------------------------------</span>
+<span class="k">t.test</span>(~y,                   <span class="c"># y = numeric variable (formula form)</span>
+       mu = mu0,             <span class="c"># mu0 = value under H0</span>
+       alternative = <span class="s">"greater"</span>,  <span class="c"># direction of Ha</span>
+       data = df)
+<span class="k">favstats</span>(~y, data = df)     <span class="c"># mean, sd, n for building T_obs by hand</span>
+
+<span class="c">## TAIL PROBABILITIES (building P-values manually) -------------</span>
+<span class="k">pbinom</span>(q, n, p)             <span class="c"># P(X <= q)  — left tail for counts</span>
+<span class="num">1</span> - <span class="k">pbinom</span>(q-<span class="num">1</span>, n, p)       <span class="c"># P(X >= q)  — right tail (mind the off-by-one)</span>
+<span class="k">pt</span>(t, df)                  <span class="c"># P(T <= t); use 1 - pt(...) for the right tail</span></pre>
+  </section>
+
+  <!-- 10 TRAPS -->
+  <section>
+    <h2><span class="n">10</span>Your personal traps — check every one</h2>
+    <div class="box trap">
+      <span class="bt">Carried across every sheet in this unit</span>
+      <ul>
+        <li><strong>σ vs σ/√n.</strong> A single observation uses <var>σ</var>; a sample mean uses <var>σ</var>/√<var>n</var>. <code>pnorm</code> questions are built to bait this — your most persistent slip.</li>
+        <li><strong>Sample S vs population σ.</strong> The chi-square machinery (Sept 3) uses population <var>σ</var>, not sample <var>S</var>. <code>pchisq</code> needs <code>df</code>.</li>
+        <li><strong>Off-by-one on right tails.</strong> P(X ≥ q) = <code>1 - pbinom(q-1, n, p)</code>, not <code>1 - pbinom(q, n, p)</code>.</li>
+        <li><strong>Plus-four double-adds.</strong> <code>ci.method="plus4"</code> already bakes in +2/+4. Don't add it again by hand.</li>
+        <li><strong>One vs two tails.</strong> Driven only by the claim's wording. When positive <var>T<sub>obs</sub></var>, two-sided P = right-tail × 2.</li>
+        <li><strong>P-value conditioning.</strong> P(data | H₀), never P(H₀ | data).</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 11 QUIZ -->
+  <section>
+    <h2><span class="n">11</span>Test yourself — attempt first, we mark live</h2>
+    <div class="quiz">
+      <ol>
+        <li>AHS says the mean hip-replacement wait was 39.6 months; you suspect it <em>decreased</em>. State H₀ and Hₐ, name the test, and write the R call. <span class="hint">Watch the tail.</span></li>
+        <li>Decision rule "reject if X ≥ 16", n = 30, p₀ = 0.38, true p = 0.42. Which R lines give <var>α</var> and <var>β</var>? If you raise the cutoff to 17, which way does <var>β</var> move — and by roughly 0.06, or more?</li>
+        <li>A <code>t.test</code> with <code>alternative="greater"</code> returns P = 0.027. What's the two-sided P-value, and why isn't it also 0.027?</li>
+        <li>Millennials relying on inheritance: n = 759, X = 425. Test whether the true proportion exceeds 0.50. Write the probability expression for the P-value <em>and</em> the <code>binom.test</code> call.</li>
+        <li>In one sentence, say what the AA P-value of 0.0273 means — without using the phrase "probability that H₀ is true".</li>
+        <li>Why does the QQ plot decide between <code>t.test</code> and the bootstrap here? What feature of the AA data pushed it toward one of them?</li>
+      </ol>
+    </div>
+  </section>
+
+  <div class="foot">
+    <p><b>DATA 602 — Hypothesis Testing, Sheet 1: Foundations &amp; One-Sample.</b> Grounded in the Sept 15 lecture notes (single-parameter HT). Matched-pairs and two-population testing continue on Sheet 2. Companion 1-page card holds the decision strip, R one-liners, and traps for exam-desk lookup.</p>
+  </div>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,418 @@
+<!-- ======================= chisq-gof ======================= -->
+<template data-tool="chisq-gof" data-tab="workflow">
+<h2>Signals that point here</h2>
+<div class="signal-grid">
+  <div class="box">
+    <p class="box-label">Question wording</p>
+    <ul>
+      <li>“Does this sample reflect the population make-up (35%, 30%, 35%)?”</li>
+      <li>“Is picking a number from 1 to 4 a random process?” (equal proportions)</li>
+      <li>One categorical variable, several categories, claimed proportions for each.</li>
+    </ul>
+  </div>
+  <div class="box">
+    <p class="box-label">Data layout</p>
+    <p>One row of observed counts, one per category, and a matching list of claimed proportions that add to 1.</p>
+  </div>
+</div>
+
+<h2 data-anchor="conditions">Conditions and how to check them</h2>
+<ol>
+  <li><b>One random sample</b>, each unit counted in exactly one category. Nothing to run: this comes from how the data were collected.</li>
+  <li><b>Every expected count at least 5.</b> Compute \(E_i = n\,p_{i}\) and look. If one is too small, merge it with a neighbouring category and lower k.
+    <div class="chunk">
+<pre data-script="1 · Data and expected counts"><code class="r">ob.counts = c(254, 315, 324)                       # observed O_i (Oct 1, Alberta ages)
+ex.counts = c(0.35*893, 0.30*893, 0.35*893)        # expected E_i = n × claimed p_i, n = 893
+ex.counts                                          # check: every one at least 5</code></pre>
+<pre class="out" data-out>[1] 312.55 267.90 312.55</pre>
+<p class="read"><b>Read:</b> the three expected counts, 312.55, 267.9 and 312.55. All are far above 5, so the condition holds. Keep the decimals; do not round them to whole numbers. <code>chisq.test(...)$expected</code> in step 4 gives the same numbers.</p>
+    </div>
+  </li>
+</ol>
+
+<h2 data-anchor="hyp">Steps</h2>
+<ol class="steps">
+  <li><b>Hypotheses.</b> H₀: \(p_1 = p_{1,0},\ p_2 = p_{2,0},\ \dots,\ p_k = p_{k,0}\) (the claimed values). Hₐ: H₀ is false, meaning at least one proportion differs from its claim.</li>
+  <li><b>Expected counts</b> under H₀: \(E_i = n \times p_{i,0}\). Keep the decimals. Already done in the condition check above (<code>ex.counts</code>).</li>
+  <li><b>Test statistic</b>
+    \[\chi^2_{obs} = \sum_{i=1}^{k}\frac{(O_i - E_i)^2}{E_i}, \qquad df = k - 1\]
+    <div class="chunk">
+<pre data-script="2 · Test statistic"><code class="r">((ob.counts - ex.counts)^2) / ex.counts            # each category's contribution
+alta_teststat = sum(((ob.counts - ex.counts)^2) / ex.counts)
+alta_teststat                                      # chi-square statistic</code></pre>
+<pre class="out" data-out>[1] 10.9681731  8.2807391  0.4194609
+[1] 19.66837</pre>
+<p class="read"><b>Read:</b> the first line is each category’s share of the statistic (10.97, 8.28, 0.42); the second is \(\chi^2_{obs} = 19.66837\). The 18–34 and 35–54 groups supply almost all of it.</p>
+    </div>
+  </li>
+  <li><b>P-value</b> \(= P(\chi^2_{k-1} \ge \chi^2_{obs})\). Always the right tail: big gaps between O and E, in either direction, make \(\chi^2_{obs}\) big.
+    <div class="chunk">
+<pre data-script="3 · P-value"><code class="r">pchisq(alta_teststat,          # the statistic
+       3 - 1,                  # df = k − 1
+       lower.tail = FALSE)     # right tail; same as 1 - pchisq(...)</code></pre>
+<pre class="out" data-out>[1] 5.358794e-05</pre>
+<p class="read"><b>Read:</b> P-value \(= 5.36 \times 10^{-5} = 0.0000536\). If the claimed proportions were true, a statistic at least this large would turn up about 5 times in 100,000 samples.</p>
+    </div>
+    <p>The same test in one call, as a check <span class="src-inline">New — check me</span>:</p>
+    <div class="chunk">
+<pre data-script="4 · Check with chisq.test"><code class="r">chisq.test(ob.counts,                  # observed counts
+           p = c(0.35, 0.30, 0.35))    # claimed proportions (must add to 1)
+chisq.test(ob.counts, p = c(0.35, 0.30, 0.35))$expected   # the E's again</code></pre>
+<pre class="out" data-out>
+	Chi-squared test for given probabilities
+
+data:  ob.counts
+X-squared = 19.668, df = 2, p-value = 5.359e-05
+
+[1] 312.55 267.90 312.55</pre>
+<p class="read"><b>Read:</b> <code>X-squared</code>, <code>df</code> and <code>p-value</code> match steps 3 and 4 (19.668, 2, 5.359e-05). The last line repeats the expected counts. R warns (“Chi-squared approximation may be incorrect”) if any expected count is below 5.</p>
+    </div>
+  </li>
+  <li><b>Decide and conclude</b>. If you reject, say which categories drove it (the biggest terms in the sum).</li>
+</ol>
+
+<h2>Worked example from the notes</h2>
+<div class="box example" data-anchor="ex-alberta">
+  <p class="box-label">Oct 1 · does the survey match Alberta’s age make-up?</p>
+  <p>Observed: 254 aged 18–34, 315 aged 35–54, 324 aged 55+ (n = 893). Claimed: 35%, 30%, 35%. This is the data the chunks above run on.</p>
+  <p>Expected: \(E_1 = 312.55\), \(E_2 = 267.9\), \(E_3 = 312.55\). Contributions 10.97, 8.28, 0.42; \(\chi^2_{obs} = 19.668\), df = 2, P-value \(= 0.0000536\).</p>
+  <p>Reject H₀: the sample’s age mix differs from the claimed population make-up, with too few 18–34s and too many 35–54s.</p>
+  <p class="note">The notes describe the three age groups as sampled separately (“randomly picked from each of the three distinct age brackets”). If the survey fixed how many people to take from each bracket, the counts reflect the design rather than the population, and this test would not be meaningful. Read the example as one random sample of 893. <span class="src-inline">New — check me</span></p>
+</div>
+
+<h2>Conclusion template</h2>
+<div class="box tmpl">
+  <p>Since the P-value of <span class="blank">P</span> is <span class="blank">less than / not less than</span> α, we <span class="blank">reject / fail to reject</span> H₀. These data <span class="blank">provide / do not provide sufficient</span> evidence that the proportions of <span class="blank">variable</span> in <span class="blank">population</span> differ from the claimed <span class="blank">values</span>. The largest departures are in <span class="blank">categories</span>.</p>
+</div>
+
+<h2>Traps</h2>
+<div class="box traps">
+  <p class="box-label">Watch for these</p>
+  <ul>
+    <li><b>df = k − 1</b>: the number of categories minus one, not n − 1.</li>
+    <li><b>Expected counts are not rounded</b> to whole numbers.</li>
+    <li><b>Check expected counts</b>, not observed counts, against 5.</li>
+    <li><b>Counts, never percentages</b>, go into \((O - E)^2/E\).</li>
+    <li><b>Right tail only</b>: <code>pchisq(stat, df, lower.tail = FALSE)</code>.</li>
+    <li><b>Hₐ is “at least one differs”</b>, not “all differ”.</li>
+    <li><b>P-value wording</b> must say “if H₀ were true” and “at least as large (as extreme)”.</li>
+    <li><b>Verdict.</b> A small P-value means reject H₀. Never write “accept H₀” or “reject Hₐ”. Failing to reject does not prove the claimed proportions.</li>
+  </ul>
+</div>
+</template>
+
+<template data-tool="chisq-gof" data-tab="r">
+<p class="lead">The complete script for the Oct 1 Alberta age example: observed counts typed in, expected counts, the statistic and P-value by hand, then the same test with <code>chisq.test()</code>. Base R only; no data file to load.</p>
+<div data-full-script></div>
+
+<h2>Function notes</h2>
+<pre><code class="r">pchisq(alta_teststat,          # the value you want the tail area beyond
+       3 - 1,                  # df = k − 1 (categories minus one)
+       lower.tail = FALSE)     # area to the RIGHT; the default TRUE gives the left</code></pre>
+<p>The notes write <code>1 - pchisq(alta_teststat, 3 - 1)</code>. It gives the same number, but <code>lower.tail = FALSE</code> keeps its accuracy when the P-value is tiny.</p>
+
+<pre><code class="r">chisq.test(ob.counts,                  # vector of observed counts, one per category
+           p = c(0.35, 0.30, 0.35))    # claimed proportions, same order, adding to 1</code></pre>
+<p>With a single vector and <code>p</code>, <code>chisq.test</code> runs the goodness-of-fit test. Leave out <code>p</code> and it tests equal proportions in every category. <span class="src-inline">New — check me</span></p>
+
+<h2>Pulling out the numbers</h2>
+<pre><code class="r">gof = chisq.test(ob.counts, p = c(0.35, 0.30, 0.35))
+gof$statistic      # chi-square statistic
+gof$parameter      # df
+gof$p.value        # P-value
+gof$expected       # expected counts, for the ≥ 5 check</code></pre>
+<pre class="out">X-squared
+ 19.66837
+df
+ 2
+[1] 5.358794e-05
+[1] 312.55 267.90 312.55</pre>
+</template>
+
+<template data-tool="chisq-gof" data-tab="theory">
+<h2>The idea</h2>
+<p>If the claimed proportions are right, each category’s count should land near n times its proportion. The statistic adds up the squared misses, each scaled by what was expected, so that a miss of 10 counts for more in a category expecting 20 than in one expecting 300.</p>
+<p>Symbols: k is the number of categories, \(O_i\) the observed count and \(E_i = n\,p_{i,0}\) the expected count in category i, \(p_{i,0}\) the claimed proportion.</p>
+
+<p class="see-block">Why the statistic follows a χ² distribution is explained once in <a href="#/why/chisq-stat">The χ² statistic for counts and tables</a>.</p>
+
+<h2>Why df = k − 1</h2>
+<p>The k counts must add to n. Once k − 1 of them are known the last is fixed, so only k − 1 of the squared misses are free to vary.</p>
+
+<p class="see-block">Why only the right tail counts is explained once in <a href="#/why/chisq-stat">The χ² statistic for counts and tables</a>.</p>
+</template>
+
+<!-- ======================= chisq-indep ======================= -->
+<template data-tool="chisq-indep" data-tab="workflow">
+<h2>Signals that point here</h2>
+<div class="signal-grid">
+  <div class="box">
+    <p class="box-label">Question wording</p>
+    <ul>
+      <li>“Is there a relationship between a parent’s seat-belt use and the child’s?”</li>
+      <li>“Is an Albertan’s vote related to their age group?”</li>
+      <li>A yes/no outcome compared across three or more groups.</li>
+    </ul>
+  </div>
+  <div class="box">
+    <p class="box-label">Data layout</p>
+    <p>A contingency table (cross-tab) of counts: rows are the categories of one variable, columns of the other. Or two categorical columns, turned into a table with <code>tally()</code>.</p>
+  </div>
+</div>
+
+<h2 data-anchor="conditions">Conditions and how to check them</h2>
+<p>Enter the table first (Oct 1 seat-belt data, n = 82 vehicles). Leave the totals out.</p>
+<div class="chunk">
+<pre data-script="1 · Enter the table"><code class="r">library(mosaic)                         # for xchisq.test() and tally()
+cross_tab_one = rbind(c(56, 8),         # row 1: parent uses a belt
+                      c(2, 16))         # row 2: parent doesn't
+rownames(cross_tab_one) = c("Parent: Seat Belt YES", "Parent: Seat Belt NO")
+colnames(cross_tab_one) = c("Child: Seat Belt YES", "Child: Seat Belt NO")
+cross_tab_one = as.data.frame(cross_tab_one)
+cross_tab_one                           # check the counts went in the right cells</code></pre>
+<pre class="out" data-out>                      Child: Seat Belt YES Child: Seat Belt NO
+Parent: Seat Belt YES                   56                   8
+Parent: Seat Belt NO                     2                  16</pre>
+<p class="read"><b>Read:</b> the 2×2 table of counts, rows = parent, columns = child. Compare each cell with the question before going on.</p>
+</div>
+<p>If the data come as raw rows, one per unit, <code>tally()</code> builds the table. The notes show this on the class survey data:</p>
+<div class="chunk">
+<pre data-script="2 · From raw data to a table"><code class="r">studentdata.df = read.csv("https://raw.githubusercontent.com/Statman44/Data602/refs/heads/main/Intro_Stat_Student_Data.csv")
+tally(Class ~ IceCream,                 # rows: Class, columns: IceCream
+      data = studentdata.df)            # data frame holding both columns</code></pre>
+<pre class="out" data-out>     IceCream
+Class chocolate coffee fruit vanilla
+   AM        49     13    17      51
+   PM        44     13    13      48</pre>
+<p class="read"><b>Read:</b> a 2×4 table of counts (AM/PM by ice-cream flavour), ready for the same steps as the seat-belt table.</p>
+</div>
+
+<ol>
+  <li><b>A random sample</b> in which each unit is classified on both variables (or independent random samples, one per column).</li>
+  <li><b>Every expected count at least 5.</b> Read them from <code>xchisq.test()</code> (step 2 below) or <code>chisq.test()$expected</code>:
+    <div class="chunk">
+<pre data-script="3 · Expected-count check"><code class="r">chisq.test(cross_tab_one,               # the table of counts (no totals)
+           correct = FALSE)$expected    # just the E's, to check ≥ 5</code></pre>
+<pre class="out" data-out>                      Child: Seat Belt YES Child: Seat Belt NO
+Parent: Seat Belt YES             45.26829           18.731707
+Parent: Seat Belt NO              12.73171            5.268293</pre>
+<p class="read"><b>Read:</b> the smallest expected count is 5.27 (parent no, child no). Every E is at least 5, so the χ² test is fine here.</p>
+    </div>
+  </li>
+  <li><b>If a 2×2 table fails the rule</b>, use Fisher’s exact test (<code>fisher.test()</code>). In a bigger table, merge sparse categories.
+    <div class="chunk">
+<pre data-script="4 · Fisher's exact test (when E &lt; 5)"><code class="r">fisher.test(as.matrix(cross_tab_one))$p.value     # exact test for a 2×2 table; needs a matrix</code></pre>
+<pre class="out" data-out>[1] 2.112173e-09</pre>
+<p class="read"><b>Read:</b> the exact P-value, \(2.1 \times 10^{-9}\). It is not needed for the seat-belt table (all E ≥ 5), but it reaches the same verdict; this is how you would run it if an expected count were below 5. <span class="src-inline">New — check me</span></p>
+    </div>
+  </li>
+</ol>
+
+<h2>Steps</h2>
+<ol class="steps">
+  <li><b>Hypotheses.</b> H₀: the two variables are independent (not related). Hₐ: they are not independent (related).</li>
+  <li><b>Expected counts</b> under independence:
+    \[E_{ij} = \frac{(\text{row } i \text{ total}) \times (\text{column } j \text{ total})}{n}\]
+    <div class="chunk">
+<pre data-script="5 · Expected counts and contributions"><code class="r">xchisq.test(cross_tab_one,              # mosaic: shows O, (E), [contribution], &lt;residual&gt;
+            correct = FALSE)            # no Yates correction</code></pre>
+<pre class="out" data-out>
+	Pearson's Chi-squared test
+
+data:  x
+X-squared = 39.599, df = 1, p-value = 3.118e-10
+
+ 56.00     8.00  
+(45.27)  (18.73) 
+[ 2.54]  [ 6.15] 
+&lt; 1.60&gt;  &lt;-2.48&gt; 
+   
+  2.00    16.00  
+(12.73)  ( 5.27) 
+[ 9.05]  [21.86] 
+&lt;-3.01&gt;  &lt; 4.68&gt; 
+   
+key:
+	observed
+	(expected)
+	[contribution to X-squared]
+	&lt;Pearson residual&gt;</pre>
+<p class="read"><b>Read:</b> each cell shows four numbers: observed, (expected), [contribution to χ²], &lt;Pearson residual&gt;. For example \(E_{11} = 64 \times 58 / 82 = 45.27\). The biggest contribution is 21.86 in the parent-no, child-no cell, where 16 were seen against 5.27 expected.</p>
+    </div>
+  </li>
+  <li><b>Test statistic</b>
+    \[\chi^2_{obs} = \sum_{i=1}^{r}\sum_{j=1}^{c}\frac{(O_{ij} - E_{ij})^2}{E_{ij}}, \qquad df = (r-1)(c-1)\]
+    <div class="chunk">
+<pre data-script="6 · The test"><code class="r">chisq.test(cross_tab_one,               # the table of counts (no totals)
+           correct = FALSE)             # no Yates correction</code></pre>
+<pre class="out" data-out>
+	Pearson's Chi-squared test
+
+data:  cross_tab_one
+X-squared = 39.599, df = 1, p-value = 3.118e-10</pre>
+<p class="read"><b>Read:</b> <code>X-squared</code> \(= 39.599\) is \(\chi^2_{obs}\); <code>df = 1</code> is (2 − 1)(2 − 1); the P-value is \(3.118 \times 10^{-10}\).</p>
+    </div>
+  </li>
+  <li><b>P-value</b> \(= P(\chi^2_{(r-1)(c-1)} \ge \chi^2_{obs})\), right tail.
+    <div class="chunk">
+<pre data-script="7 · P-value by hand"><code class="r">pchisq(39.5993,                # chi-square statistic from step 3 (X-squared)
+       (2 - 1) * (2 - 1),      # df = (r − 1)(c − 1) = 1
+       lower.tail = FALSE)     # right tail</code></pre>
+<pre class="out" data-out>[1] 3.11795e-10</pre>
+<p class="read"><b>Read:</b> P-value \(\approx 3.12 \times 10^{-10}\), the same as <code>chisq.test</code>. If parent and child belt use were independent, a statistic this large would almost never happen.</p>
+    </div>
+  </li>
+  <li><b>Decide and conclude.</b> If you reject, point to the cells with the biggest contributions and say which way they go (observed above or below expected).</li>
+</ol>
+
+<h2>Worked examples from the notes</h2>
+<div class="box example" data-anchor="ex-seatbelt">
+  <p class="box-label">Oct 1 · parent and child seat-belt use</p>
+  <p>n = 82 vehicles. Observed (parent yes / no by child yes / no): 56, 8 / 2, 16. Expected: 45.27, 18.73 / 12.73, 5.27, all at least 5. This is the table the chunks above run on.</p>
+  <p>\(\chi^2_{obs} = 2.54 + 6.15 + 9.05 + 21.86 = 39.60\) by hand with rounded expected counts; R’s unrounded value is 39.599. df = 1, P-value \(= 3.1 \times 10^{-10}\).</p>
+  <p>Reject H₀: a parent’s seat-belt use and the child’s are related. Far more parent-and-child non-users (16) were seen than independence predicts (5.27).</p>
+</div>
+<div class="box example" data-anchor="ex-violence">
+  <p class="box-label">Oct 1 · political violence by age group, as a 2×2 table</p>
+  <p>The Sept 22 two-proportion data (76 of 344, 51 of 424) as a table. \(\chi^2_{obs} = 13.939\), df = 1, P = 0.000189.</p>
+  <div class="chunk">
+<pre data-script="8 · Second example: political violence"><code class="r">poli_crosstab = rbind(c(76, 51),        # row 1: violence is justified
+                      c(268, 373))      # row 2: violence is not justified
+colnames(poli_crosstab) = c("18 to 29", "30 to 44")
+rownames(poli_crosstab) = c("Violence is Justified", "Violence is Not Justified")
+poli_crosstab = as.data.frame(poli_crosstab)
+xchisq.test(poli_crosstab,              # the table of counts (no totals)
+            correct = FALSE)            # no Yates correction</code></pre>
+<pre class="out" data-out>
+	Pearson's Chi-squared test
+
+data:  x
+X-squared = 13.939, df = 1, p-value = 0.0001889
+
+  76.00    51.00 
+( 56.89) ( 70.11)
+ [6.42]   [5.21] 
+&lt; 2.53&gt;  &lt;-2.28&gt; 
+   
+ 268.00   373.00 
+(287.11) (353.89)
+ [1.27]   [1.03] 
+&lt;-1.13&gt;  &lt; 1.02&gt; 
+   
+key:
+	observed
+	(expected)
+	[contribution to X-squared]
+	&lt;Pearson residual&gt;</pre>
+<p class="read"><b>Read:</b> <code>X-squared = 13.939</code>, <code>df = 1</code>, P-value \(= 0.000189\). All four expected counts (56.89, 70.11, 287.11, 353.89) are well above 5.</p>
+  </div>
+  <p>This matches the two-tailed z-test: \(Z_{obs}^2 = 3.7335^2 = 13.939\) and \(2P(Z \ge 3.7335) = 0.000189\).</p>
+  <div class="chunk">
+<pre data-script="9 · Link to the z-test"><code class="r">3.7335^2                                   # Z_obs squared: the chi-square statistic
+(1 - pnorm(3.7335)) * 2                    # two-tailed z-test P-value (as in the notes)
+pchisq(3.7335^2, 1, lower.tail = FALSE)    # the same area from the chi-square side</code></pre>
+<pre class="out" data-out>[1] 13.93902
+[1] 0.0001888372
+[1] 0.0001888372</pre>
+<p class="read"><b>Read:</b> \(Z_{obs}^2 = 13.939\), and both P-values are 0.000189. The χ² test on a 2×2 table is the two-sided z-test for \(p_1 = p_2\).</p>
+  </div>
+</div>
+
+<h2>Conclusion template</h2>
+<div class="box tmpl">
+  <p>Since the P-value of <span class="blank">P</span> is <span class="blank">less than / not less than</span> α, we <span class="blank">reject / fail to reject</span> H₀. These data <span class="blank">provide / do not provide sufficient</span> evidence of a relationship between <span class="blank">variable 1</span> and <span class="blank">variable 2</span> among <span class="blank">population</span>. The biggest departure from independence is <span class="blank">cell</span>, where <span class="blank">more / fewer</span> were observed than expected.</p>
+</div>
+
+<h2>Traps</h2>
+<div class="box traps">
+  <p class="box-label">Watch for these</p>
+  <ul>
+    <li><b>df = (r − 1)(c − 1)</b>, from the number of rows and columns of the table, not from n.</li>
+    <li><b><code>correct = FALSE</code></b>. Without it a 2×2 table gets Yates’ continuity correction and a different statistic.</li>
+    <li><b>Enter counts, not percentages</b>, and leave the totals row and column out of the table you pass to R.</li>
+    <li><b>Check expected counts</b>, not observed counts, against 5.</li>
+    <li><b>Right tail only</b>: <code>pchisq(stat, df, lower.tail = FALSE)</code>. The χ² test has no one-sided version; for a one-sided 2×2 question use the z-test.</li>
+    <li><b>“Related” is not “causes”.</b> The test says the variables are associated, not why.</li>
+    <li><b>P-value wording</b> must say “if H₀ were true” and “at least as large (as extreme)”.</li>
+    <li><b>Verdict.</b> A small P-value means reject H₀. Never write “accept H₀” or “reject Hₐ”. Failing to reject does not show the variables are independent.</li>
+  </ul>
+</div>
+</template>
+
+<template data-tool="chisq-indep" data-tab="r">
+<p class="lead">The complete script for the Oct 1 examples: the seat-belt table typed in, the class survey data read from GitHub and tallied, the expected-count check, Fisher’s exact test, the χ² test with <code>xchisq.test</code> and <code>chisq.test</code>, the P-value by hand, and the political-violence 2×2 table with its link to the z-test.</p>
+<div data-full-script></div>
+
+<h2>Function notes</h2>
+<pre><code class="r">cross_tab_one = rbind(c(56, 8),         # each c() is one row of counts
+                      c(2, 16))         # rbind stacks them into a table
+rownames(cross_tab_one) = c("...", "...")   # optional labels, one per row
+colnames(cross_tab_one) = c("...", "...")   # optional labels, one per column
+cross_tab_one = as.data.frame(cross_tab_one) # as in the notes; chisq.test accepts it</code></pre>
+<p>Type the cell counts only. A totals row or column would be treated as another category.</p>
+
+<pre><code class="r">tally(Class ~ IceCream,                 # rows ~ columns
+      data = studentdata.df)            # data frame holding both columns</code></pre>
+<p>mosaic’s <code>tally</code> turns two categorical columns into a table of counts. Base R’s <code>table(df$x, df$y)</code> does the same.</p>
+
+<pre><code class="r">chisq.test(cross_tab_one,               # table of counts, no totals
+           correct = FALSE)             # FALSE: plain Pearson statistic; TRUE (default) applies Yates</code></pre>
+<p>Yates’ correction subtracts 0.5 from each \(|O - E|\) before squaring, and R applies it to 2×2 tables unless told not to. Without <code>correct = FALSE</code> the seat-belt table gives a different statistic:</p>
+<pre class="out">	Pearson's Chi-squared test with Yates' continuity correction
+
+data:  cross_tab_one
+X-squared = 35.995, df = 1, p-value = 1.978e-09</pre>
+
+<pre><code class="r">xchisq.test(cross_tab_one,              # mosaic version of chisq.test
+            correct = FALSE)            # same meaning as in chisq.test</code></pre>
+<p>Same test, but it also prints each cell’s observed count, (expected count), [contribution to χ²] and &lt;Pearson residual&gt;. Use it to check the expected counts and to see which cells drive the result.</p>
+
+<pre><code class="r">pchisq(39.5993,                # the statistic
+       (2 - 1) * (2 - 1),      # df = (r − 1)(c − 1)
+       lower.tail = FALSE)     # right-tail area</code></pre>
+<p>The notes write <code>1 - pchisq(39.6, 1)</code>. <code>lower.tail = FALSE</code> gives the same number and stays accurate for tiny P-values.</p>
+
+<pre><code class="r">fisher.test(as.matrix(cross_tab_one))   # needs a matrix, not a data frame</code></pre>
+<p>Fisher’s exact test works out the P-value exactly instead of from the χ² approximation, so it does not need expected counts of 5 or more. Use it for a 2×2 table that fails the expected-count rule. <span class="src-inline">New — check me</span></p>
+
+<h2>Pulling out the numbers</h2>
+<pre><code class="r">ind = chisq.test(cross_tab_one, correct = FALSE)
+ind$statistic      # chi-square statistic
+ind$parameter      # df
+ind$p.value        # P-value
+ind$expected       # expected counts, for the ≥ 5 check
+ind$residuals      # Pearson residuals (O − E)/sqrt(E): sign shows above/below expected</code></pre>
+<pre class="out">X-squared
+  39.5993
+df
+ 1
+[1] 3.117954e-10
+                      Child: Seat Belt YES Child: Seat Belt NO
+Parent: Seat Belt YES             45.26829           18.731707
+Parent: Seat Belt NO              12.73171            5.268293
+                      Child: Seat Belt YES Child: Seat Belt NO
+Parent: Seat Belt YES             1.595041           -2.479591
+Parent: Seat Belt NO             -3.007638            4.675563</pre>
+</template>
+
+<template data-tool="chisq-indep" data-tab="theory">
+<h2>The idea</h2>
+<p>If the two variables are unrelated, knowing a vehicle’s row (parent’s belt use) tells you nothing about its column (child’s belt use). Then the share of vehicles in each column should be the same in every row, and the expected count in each cell follows from the totals alone. The statistic measures how far the real table is from that “no relationship” table.</p>
+<p>Symbols: r rows and c columns; \(O_{ij}\) and \(E_{ij}\) the observed and expected counts in row i, column j; n the grand total.</p>
+
+<p class="see-block">Why the statistic follows a χ² distribution, and why only the right tail counts, is explained once in <a href="#/why/chisq-stat">The χ² statistic for counts and tables</a>.</p>
+
+<h2>Where the expected counts come from (Oct 1)</h2>
+<p>Independence means \(P(\text{row } i \cap \text{column } j) = P(\text{row } i)\,P(\text{column } j)\). Estimate each probability by its share of the total:</p>
+\[\begin{aligned}
+E_{ij} &= n \times P(\text{row } i) \times P(\text{column } j) \\
+&= n \times \frac{\text{row } i \text{ total}}{n} \times \frac{\text{column } j \text{ total}}{n} \\
+&= \frac{(\text{row } i \text{ total})(\text{column } j \text{ total})}{n}
+\end{aligned}\]
+
+<h2>Why df = (r − 1)(c − 1)</h2>
+<p>The row and column totals are fixed by the data. In each row, once c − 1 cells are filled the last is forced by the row total; the same holds down each column. That leaves (r − 1)(c − 1) cells free. A 2×2 table has just one.</p>
+
+<h2>The link to two proportions</h2>
+<p>A 2×2 table is two groups and a yes/no answer. “Answer independent of group” is the same statement as \(p_1 = p_2\), and the 2×2 χ² statistic equals the square of the pooled z statistic. The χ² test is always two-sided; for a one-sided question use the <a href="#/method/props-z">z-test</a>.</p>
+</template>

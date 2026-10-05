@@ -1,0 +1,514 @@
+<!-- ======================= Teach me why: building blocks (course order) ======================= -->
+
+<!-- ======================= population-sample ======================= -->
+<template data-block="population-sample">
+<p class="lead">A parameter is a fixed number that describes a whole population, and it is usually unknown. A statistic is computed from a sample to estimate it, and because the sample is random, the statistic is random too.</p>
+
+<h2>Population, variable, parameter (Sept 1)</h2>
+<p>Every study starts with two questions: which group is being studied (the <b>population</b>), and what about its members is being measured (the <b>variable</b>)? A variable is <b>categorical</b> when it sorts members into groups (voting preference, airline) and <b>numerical</b> when it counts or measures something (weight, minutes of delay).</p>
+<p>A <b>parameter</b> boils the whole population down to one number:</p>
+<ul>
+  <li>μ, the population mean, for a numerical variable;</li>
+  <li>p, the proportion of the population with some attribute, for a categorical variable;</li>
+  <li>σ (or σ²), how far values typically sit from μ.</li>
+</ul>
+<p>The population median \(\tilde\mu\) is a parameter too. Sept 1 example: take all 435,352 domestic flights out of the three New York airports in 2023 as the population. Their mean departure delay is μ = 13.84 minutes, the median is −2 minutes, and σ = 54.31 minutes.</p>
+
+<h2>Sample and statistic (Sept 1)</h2>
+<p>Measuring every member (a census) is usually impossible or too costly, so we look at a sample of n members out of the N in the population. How the sample is picked matters. Taking only January’s flights is non-probability sampling: it describes January, not the year. In a <b>simple random sample</b> every possible sample of size n is equally likely, so every member has the same chance of being picked:</p>
+\[P(\text{member } i \text{ is chosen}) = \frac{\binom{1}{1}\binom{N-1}{n-1}}{\binom{N}{n}} = \frac{n}{N}\]
+<p>A <b>statistic</b> is a number computed from the sample. Each one is used to estimate its matching parameter:</p>
+<table>
+  <thead><tr><th>Parameter</th><th>Statistic</th><th>R</th></tr></thead>
+  <tbody>
+    <tr><td>μ</td><td>\(\bar X = \dfrac{\sum X_i}{n}\)</td><td><code>mean()</code></td></tr>
+    <tr><td>\(\tilde\mu\)</td><td>sample median \(\tilde X\)</td><td><code>median()</code></td></tr>
+    <tr><td>σ²</td><td>\(S^2 = \dfrac{\sum (X_i - \bar X)^2}{n-1}\)</td><td><code>var()</code></td></tr>
+    <tr><td>σ</td><td>\(S = \sqrt{S^2}\)</td><td><code>sd()</code></td></tr>
+    <tr><td>p</td><td>\(\hat p\), the proportion in the sample</td><td></td></tr>
+  </tbody>
+</table>
+<p><code>favstats()</code> (mosaic) gives n, the mean, median, SD and quartiles in one call. Sept 1 example: a random sample of 1000 of the flights (983 with a recorded delay) gives \(\bar x = 14.93\) minutes, a median of −3 minutes and S = 70.82 minutes. These are close to the population values but not equal to them, and another sample would give other numbers.</p>
+
+<h2>Statistics are random variables (Sept 1)</h2>
+<p>A different random sample gives a different \(\bar X\), \(\hat p\) or \(S^2\). Each therefore has an expected value, a variance and a distribution.</p>
+<p>That distribution, taken across all possible samples, is the statistic’s <b>sampling distribution</b>. Every interval and test in the course is built on one.</p>
+
+<h2>One value, or a summary of n values?</h2>
+<p>Two kinds of random quantity turn up, and it pays to notice which one a question is about.</p>
+<ul>
+  <li><b>One raw outcome</b>, such as one flight’s distance. Its distribution describes the world: binomial, Poisson, Normal, exponential (the Probability Modules).</li>
+  <li><b>A number built from a whole sample</b>, such as the mean or variance of 15 flights’ distances. Its distribution is a sampling distribution: Normal for \(\bar X\) by the CLT, χ² for a scaled \(S^2\).</li>
+</ul>
+<p>The statistic you are asked about decides the distribution you use. Compare <a href="#/method/prob-obs">one observation</a> with <a href="#/method/prob-xbar">a sample mean</a>.</p>
+
+<h2>Unbiased estimators (Sept 1, Sept 3)</h2>
+\[E(\bar X) = \mu \qquad E(\hat p) = p \qquad E(S^2) = \sigma^2\]
+<p>On average, each lands on its target. The n − 1 in \(S^2\) is what makes it unbiased: dividing by n would underestimate σ², because deviations are measured from \(\bar X\), which sits closer to the data than μ does.</p>
+<p>This is why each statistic is used as the estimate of its parameter. Sept 8 writes the general case as \(\hat\theta\), the statistic, estimating θ, the parameter. Unbiasedness belongs to \(S^2\), not to S: the sample SD runs a little low on average (see <a href="#/why/chisq-dist">S² and the χ² distribution</a>).</p>
+
+<p>The next three blocks find the sampling distributions of \(\bar X\) (<a href="#/why/clt">the CLT</a>), \(\hat p\) (<a href="#/why/phat">the sample proportion</a>) and \(S^2\) (<a href="#/why/chisq-dist">the χ² distribution</a>).</p>
+</template>
+
+<!-- ======================= clt ======================= -->
+<template data-block="clt">
+<p class="lead">The sample mean \(\bar X\) is centred on μ, its spread shrinks like σ/√n, and for a large enough sample its distribution is close to Normal whatever shape the population has.</p>
+
+<h2>Watching it happen (Sept 1)</h2>
+<p>The Sept 1 demonstration starts from strongly right-skewed exponential waits: time on hold, with mean 2.5 hours and SD 2.5 hours. Draw 1000 samples of size n, take the mean of each, and draw a histogram of the 1000 means. As n goes from 5 to 50, the histogram grows more symmetric and bell-shaped, and its SD tracks 2.5/√n:</p>
+<table>
+  <thead><tr><th>n</th><th>SD of the 1000 means</th><th>2.5/√n</th></tr></thead>
+  <tbody>
+    <tr><td>5</td><td>1.161</td><td>1.118</td></tr>
+    <tr><td>25</td><td>0.496</td><td>0.500</td></tr>
+    <tr><td>50</td><td>0.342</td><td>0.354</td></tr>
+  </tbody>
+</table>
+<p>The centre stays at about 2.5 for every n. Module III shows the same thing with a mixed population and n = 5, 10, 50.</p>
+
+<h2>Centre and spread (Sept 1)</h2>
+\[\begin{aligned}
+E(\bar X) &= \frac{1}{n}\sum E(X_i) = \frac{n\mu}{n} = \mu \\
+\operatorname{Var}(\bar X) &= \frac{1}{n^2}\sum \operatorname{Var}(X_i) = \frac{n\sigma^2}{n^2} = \frac{\sigma^2}{n} \\
+SD(\bar X) &= \frac{\sigma}{\sqrt n}
+\end{aligned}\]
+<p>The variance line uses independence: variances of independent values add.</p>
+
+<h2>Shape: the Central Limit Theorem</h2>
+\[Z = \frac{\bar X - \mu}{\sigma/\sqrt n} \;\approx\; N(0,1) \quad \text{for large } n \;(n \ge 25 \text{ in the notes})\]
+<p>This holds whatever the population’s shape. If the population is itself Normal, \(\bar X\) is Normal for any n.</p>
+
+<h2>One observation or a mean of n?</h2>
+<p>The same μ, two different SDs. One person’s wait has SD σ; the mean wait of n people has SD σ/√n. Check which one the question asks about before typing <code>pnorm</code>: <code>pnorm(x, 2.5, 2.5)</code> for one wait, <code>pnorm(x, 2.5, 2.5/sqrt(100))</code> for the mean of 100.</p>
+
+<p>Two things follow. When σ is unknown and S takes its place, Z becomes a t (<a href="#/why/t-dist">Replacing σ with S</a>). Rearranging Z or T gives a confidence interval (<a href="#/why/ci-meaning">Confidence intervals</a>). The same reasoning applied to 0/1 data gives <a href="#/why/phat">the sample proportion</a>.</p>
+</template>
+
+<!-- ======================= phat ======================= -->
+<template data-block="phat">
+<p class="lead">A sample proportion is a sample mean of 0s and 1s, so it behaves like one: centred on p, with spread \(\sqrt{p(1-p)/n}\), and close to Normal once the sample has enough yeses and enough noes.</p>
+
+<h2>A proportion is a mean (Sept 1)</h2>
+<p>Code each member of the population 1 if it has the attribute (probability p) and 0 if not. Each \(X_i\) is then a Bernoulli variable with mean p and variance p(1 − p), and the sample proportion is the average of the 0s and 1s:</p>
+\[\hat p = \frac{X_1 + X_2 + \dots + X_n}{n}\]
+<p>So the results for \(\bar X\) carry straight over.</p>
+
+<h2>Centre and spread (Sept 1)</h2>
+\[\begin{aligned}
+E(\hat p) &= \frac{1}{n}\sum E(X_i) = \frac{np}{n} = p \\
+\operatorname{Var}(\hat p) &= \frac{1}{n^2}\sum p(1-p) = \frac{p(1-p)}{n} \\
+SD(\hat p) &= \sqrt{\frac{p(1-p)}{n}}
+\end{aligned}\]
+<p>The structure matches \(\bar X\): the variance of one value, divided by n.</p>
+
+<h2>Shape</h2>
+<p>By the CLT, \(\hat p\) is approximately Normal when np ≥ 10 and n(1 − p) ≥ 10: enough yeses and noes that the lumpy binomial counts blur into a bell.</p>
+\[Z = \frac{\hat p - p}{\sqrt{p(1-p)/n}} \;\approx\; N(0, 1)\]
+<p>Sept 1 example: p = 0.30 and n = 1500, so np = 450 and n(1 − p) = 1050, both well over 10. The SD is \(\sqrt{0.30 \times 0.70/1500} = 0.01183\), and \(P(0.29 \le \hat p \le 0.33) = 0.7954\).</p>
+<p class="note">When p is given, the SD uses that population p, not \(\hat p\). The 10-and-10 rule for \(\hat p\) is separate from the n ≥ 25 rule for \(\bar X\). When p is unknown, an interval has to estimate it: see <a href="#/method/prop-one">CI for p (plus-four)</a>.</p>
+</template>
+
+<!-- ======================= chisq-dist ======================= -->
+<template data-block="chisq-dist">
+<p class="lead">The sample variance changes from sample to sample like any statistic. Scaled by (n − 1)/σ², it follows a χ² distribution with n − 1 degrees of freedom, provided the population is Normal.</p>
+
+<h2>S² is random too (Sept 3)</h2>
+<p>The Sept 3 simulation draws 1000 samples of flight distances (σ = 702 miles), first with n = 5 and then with n = 15, and computes S² and S for each. The 1000 values of S² average close to σ² = 702² = 492,804 for both sample sizes (495,982 and 510,916), because \(E(S^2) = \sigma^2\). The values of S average 639 (n = 5) and 692 (n = 15), both below 702. S runs low because the square root squashes large values more than small ones, so the average of \(\sqrt{S^2}\) is less than \(\sqrt{\sigma^2}\). This is why the theory works with S², and why a question about S is first turned into one about S².</p>
+
+<h2>The result (Sept 3)</h2>
+<p>For a random sample from a Normal population,</p>
+\[\frac{(n-1)S^2}{\sigma^2} \sim \chi^2_{n-1}, \qquad E = n - 1, \quad SD = \sqrt{2(n-1)}\]
+<p>Dividing by σ² removes the units (miles² over miles²), leaving a pure number. The χ² has a single parameter, its df, which sets its mean, spread and shape. It is skewed right, more so for small n. The Sept 3 simulation transforms 1000 sample variances of flight distances (n = 15) this way and gets a histogram centred near 14 with the χ² shape.</p>
+<p class="note">σ here is the population SD, given in the problem. Never put the sample S in its place.</p>
+
+<h2>Why it is χ²</h2>
+<p>Multiply out the definition of S² and the transform becomes a sum of squared standardised deviations:</p>
+\[\frac{(n-1)S^2}{\sigma^2} = \sum_{i=1}^{n}\left(\frac{X_i - \bar X}{\sigma}\right)^2\]
+<p>Each term is a z-score, squared. A sum of squared standard Normals is a χ² variable (see <a href="#/why/distributions">Distribution reference</a>), so the transform has to be χ².</p>
+
+<h2>Why n − 1 degrees of freedom</h2>
+<p>If the deviations were measured from the true μ, there would be n independent squared standard Normals and n degrees of freedom. But μ is unknown, so the deviations are measured from \(\bar x\), which comes from the same data. The deviations from \(\bar x\) always add to zero:</p>
+\[\sum (x_i - \bar x) = 0\]
+<p>Once n − 1 of them are known, the last is fixed. Only n − 1 carry independent information, hence \(\chi^2_{n-1}\). The general rule: every parameter estimated from the data costs one degree of freedom. The same count reappears in <a href="#/why/t-dist">the t distribution</a>, and regression, which estimates two parameters, pays two (<a href="#/why/least-squares">least squares</a>).</p>
+
+<h2>Why Normality matters more here <span class="src-inline">New — check me</span></h2>
+<p>The CLT rescues \(\bar X\) because averaging smooths out skew. Nothing similar happens to \(S^2\): its spread depends on how heavy the population’s tails are, and the χ² result assumes the Normal’s tails exactly. Heavy-tailed data make the real interval far too narrow, whatever the sample size.</p>
+<p>Flight distances are strongly right-skewed, which is why the Sept 3 result is only approximate for them. In a simulation from skewed data, the mean of the transformed values still lands near n − 1, but their SD comes out larger than \(\sqrt{2(n-1)}\): that is non-Normality showing through, not a mistake.</p>
+</template>
+
+<!-- ======================= t-dist ======================= -->
+<template data-block="t-dist">
+<p class="lead">Putting the sample SD S in place of the unknown σ turns the Normal Z into a t with n − 1 degrees of freedom: the same centre, heavier tails, because S itself varies from sample to sample.</p>
+
+<h2>Why S changes the distribution</h2>
+<p>In \(Z = (\bar X - \mu)/(\sigma/\sqrt n)\) only the top is random. With S in place of σ, the bottom is random too, which adds uncertainty: a sample whose S comes out small gives a large ratio. Extreme values therefore turn up more often than the Normal allows, and the t curve has fatter tails. How much fatter depends on how reliable S is, and the df measure that.</p>
+
+<h2>From Z to T</h2>
+<p>If σ were known, the CLT (or Normal data) gives</p>
+\[Z = \frac{\bar X - \mu}{\sigma/\sqrt n} \sim N(0,1)\]
+<p>In practice σ is unknown and we use S. The Sept 8 notes define the t distribution as a standard Normal divided by the square root of an independent χ² over its df:</p>
+\[T_{df} = \frac{Z}{\sqrt{\chi^2_{df}/df}}\]
+<p>Replacing σ by S does exactly this. Write the ratio as two pieces:</p>
+\[\begin{aligned}
+\frac{\bar X - \mu}{S/\sqrt n}
+&= \frac{\dfrac{\bar X - \mu}{\sigma/\sqrt n}}{S/\sigma} \\[4pt]
+&= \frac{Z}{\sqrt{\dfrac{(n-1)S^2/\sigma^2}{n-1}}}
+\end{aligned}\]
+<p>The top is Z. Under the bottom square root, \((n-1)S^2/\sigma^2\) is \(\chi^2_{n-1}\) (Sept 3, <a href="#/why/chisq-dist">S² and the χ² distribution</a>), divided by its df. So the ratio is \(t_{n-1}\). It is a <b>pivotal quantity</b>: computed from the data, with a distribution that does not depend on μ.</p>
+
+<h2>Why n − 1 degrees of freedom</h2>
+<p>\(S^2\) is built from the n deviations \(x_i - \bar x\), but those deviations always add to zero. Once you know n − 1 of them, the last is fixed. So only n − 1 pieces of information go into S, and that count is the df. Fewer df means a less reliable S and heavier tails, which is why \(t_{0.975,\,14} = 2.145\) is wider than \(z_{0.975} = 1.96\). As n grows, t approaches the Normal: the Sept 8 notes plot df = 5, 30, 90 and 150, and the tails thin as the df rise.</p>
+
+<h2>Two samples: the same move (Sept 10)</h2>
+<p>We never know \(\sigma_1\) and \(\sigma_2\), so we put \(S_1\) and \(S_2\) in their place. The estimated standard error is itself random, which makes extreme values of the ratio more likely than the Normal allows. The result is approximately a t distribution, with its df from the Welch–Satterthwaite formula; the statistic and the formula are on the <a href="#/method/means-welch/theory">Welch Theory tab</a>.</p>
+
+<h2>Where else the t appears</h2>
+<ul>
+  <li><b>Matched pairs</b> reduce to one sample of differences, so n is the number of pairs and df = pairs − 1 (<a href="#/method/paired">matched pairs</a>).</li>
+  <li><b>A regression slope</b> uses \(S_e\) in place of σ and has df = n − 2, because the line estimates two parameters (<a href="#/why/least-squares">least squares</a>).</li>
+</ul>
+</template>
+
+<!-- ======================= simulation ======================= -->
+<template data-block="simulation">
+<p class="lead">When no formula is trusted, build the sampling distribution from the data. The bootstrap resamples the data to see how a statistic varies; the permutation test shuffles group labels to see what chance alone produces when H₀ is true.</p>
+
+<h2>The idea: let the data stand in (Sept 8, Sept 22)</h2>
+<p>The formula methods need a result (the CLT, χ², t) to say what a sampling distribution looks like. Simulation builds it from the data instead.</p>
+<ul>
+  <li><b>Bootstrap (Sept 8, Sept 10).</b> Picture a population made of many exact copies of the sample. Draw a resample of the same size n from the sample, with replacement, compute the statistic, and repeat B times. The B values show how the statistic varies from sample to sample. Sept 8 example: 20 student debts and 1000 resampled means, whose SD (about 1040) is close to the formula’s \(S/\sqrt n = 4737.78/\sqrt{20} = 1059\).</li>
+  <li><b>Permutation (Sept 22).</b> To test whether two groups differ, suppose H₀ is true, so the group labels carry no information. Pool the data, hand out the labels again at random, recompute the difference, and repeat. The shuffled differences show what chance alone produces; the observed difference is judged against them.</li>
+</ul>
+<p>In mosaic, <code>resample()</code> draws with replacement (bootstrap) and <code>shuffle()</code> reorders without replacement (permutation). Swapping them is a common slip.</p>
+
+<h2>What the bootstrap distribution tells you</h2>
+<p>The B values of the bootstrap statistic (\(\bar x^*\) for one sample, \(\bar x^*_1 - \bar x^*_2\) for two) form the bootstrap distribution. It is centred near the observed statistic (\(\bar x\), or \(\bar x_1 - \bar x_2\)), not near the unknown parameter (μ, or \(\mu_1 - \mu_2\)), so it cannot locate the truth by itself. What it does capture is the spread and shape of the sampling distribution: how far the statistic tends to land from its target. Its standard deviation approximates the standard error.</p>
+
+<h2>The percentile interval</h2>
+<p>Take the middle \(100(1 - \alpha)\%\) of the bootstrap distribution:</p>
+\[q^*_{\alpha/2} \;\le\; \mu \;\le\; q^*_{1-\alpha/2} \qquad\text{or}\qquad q^*_{\alpha/2} \;\le\; \mu_1 - \mu_2 \;\le\; q^*_{1-\alpha/2}\]
+<p>where \(q^*_{\alpha/2}\) is the α/2 percentile of the B bootstrap values. The interval is as wide as the statistic’s natural wobble. Because it reads the cut-offs straight off the simulated distribution, a skewed distribution gives a lopsided interval, which is what skewed data should give. A ±1.96 SD interval forces symmetry; the Sept 8 notes show it putting 2.2% below and 2.7% above, rather than 2.5% on each side.</p>
+
+<h2>B and n do different jobs</h2>
+<p>The sample size (n, or \(n_1\) and \(n_2\)) is fixed by the data and sets how much information you have. B only controls simulation noise: a larger B gives a smoother histogram and more stable percentiles, but it adds no information about the population. A small or unrepresentative sample stays that way however many times you resample it, because a resample can only contain values already seen.</p>
+
+<h2>Why we sample the arrangements</h2>
+<p>In the Sept 22 cloud-seeding experiment, the number of ways to choose which 26 of the 52 days are labelled seeded is</p>
+\[\binom{52}{26} = 495{,}918{,}532{,}948{,}104\]
+<p>Listing them all is impossible, so we take N random arrangements. Each one is equally likely under H₀, so the N shuffled differences are a random sample from the exact permutation distribution. How they turn into a P-value, with its +1, is in <a href="#/why/p-value">The P-value</a>.</p>
+
+<h2>Why no Normality condition</h2>
+<p>The t-test compares \(T_{obs}\) with a t distribution, which holds only if the data are close to Normal or the samples are large. The permutation test never uses a formula distribution. It builds the reference distribution from the data themselves, by reshuffling, so the shape of the data does not matter. The price is that the result varies a little from run to run.</p>
+
+<h2>Bootstrap or permutation? <span class="src-inline beyond">Beyond the notes</span></h2>
+<table>
+  <thead><tr><th></th><th>Bootstrap</th><th>Permutation</th></tr></thead>
+  <tbody>
+    <tr><td>Job</td><td>Estimate μ₁ − μ₂ (CI)</td><td>Test H₀: μ₁ = μ₂ (P-value)</td></tr>
+    <tr><td>Draws</td><td>Within each group, with replacement</td><td>From the pooled data, without replacement</td></tr>
+    <tr><td>Assumes H₀?</td><td>No</td><td>Yes: shuffling labels is only fair if they don’t matter</td></tr>
+    <tr><td>Centre of the simulated values</td><td>Near the observed difference</td><td>Near 0</td></tr>
+  </tbody>
+</table>
+
+<h2>What you may conclude <span class="src-inline beyond">Beyond the notes</span></h2>
+<p>In a randomised experiment such as cloud seeding, the labels were handed out at random, which is what makes shuffling them a fair model of H₀. A small P-value then supports a cause-and-effect conclusion: seeding increased rainfall. With two independent random samples from existing groups, the conclusion is about a difference between the populations, not about cause.</p>
+</template>
+
+<!-- ======================= ci-meaning ======================= -->
+<template data-block="ci-meaning">
+<p class="lead">A 95% confidence interval comes from a method that captures the true parameter in 95% of samples. Any one interval either contains it or doesn’t; the 95% describes the method.</p>
+
+<h2>The picture (Sept 8)</h2>
+<p data-anchor="sim">Imagine taking a sample of 40 students, computing a 95% t interval for their mean weekly exercise hours, and repeating that 1000 times. Each sample gives a different interval. If the true mean is 3 hours, about 95% of those intervals straddle 3 and about 5% miss it. The notes’ simulation found 962 of 1000.</p>
+<p>In practice you take one sample and get one interval. That is like drawing one of those intervals at random: you don’t know whether yours is one of the 95% or one of the 5%.</p>
+
+<h2>Saying it correctly</h2>
+<div class="box tmpl">
+  <p>We are 95% confident that the mean <span class="blank">variable</span> of all <span class="blank">population</span> is between <span class="blank">lower</span> and <span class="blank">upper</span>.</p>
+</div>
+<p>“95% confident” is shorthand for “produced by a method that works 95% of the time”. The Sept 8 result: of all possible confidence intervals, 100(1 − α)% capture the true value.</p>
+
+<h2>What it does not mean</h2>
+<ul>
+  <li>Not “there is a 95% probability μ is in this interval”: μ is fixed, the interval is fixed, and it either contains μ or not.</li>
+  <li>Not “95% of the data lie in the interval”: the interval is about the mean (or p, or σ), not about individual values. Individual values are the job of a <a href="#/method/reg-predict">prediction interval</a>.</li>
+  <li>Not “μ is the centre of the interval”.</li>
+</ul>
+
+<h2>Where an interval comes from: the pivot (Sept 8)</h2>
+<p>A <b>pivotal quantity</b> has two properties: it is computed from the sample, and its distribution does not depend on the unknown parameter. The t ratio \((\bar X - \mu)/(S/\sqrt n)\) is one: its distribution is \(t_{n-1}\) whatever μ is.</p>
+<p>Standardising a statistic with its standard error gives a pivot whose distribution is free of the parameter: Z, t, χ² or F. Rearranging a pivot gives a confidence interval; plugging H₀’s value into it gives a test statistic. When no formula is trusted, the bootstrap imitates the sampling distribution by resampling, and the permutation test builds the null distribution by shuffling (<a href="#/why/simulation">Bootstrap and permutation</a>).</p>
+
+<table>
+  <thead><tr><th>Statistic</th><th>Standard error</th><th>Pivot</th><th>Method</th></tr></thead>
+  <tbody>
+    <tr><td>\(\bar X\), σ known</td><td>\(\sigma/\sqrt n\)</td><td>Z</td><td><a href="#/method/prob-xbar">sample mean</a></td></tr>
+    <tr><td>\(\bar X\), σ unknown</td><td>\(S/\sqrt n\)</td><td>\(t_{n-1}\)</td><td><a href="#/method/mean-t">t for μ</a></td></tr>
+    <tr><td>\(\bar X_1 - \bar X_2\)</td><td>\(\sqrt{S_1^2/n_1 + S_2^2/n_2}\)</td><td>Welch t</td><td><a href="#/method/means-welch">Welch</a></td></tr>
+    <tr><td>\(\hat p\)</td><td>\(\sqrt{p(1-p)/n}\)</td><td>Z</td><td><a href="#/method/prob-phat">sample proportion</a></td></tr>
+    <tr><td>\(S^2\)</td><td>(none)</td><td>\(\chi^2_{n-1}\)</td><td><a href="#/method/var-chisq">CI for σ²</a></td></tr>
+    <tr><td>\(\hat\beta_1\)</td><td>\(S_e/\sqrt{\sum(X_i - \bar X)^2}\)</td><td>\(t_{n-2}\)</td><td><a href="#/method/reg-inference">slope</a></td></tr>
+  </tbody>
+</table>
+<p>The rearrangement for μ, one line at a time, is on the <a href="#/method/mean-t/theory">t for μ Theory tab</a>.</p>
+
+<h2>What changes the width</h2>
+<ul>
+  <li><b>Higher confidence → wider</b>: a bigger multiplier (\(t_{0.995}\) instead of \(t_{0.975}\)).</li>
+  <li><b>Bigger sample → narrower</b>: the standard error shrinks like \(1/\sqrt n\).</li>
+  <li><b>More spread in the data → wider</b>.</li>
+</ul>
+
+<h2>Using an interval to judge a claim</h2>
+<p>A claimed value outside a 95% interval is not plausible at about the 5% level (two-sided). A value inside is plausible, which is not the same as proven. Example from Sept 8: the Enmax interval $252.66 to $285.07 rules out a mean of $175; it does not show the mean is any particular value inside.</p>
+</template>
+
+<!-- ======================= test-logic ======================= -->
+<template data-block="test-logic">
+<p class="lead">A test assumes the boring explanation (H₀), measures how surprising the data would be if it were true, and rejects it only when the data would be too surprising.</p>
+
+<h2>The two hypotheses (Sept 15)</h2>
+<ul>
+  <li><b>H₀, the null</b>: the default state of nature, assumed true until the evidence says otherwise. It always contains the equality.</li>
+  <li><b>Hₐ, the alternative</b>: the complement of H₀, often the research claim that needs evidence.</li>
+</ul>
+<table>
+  <thead><tr><th></th><th>Simple</th><th>Composite</th></tr></thead>
+  <tbody>
+    <tr><td>H₀</td><td>\(\theta = \theta_0\)</td><td>\(\theta \ge \theta_0\) or \(\theta \le \theta_0\)</td></tr>
+    <tr><td>Hₐ</td><td>\(\theta \ne \theta_0\)</td><td>\(\theta &lt; \theta_0\) or \(\theta > \theta_0\)</td></tr>
+  </tbody>
+</table>
+
+<h2>Reading the wording</h2>
+<p>Ask whose claim contains the equality.</p>
+<ul>
+  <li>“The agent believes the mean price is <b>at least</b> $700,000”: the claim has the equality, so H₀: μ ≥ 700,000 and Hₐ: μ &lt; 700,000 (left-tailed).</li>
+  <li>“The new treatment will <b>prolong</b> survival beyond 4.5 months”: the claim needs evidence, so Hₐ: μ > 4.5 (right-tailed).</li>
+  <li>“Has support <b>changed</b> since 43.8%?”: no direction, so Hₐ: p ≠ 0.438 (two-tailed).</li>
+</ul>
+<p>Decide the tails from the wording before you look at the data.</p>
+
+<h2>The six steps (Sept 15)</h2>
+<ol class="steps">
+  <li><b>Formulate</b>: population, variable (categorical → p, numerical → μ), H₀ and Hₐ.</li>
+  <li><b>Collect</b> the data from a probability sample.</li>
+  <li><b>Compute the statistic</b>: X for p; \(\bar X\) and S for μ.</li>
+  <li><b>Its distribution if H₀ is true</b>: centre and spread under H₀ (Binomial, t, z, χ²).</li>
+  <li><b>P-value</b>: the chance, under H₀, of evidence at least as strong against H₀ as yours.</li>
+  <li><b>Decide</b>: reject H₀ if the P-value is below α (usually 0.05); otherwise fail to reject.</li>
+</ol>
+
+<h2>The verdict, worded safely</h2>
+<div class="box tmpl">
+  <p>Since the P-value of <span class="blank">P</span> is <span class="blank">less than / not less than</span> α = <span class="blank">0.05</span>, we <span class="blank">reject / fail to reject</span> H₀. These data <span class="blank">provide / do not provide sufficient</span> evidence that <span class="blank">Hₐ in words, in context</span>.</p>
+</div>
+<ul>
+  <li>Never “accept H₀” or “reject Hₐ”.</li>
+  <li>Failing to reject is not evidence that H₀ is true: the die example (P = 0.20) does not show the die is fair, only that 100 rolls can’t tell. The notes slip on exactly this in several places (flagged on the methods).</li>
+  <li>Statistical significance is not practical importance: with a huge n a trivial difference can be “significant”.</li>
+</ul>
+</template>
+
+<!-- ======================= p-value ======================= -->
+<template data-block="p-value">
+<p class="lead">The P-value is the probability, calculated assuming H₀ is true, of getting evidence at least as strong against H₀ as the evidence you got.</p>
+
+<h2>Stallard’s definition (Sept 15)</h2>
+<p>A P-value is a conditional probability. Assuming the null hypothesis is true (the condition), it is the probability that another sample of the same size, from the same population, would give the same or more condemning evidence against H₀ than the current sample.</p>
+
+<h2>Turning it into a calculation</h2>
+<p>Write it as a probability first, then compute. “At least as strong against H₀” means “at least as far in the direction of Hₐ”:</p>
+<table>
+  <thead><tr><th>Hₐ</th><th>P-value</th><th>Example</th></tr></thead>
+  <tbody>
+    <tr><td>greater than</td><td>\(P(T \ge T_{obs} \mid H_0)\)</td><td>AA delays: \(P(T_{99} \ge 1.9445) = 0.0273\)</td></tr>
+    <tr><td>less than</td><td>\(P(X \le X_{obs} \mid H_0)\)</td><td>Die: \(P(X \le 13 \mid p = \tfrac16) = 0.2000\)</td></tr>
+    <tr><td>not equal</td><td>\(2P(T \ge |T_{obs}| \mid H_0)\)</td><td>Cameras: \(2P(T_{21} \ge 0.694) = 0.4952\)</td></tr>
+  </tbody>
+</table>
+<p>For χ² and F tests every departure inflates the statistic, so the P-value is always the right tail.</p>
+
+<h2>A wording template</h2>
+<div class="box tmpl">
+  <p>If H₀ were true (<span class="blank">H₀ in words</span>), the probability that another random sample of <span class="blank">n</span> would give a result at least as extreme as <span class="blank">observed result</span> is <span class="blank">P</span>.</p>
+</div>
+
+<h2>What it is not</h2>
+<ul>
+  <li><b>Not the probability that H₀ is true.</b> It is a probability about the data, computed by assuming H₀.</li>
+  <li><b>Not the probability you made a mistake.</b> That is α (if you reject) and depends on the truth.</li>
+  <li><b>Not a measure of effect size.</b> A tiny P-value can come from a tiny difference measured on a huge sample.</li>
+  <li><b>A large P-value does not support H₀.</b> It says the data are consistent with H₀, and often with many other values too.</li>
+</ul>
+
+<h2>Empirical P-values (Sept 22)</h2>
+<p>A permutation test builds the null distribution by shuffling (<a href="#/why/simulation">Bootstrap and permutation</a>), and the P-value is a proportion of shuffles: \((\text{count} + 1)/(N + 1)\) (Sept 22). The +1 counts the observed arrangement itself, so the P-value is never 0.</p>
+</template>
+
+<!-- ======================= errors-power ======================= -->
+<template data-block="errors-power">
+<p class="lead">Every decision can be wrong in one of two ways. α is the false-alarm rate, β the missed-effect rate, and power is the chance of catching a real effect.</p>
+
+<h2>The four outcomes (Sept 15)</h2>
+<table>
+  <thead><tr><th>Decision</th><th>H₀ is true</th><th>H₀ is false</th></tr></thead>
+  <tbody>
+    <tr><td>Fail to reject H₀</td><td>Correct, probability 1 − α</td><td>Type II error, probability β</td></tr>
+    <tr><td>Reject H₀</td><td>Type I error, probability α</td><td>Correct (power), probability 1 − β</td></tr>
+  </tbody>
+</table>
+\[\alpha = P(\text{reject } H_0 \mid H_0 \text{ true}) \qquad \beta = P(\text{fail to reject } H_0 \mid H_0 \text{ false}) \qquad \text{power} = 1 - \beta\]
+
+<h2>An example with numbers</h2>
+<p>Sept 15, sales-tax poll: n = 30, H₀: p ≤ 0.38, reject if X ≥ 15. Then α = 0.1226. If the truth is p = 0.42, β = 0.7602 and power = 0.24. Full working, with the R, in <a href="#/method/error-rates">Type I and II error rates of a decision rule</a>.</p>
+
+<h2>The trade-off</h2>
+<ul>
+  <li>For a fixed n, making the rule stricter (X ≥ 16) lowers α (to 0.0632) and raises β (to 0.8581).</li>
+  <li>β depends on how far the truth is from H₀: a big real effect is easy to detect, a small one hard.</li>
+  <li>The way to lower both is a bigger sample, which is why power analysis is really a sample-size question.</li>
+</ul>
+
+<h2>Where α comes from in a P-value test</h2>
+<p>“Reject H₀ if the P-value is below 0.05” is a decision rule whose Type I error rate is 0.05: if H₀ is true, P-values below 0.05 happen 5% of the time (exactly so for continuous statistics).</p>
+</template>
+
+<!-- ======================= chisq-stat ======================= -->
+<template data-block="chisq-stat">
+<p class="lead">Every χ² test for counts compares the count observed in each category or cell with the count H₀ says to expect, and adds up the squared gaps. A large total means the data sit far from what H₀ predicts.</p>
+
+<h2>Observed against expected (Oct 1)</h2>
+<p>Assume H₀ and ask how many units should land in each category, or each cell of a table, if it were true. That is the expected count E: the sample size times the probability H₀ gives that category. Then set it against the observed count O, category by category, and add up:</p>
+\[\chi^2_{obs} = \sum \frac{(O - E)^2}{E}\]
+<p>Squaring stops misses above and below from cancelling. Dividing by E scales each miss by what was expected, so a miss of 10 counts for more in a category expecting 20 than in one expecting 300.</p>
+<p>Oct 1 uses the statistic in two ways:</p>
+<table>
+  <thead><tr><th></th><th>Goodness of fit</th><th>Independence</th></tr></thead>
+  <tbody>
+    <tr><td>Data</td><td>one categorical variable, k categories</td><td>two categorical variables, an r × c table</td></tr>
+    <tr><td>H₀</td><td>the category proportions equal the claimed values</td><td>the two variables are independent</td></tr>
+    <tr><td>Expected count</td><td>\(E_i = n\,p_{i,0}\)</td><td>\(E_{ij} = \dfrac{(\text{row } i \text{ total})(\text{column } j \text{ total})}{n}\)</td></tr>
+    <tr><td>df</td><td>k − 1</td><td>(r − 1)(c − 1)</td></tr>
+    <tr><td>Oct 1 example</td><td>Alberta ages, n = 893, df = 2</td><td>Seat belts, n = 82, df = 1</td></tr>
+    <tr><td>Method</td><td><a href="#/method/chisq-gof">goodness of fit</a></td><td><a href="#/method/chisq-indep">independence</a></td></tr>
+  </tbody>
+</table>
+
+<h2>Why it is χ² <span class="src-inline">New — check me</span></h2>
+<p>Each count is roughly Normal for large n, with variance close to its expected value, so \((O_i - E_i)/\sqrt{E_i}\) is roughly a standard Normal. Squaring and adding k of them gives roughly a χ² variable (a χ² is a sum of squared standard Normals). The expected-count rule is what keeps “roughly Normal” honest.</p>
+
+<h2>Where the df come from</h2>
+<p>The df count how many of the counts are free to vary once the totals the test holds fixed are respected. In goodness of fit the k counts must add to n, so k − 1 are free. In a table the row and column totals are fixed, which leaves (r − 1)(c − 1) cells free. It is the same accounting as the n − 1 of \(S^2\) (<a href="#/why/chisq-dist">S² and the χ² distribution</a>): each constraint the data must meet removes one free value. Each method’s Theory tab works through its own case.</p>
+
+<h2>Why only the right tail</h2>
+<p>Every term is a square, so any departure from the claim, too many or too few in any category, pushes \(\chi^2_{obs}\) up. Small values mean a close fit. The evidence against H₀ is all in the upper tail: <code>pchisq(stat, df, lower.tail = FALSE)</code>.</p>
+
+<h2>Expected counts of at least 5 <span class="src-inline">New — check me</span></h2>
+<p>The χ² shape is an approximation, and it needs every expected count to be at least 5. Check the expected counts, not the observed ones. The Oct 1 notes never state this condition. When it fails, merge neighbouring categories (which lowers k, and the df with it), or use Fisher’s exact test for a 2×2 table. <code>chisq.test()</code> warns “Chi-squared approximation may be incorrect” when an expected count is below 5.</p>
+</template>
+
+<!-- ======================= least-squares ======================= -->
+<template data-block="least-squares">
+<p class="lead">The least squares line is the line with the smallest sum of squared residuals. The same sums of squares then split Y’s variation into explained and unexplained parts, estimate σ, and drive the F-test.</p>
+<p>The numbers come from the Sept 24 counties example: n = 200 counties, X = % of residents with a graduate degree, Y = % Democrat vote in 2016 (<a href="#/method/reg-full">full regression</a>).</p>
+
+<h2 data-anchor="err-res">Errors and residuals</h2>
+<p>The error is the miss from the true line, which we never know; the residual is the miss from the fitted line, which we can compute:</p>
+\[\text{error}_i = Y_i - (\beta_0 + \beta_1X_i) \qquad e_i = Y_i - \hat Y_i = Y_i - (\hat\beta_0 + \hat\beta_1X_i)\]
+<p>The <a href="#/method/reg-conditions">conditions</a> are claims about the errors; the residuals are their visible stand-ins.</p>
+
+<h2 data-anchor="ls">Least squares, one step per line</h2>
+<p>Minimise \(SSE = \sum (Y_i - \hat\beta_0 - \hat\beta_1X_i)^2\). Set the derivative with respect to \(\hat\beta_0\) to zero:</p>
+\[\begin{aligned}
+\frac{\partial SSE}{\partial \hat\beta_0} &= -2\sum (Y_i - \hat\beta_0 - \hat\beta_1X_i) = 0 \\
+\sum Y_i &= n\hat\beta_0 + \hat\beta_1\sum X_i \\
+\hat\beta_0 &= \bar Y - \hat\beta_1\bar X
+\end{aligned}\]
+<p>So the line always passes through \((\bar X, \bar Y)\). Now the slope:</p>
+\[\begin{aligned}
+\frac{\partial SSE}{\partial \hat\beta_1} &= -2\sum (Y_i - \hat\beta_0 - \hat\beta_1X_i)X_i = 0 \\
+\sum X_iY_i &= \hat\beta_0\sum X_i + \hat\beta_1\sum X_i^2 \\
+\sum X_iY_i &= (\bar Y - \hat\beta_1\bar X)\,n\bar X + \hat\beta_1\sum X_i^2 \\
+\hat\beta_1 &= \frac{\sum X_iY_i - n\bar X\bar Y}{\sum X_i^2 - n\bar X^2} = r\,\frac{S_Y}{S_X}
+\end{aligned}\]
+
+<h2>Splitting the variation, and r²</h2>
+<p>Each sum of squares is a gap on this picture, squared and added over all the points.</p>
+<div data-figure="ss-map" data-mode="tot"></div>
+
+\[\underbrace{\sum (Y_i - \bar Y)^2}_{SST} = \underbrace{\sum (Y_i - \hat Y_i)^2}_{SSE} + \underbrace{\sum (\hat Y_i - \bar Y)^2}_{SSR}\]
+<p>SST is all the variation in Y; SSR is the part the line reproduces; SSE is what is left over. The cross term vanishes because the two equations above force \(\sum e_i = 0\) and \(\sum e_iX_i = 0\). Then</p>
+\[r^2 = \frac{SSR}{SST} = \frac{18908.92}{74711.59} = 0.2531\]
+
+<h2 data-anchor="sst">Estimating σ: why n − 2</h2>
+<p>SST/(n − 1) is \(S_Y^2\), the variance of Y ignoring X. Around the line, the natural estimate of σ² would be SSE/n, but residuals are systematically smaller than errors, because the line was chosen to hug this particular sample. Two quantities, \(\hat\beta_0\) and \(\hat\beta_1\), were estimated from the data, which uses up two degrees of freedom. On average SSE = (n − 2)σ² (Sept 24), so</p>
+\[S_e = \sqrt{\frac{SSE}{n-2}} = \sqrt{\frac{55802.67}{198}} = 16.79\]
+<p>It is the same rule as the n − 1 in \(S^2\), one degree of freedom per estimated parameter (<a href="#/why/chisq-dist">S² and the χ² distribution</a>), and it is why the slope and intercept t-tests use \(t_{n-2}\).</p>
+
+<h2 data-anchor="f">The F-test</h2>
+<p>The F distribution is a ratio of two independent χ² variables, each divided by its df (Sept 24):</p>
+\[F = \frac{\chi^2_{df_1}/df_1}{\chi^2_{df_2}/df_2}\]
+<p>Under H₀: β₁ = 0, MSR and MSE both estimate σ², so their ratio should be near 1. When X really explains Y, SSR is inflated and the ratio is large; only the right tail counts as evidence.</p>
+\[F_{obs} = \frac{MSR}{MSE} = \frac{SSR/1}{SSE/(n-2)} \sim F_{1,\,n-2}\]
+<p>With one predictor, F = T² for the slope test, so the two P-values agree. (The F-test matters more once there are several predictors.)</p>
+</template>
+
+<!-- ======================= distributions ======================= -->
+<template data-block="distributions">
+<p class="lead">Every R distribution has four functions: d (height or point probability), p (area to the left), q (the value with a given area to the left) and r (random draws). Built from the R distributions sheet and the Probability Modules.</p>
+
+<h2>Turning a probability into a call</h2>
+<table>
+  <thead><tr><th>You want</th><th>Discrete (binomial, Poisson …)</th><th>Continuous (Normal, t, χ² …)</th></tr></thead>
+  <tbody>
+    <tr><td>\(P(X = k)\)</td><td><code>d…(k, …)</code></td><td>(always 0)</td></tr>
+    <tr><td>\(P(X \le k)\)</td><td><code>p…(k, …)</code></td><td><code>p…(k, …)</code></td></tr>
+    <tr><td>\(P(X &lt; k)\)</td><td><code>p…(k - 1, …)</code></td><td><code>p…(k, …)</code></td></tr>
+    <tr><td>\(P(X \ge k)\)</td><td><code>1 - p…(k - 1, …)</code></td><td><code>1 - p…(k, …)</code></td></tr>
+    <tr><td>\(P(X > k)\)</td><td><code>1 - p…(k, …)</code></td><td><code>1 - p…(k, …)</code></td></tr>
+  </tbody>
+</table>
+<p>The −1 shifts matter only for discrete variables. For right tails, <code>lower.tail = FALSE</code> avoids the subtraction and stays accurate for tiny probabilities.</p>
+
+<h2>Discrete</h2>
+<table>
+  <thead><tr><th>Model</th><th>Use when</th><th>R</th><th>Mean, variance</th></tr></thead>
+  <tbody>
+    <tr><td>Binomial(n, p)</td><td>count of successes in n independent trials</td><td><code>dbinom(x, n, p)</code>, <code>pbinom</code></td><td>np, np(1 − p)</td></tr>
+    <tr><td>Poisson(λ)</td><td>count of events in a fixed interval</td><td><code>dpois(x, lambda)</code>, <code>ppois</code></td><td>λ, λ</td></tr>
+    <tr><td>Negative binomial(r, p)</td><td>trial on which the r-th success lands</td><td><code>dnbinom(x - r, r, p)</code></td><td>r/p, r(1 − p)/p²</td></tr>
+    <tr><td>Geometric(p)</td><td>trial of the first success</td><td><code>dgeom(x - 1, p)</code></td><td>1/p, (1 − p)/p²</td></tr>
+    <tr><td>Hypergeometric</td><td>successes when drawing n without replacement from N with S successes</td><td><code>dhyper(x, S, N - S, n)</code></td><td></td></tr>
+  </tbody>
+</table>
+<p class="note">R’s negative binomial and geometric count failures, not trials: subtract r (or 1) from the trial number. Rescale a Poisson rate to the interval asked about (5.5 per hour is 2.75 per half hour).</p>
+
+<h2>Continuous</h2>
+<table>
+  <thead><tr><th>Model</th><th>Where it appears</th><th>R</th></tr></thead>
+  <tbody>
+    <tr><td>Normal(μ, σ)</td><td>single values; \(\bar X\) and \(\hat p\) via the CLT</td><td><code>pnorm(x, mu, sigma)</code>, <code>qnorm</code></td></tr>
+    <tr><td>Exponential (mean β)</td><td>waiting time until the next event</td><td><code>pexp(x, 1/beta)</code> (rate, not mean)</td></tr>
+    <tr><td>t with df</td><td>means and slopes with σ estimated</td><td><code>pt(t, df)</code>, <code>qt(p, df)</code></td></tr>
+    <tr><td>χ² with df</td><td>\((n-1)S^2/\sigma^2\); goodness of fit; independence</td><td><code>pchisq(x, df)</code>, <code>qchisq</code></td></tr>
+    <tr><td>F with df₁, df₂</td><td>regression ANOVA, MSR/MSE</td><td><code>pf(x, df1, df2)</code></td></tr>
+  </tbody>
+</table>
+
+<h2>How they connect</h2>
+\[\chi^2_{df} = Z_1^2 + \dots + Z_{df}^2 \qquad T_{df} = \frac{Z}{\sqrt{\chi^2_{df}/df}} \qquad F_{df_1,df_2} = \frac{\chi^2_{df_1}/df_1}{\chi^2_{df_2}/df_2}\]
+<p>The second is the Sept 8 definition of t; the third is the Sept 24 definition of F. The first is why sums of squared standardised quantities, like the χ² test statistics, are χ². <span class="src-inline">New — check me</span> on the first.</p>
+
+<h2>mosaic’s “x” functions</h2>
+<p><code>xpnorm</code>, <code>xpt</code>, <code>xpchisq</code>, <code>xqt</code> … return the same numbers as the base functions (the lower-tail area for <code>xp…</code>) and also draw the curve with the area shaded.</p>
+
+<h2>Common slips</h2>
+<ul>
+  <li><code>pnorm</code> takes σ, not σ².</li>
+  <li><code>pexp</code> takes the rate 1/β, not the mean β.</li>
+  <li><code>dhyper(x, S, N - S, n)</code>: the second argument is the number of successes in the population, not N.</li>
+  <li>The R distributions sheet notes that a Module II slide writes <code>phyper(x, λ)</code> for the Poisson CDF; it is <code>ppois(x, λ)</code>.</li>
+</ul>
+</template>

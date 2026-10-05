@@ -1,0 +1,1247 @@
+<!-- ======================= reg-full ======================= -->
+<template data-tool="reg-full" data-tab="workflow">
+<p class="lead">The whole simple-regression analysis in order, from the scatterplot to the prediction interval, with the R for every stage run on the Sept 24 counties data.</p>
+<p class="note">Built from our Regression Workflow sheets and the Sept 24 notes. Each stage links to the single-step page that goes into more detail. <span class="src-inline sessions">From our sessions</span></p>
+
+<h2>Signals that point here</h2>
+<div class="signal-grid">
+  <div class="box">
+    <p class="box-label">Question wording</p>
+    <ul>
+      <li>“Investigate the relationship between X and Y”, with several parts: describe it, fit the line, check it, test it, predict.</li>
+      <li>“Is there a relationship? How strong? Can it be used to predict?” (the three questions the Sept 24 notes open with)</li>
+      <li>A single part of the analysis on its own: go straight to its stage below, or to the single-step page it links to.</li>
+    </ul>
+  </div>
+  <div class="box">
+    <p class="box-label">Data layout</p>
+    <p>Two numeric columns measured on the same units (here 200 counties). Decide which one you want to predict: that is Y, the response. The other is X, the predictor. Swapping them gives a different line.</p>
+  </div>
+</div>
+
+<h2>Conditions and where they are checked</h2>
+<ol>
+  <li><b>A straight-line pattern</b>: the scatterplot in stage 2.</li>
+  <li><b>Normal errors</b> and <b>constant spread</b> around the line: the QQ plot and residual plot in stage 6.</li>
+</ol>
+<p>Stages 1 to 5 are description and need only the first. Everything from stage 7 on (S_e, standard errors, tests, intervals) leans on all three.</p>
+
+<h2>1 · Load the data and frame the question</h2>
+<p>X = % of a county’s residents with a graduate degree, Y = % of its 2016 vote for the Democratic candidate. More detail: <a href="#/method/reg-fit">r and least squares</a>.</p>
+<div class="chunk">
+<pre data-script="1 · Packages and data"><code class="r">library(mosaic)          # favstats(), cor() with ~, rsquared()
+library(ggplot2)         # ggplot()
+options(scipen = 999)    # decimals instead of scientific notation (as in the notes)
+regress_ex1.df = read.csv("https://raw.githubusercontent.com/Statman44/Data602/main/counties.csv")
+nrow(regress_ex1.df)     # n, the number of (X, Y) pairs
+head(regress_ex1.df[, c("County", "Graduate.Degree", "Democrats.2016")], 4)   # the file has 42 columns; show the two we use</code></pre>
+<pre class="out" data-out>[1] 200
+                     County Graduate.Degree Democrats.2016
+1    Warren County-New York            11.9      41.228961
+2 Waushara County-Wisconsin             4.3      31.786640
+3         Cass County- Iowa             3.5      27.583274
+4    Wallace County- Kansas             5.0       5.776637</pre>
+<p class="read"><b>Read:</b> n = 200, so n − 2 = 198, the df of every t and F below. Note the exact column names <code>Graduate.Degree</code> and <code>Democrats.2016</code>: R is case-sensitive and the dots matter.</p>
+</div>
+
+<h2>2 · Plot and describe</h2>
+<p>Read four things: direction (positive or negative), form (straight or curved), strength (tight or loose) and unusual points. More detail: <a href="#/method/reg-fit">r and least squares</a>.</p>
+<div class="chunk">
+<pre data-script="2 · Scatterplot"><code class="r">ggplot(regress_ex1.df,
+       aes(x = Graduate.Degree,          # predictor X on the horizontal axis
+           y = Democrats.2016)) +        # response Y on the vertical axis
+  geom_point(col = "blue", size = 2) +   # one point per county
+  xlab("% with a Graduate Degree") +
+  ylab("% Democrat vote, 2016")</code></pre>
+<p class="read"><b>Read:</b> (a plot, nothing printed) positive, roughly straight, with a lot of vertical scatter. Most counties sit between X = 2 and X = 12, with a thin tail out to 23.7. If the pattern were clearly curved, stop here: a straight line is the wrong model and nothing later fixes that.</p>
+</div>
+
+<h2>3 · Measure the strength: r</h2>
+<p>r runs from −1 to 1 and measures straight-line association only. Its sign is the sign the slope will have. More detail: <a href="#/method/reg-fit">r and least squares</a>.</p>
+<div class="chunk">
+<pre data-script="3 · Correlation"><code class="r">favstats(~ Graduate.Degree, data = regress_ex1.df)   # X-bar and S_X
+favstats(~ Democrats.2016,  data = regress_ex1.df)   # Y-bar and S_Y
+cor(~ Graduate.Degree,           # X
+    ~ Democrats.2016,            # Y
+    data = regress_ex1.df)       # data frame</code></pre>
+<pre class="out" data-out> min Q1 median     Q3  max  mean       sd   n missing
+   2  4    6.1 10.025 23.7 7.695 4.754725 200       0
+      min       Q1  median       Q3      max     mean       sd   n missing
+ 5.776637 24.14746 47.0424 57.51382 85.40961 42.67161 19.37615 200       0
+[1] 0.5030827</pre>
+<p class="read"><b>Read:</b> the <code>mean</code> and <code>sd</code> columns give \(\bar X = 7.695\), \(S_X = 4.755\), \(\bar Y = 42.672\), \(S_Y = 19.376\). The last line is r = 0.5031: a moderate positive linear relationship.</p>
+</div>
+
+<h2>4 · Fit the least squares line</h2>
+<p>\(\hat\beta_1 = r\,S_Y/S_X\) and \(\hat\beta_0 = \bar Y - \hat\beta_1\bar X\). The slope is the change in the mean of Y per one-unit increase in X. More detail: <a href="#/method/reg-fit">r and least squares</a>.</p>
+<div class="chunk" data-anchor="r-lm">
+<pre data-script="4 · Fit the line"><code class="r">predictdemovote = lm(Democrats.2016 ~ Graduate.Degree,   # Y ~ X, response first
+                     data = regress_ex1.df)               # the counties data frame
+predictdemovote$coef                                      # or coef(predictdemovote)
+predict(predictdemovote,                                  # point prediction for Loudoun County
+        data.frame(Graduate.Degree = 22))                 # x = 22, named exactly as in lm()</code></pre>
+<pre class="out" data-out>    (Intercept) Graduate.Degree 
+       26.89586         2.05013 
+       1 
+71.99872 </pre>
+<p class="read"><b>Read:</b> \(\hat Y = 26.896 + 2.0501X\). Each extra percentage point of graduate-degree residents goes with a 2.05-point higher mean Democrat vote share. No county is below 2%, so the intercept anchors the line rather than describing a real county. Loudoun County (X = 22): \(\hat Y = 72.0\%\), a single number with no uncertainty attached yet (stage 10 adds that).</p>
+</div>
+
+<h2>5 · How much the line explains: r²</h2>
+<p>SST = SSE + SSR splits the variation in Y into the part the line leaves over and the part it reproduces; r² = SSR/SST. More detail: <a href="#/method/reg-fit">r and least squares</a>.</p>
+<p>Every sum of squares is a gap on this picture, squared and added over all points. Pick a term to see it alone.</p>
+<div data-figure="ss-map" data-mode="tot"></div>
+
+<div class="chunk">
+<pre data-script="5 · Sums of squares and r-squared"><code class="r">aov(predictdemovote)          # SSR (Graduate.Degree column) and SSE (Residuals column)
+rsquared(predictdemovote)     # r^2 (mosaic)</code></pre>
+<pre class="out" data-out>Call:
+   aov(formula = predictdemovote)
+
+Terms:
+                Graduate.Degree Residuals
+Sum of Squares         18908.92  55802.67
+Deg. of Freedom               1       198
+
+Residual standard error: 16.78784
+Estimated effects may be unbalanced
+[1] 0.2530922</pre>
+<p class="read"><b>Read:</b> SSR = 18,908.92 and SSE = 55,802.67, so SST = 74,711.59. r² = 0.2531: about 25% of the county-to-county variation in Democrat vote share is explained by its linear relationship with graduate-degree share. The other 75% comes from things the model leaves out.</p>
+</div>
+
+<h2 data-anchor="conditions">6 · Check the conditions: QQ plot and residual plot</h2>
+<p>At each X, Y is Normal around the line \(\beta_0 + \beta_1X\) (not Y overall: its mean moves with X), with the same spread σ at every X. The residuals are the evidence. Standardise them first, because points far from \(\bar X\) have high leverage and pull the line toward themselves. More detail: <a href="#/method/reg-conditions">residual checks</a>.</p>
+<div class="chunk">
+<pre data-script="6 · Leverage and standardised residuals"><code class="r">hatvalues(predictdemovote)[1:5]     # leverages h_ii, first 5 counties
+rstandard(predictdemovote)[1:5]     # standardised residuals r_i, first 5 counties
+diagnostic.df = data.frame(
+  percent.graduatedegree = regress_ex1.df$Graduate.Degree,   # X
+  eisdemovote = predictdemovote$residuals,                    # e_i = Y - Y-hat
+  standardized.eis = rstandard(predictdemovote))              # r_i</code></pre>
+<pre class="out" data-out>          1           2           3           4           5 
+0.008930321 0.007561979 0.008911650 0.006614409 0.005975583 
+         1          2          3          4          5 
+-0.6021434 -0.2346762 -0.3882064 -1.8748175  0.1738408 </pre>
+<p class="read"><b>Read:</b> Warren County (row 1) has leverage \(h_{11} = 0.00893\) and standardised residual −0.602. No standardised residual goes beyond about ±2.7.</p>
+</div>
+<div class="chunk">
+<pre data-script="6 · QQ plot (Normality)"><code class="r">ggplot(diagnostic.df, aes(sample = standardized.eis)) +   # values to compare with a Normal
+  stat_qq(col = "blue") +                                  # sample vs Normal quantiles
+  stat_qq_line(col = "red")                                # reference line; the notes write stat_qqline</code></pre>
+<p class="read"><b>Read:</b> (a plot) points hugging the red line mean Normality looks fine. Here they bend away at the lower end: the residuals’ lower tail is shorter than a Normal one, so Normality is doubtful.</p>
+</div>
+<div class="chunk" data-anchor="r-resid">
+<pre data-script="6 · Residuals against X (constant spread)"><code class="r">ggplot(diagnostic.df,
+       aes(x = percent.graduatedegree,     # X on the horizontal axis
+           y = eisdemovote)) +             # residuals on the vertical axis
+  geom_point(size = 2, col = "blue") +     # no position = "jitter"
+  geom_hline(yintercept = 0, col = "red", linetype = "dashed") +
+  xlab("% with a Graduate Degree") +       # the axis really is X
+  ylab("Residual")</code></pre>
+<p class="read"><b>Read:</b> (a plot) an even horizontal band around 0 means constant spread; a wedge means the spread changes with X; a curve means the straight-line form is wrong. Here it is a wedge narrowing to the right: about −30 to +45 at low X, about ±20 at high X. Constant spread looks violated, so intervals built from one S_e will be too narrow for low-X counties and too wide for high-X counties. The notes go on to inference regardless, and so does this page; say so in the conclusion.</p>
+</div>
+
+<h2>7 · The typical miss: S_e</h2>
+<p>\(S_e = \sqrt{SSE/(n-2)}\) estimates σ, the SD of Y around the line. It divides by n − 2 because two estimates built the line. More detail: <a href="#/method/reg-conditions">residual checks</a>.</p>
+<div class="chunk">
+<pre data-script="7 · S_e"><code class="r">se.predictdemovote = summary(predictdemovote)$sigma   # S_e
+se.predictdemovote</code></pre>
+<pre class="out" data-out>[1] 16.78784</pre>
+<p class="read"><b>Read:</b> S_e = 16.79: a typical county sits about 17 points above or below the line. Knowing X shrinks the typical miss only from S_Y = 19.4 to 16.8.</p>
+</div>
+
+<h2>8 · Inference for β₁ (and β₀)</h2>
+<p>Each estimate becomes a t statistic with n − 2 df: \(T = (\hat\beta - \beta^*)/S_{\hat\beta}\); the CI is \(\hat\beta \pm t_{0.975,\,n-2}\,S_{\hat\beta}\). More detail: <a href="#/method/reg-inference/workflow/ci">CIs for β₀, β₁</a> and <a href="#/method/reg-inference/workflow/test">tests for β₀, β₁</a>.</p>
+<div class="chunk" data-anchor="ex-slope">
+<pre data-script="8 · Coefficient table"><code class="r">coef(summary(predictdemovote))   # Estimate, Std. Error, t value, Pr(&gt;|t|)</code></pre>
+<pre class="out" data-out>                Estimate Std. Error   t value                          Pr(&gt;|t|)
+(Intercept)     26.89586  2.2624220 11.888084 0.0000000000000000000000006011084
+Graduate.Degree  2.05013  0.2502897  8.191029 0.0000000000000315255029070414145</pre>
+<p class="read"><b>Read:</b> row <code>(Intercept)</code> is β₀, row <code>Graduate.Degree</code> is β₁. \(S_{\hat\beta_1} = 0.2503\) (the notes print 0.2053) and \(S_{\hat\beta_0} = 2.2624\). The <code>t value</code> and <code>Pr(&gt;|t|)</code> columns test β = 0, two-sided, and nothing else: for the slope T = 8.191 and P = 3.15 × 10⁻¹⁴, strong evidence that X carries linear information about Y.</p>
+</div>
+<div class="chunk" data-anchor="r-confint">
+<pre data-script="8 · Confidence intervals"><code class="r">qt(0.975, 200 - 2)                # t multiplier for 95%, df = n - 2
+confint(predictdemovote,          # the fitted model
+        level = 0.95)             # the argument is level; the notes' conf.level is ignored</code></pre>
+<pre class="out" data-out>[1] 1.972017
+                    2.5 %    97.5 %
+(Intercept)     22.434328 31.357399
+Graduate.Degree  1.556554  2.543706</pre>
+<p class="read"><b>Read:</b> \(t_{0.975,\,198} = 1.972\). Slope row: 1.5566 to 2.5437. We are 95% confident that each extra percentage point of graduate-degree residents goes with a mean increase of between 1.56 and 2.54 points in Democrat vote share. The intercept row is 22.43 to 31.36.</p>
+</div>
+<div class="chunk" data-anchor="ex-test2">
+<pre data-script="8 · Tests against other values"><code class="r">b1  = coef(summary(predictdemovote))[2, 1]   # slope estimate: row 2, Estimate
+sb1 = coef(summary(predictdemovote))[2, 2]   # its SE: row 2, Std. Error
+T_obs = (b1 - 2) / sb1                       # H0: beta1 at most 2 vs HA: beta1 &gt; 2
+T_obs
+pt(T_obs, 200 - 2, lower.tail = FALSE)       # right tail: P(T &gt;= T_obs)
+T_obs1 = (b1 - 1) / sb1                      # H0: beta1 = 1 vs HA: beta1 != 1
+T_obs1
+2 * pt(abs(T_obs1), 200 - 2, lower.tail = FALSE)   # two-sided</code></pre>
+<pre class="out" data-out>[1] 0.2002881
+[1] 0.4207304
+[1] 4.195659
+[1] 0.00004104859</pre>
+<p class="read"><b>Read:</b> H₀: β₁ ≤ 2: T = 0.2003, P = 0.4207. Fail to reject: no evidence the slope exceeds 2 (which does not show it equals 2). H₀: β₁ = 1: T = 4.196, P = 0.000041. Reject: the slope differs from 1, consistent with 1 lying outside the CI.</p>
+</div>
+
+<h2>9 · The F-test of linear appropriateness</h2>
+<p>H₀: β₁ = 0 against Hₐ: β₁ ≠ 0. \(F_{obs} = MSR/MSE\) on 1 and n − 2 df; only a large F is evidence, so the P-value is the right tail. In simple regression it is the same test as the two-sided slope t-test. More detail: <a href="#/method/reg-inference/workflow/test">tests for β₀, β₁ and the F-test</a>.</p>
+<div class="chunk">
+<pre data-script="9 · ANOVA table and F-test"><code class="r">summary(aov(predictdemovote))   # ANOVA table with F and its P-value
+pf(67.09298,                    # F_obs = MSR/MSE
+   1, 200 - 2,                  # numerator df 1, denominator df n - 2
+   lower.tail = FALSE)          # right tail</code></pre>
+<pre class="out" data-out>                 Df Sum Sq Mean Sq F value             Pr(&gt;F)    
+Graduate.Degree   1  18909   18909   67.09 0.0000000000000315 ***
+Residuals       198  55803     282                               
+---
+Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+[1] 0.0000000000000315253</pre>
+<p class="read"><b>Read:</b> row <code>Residuals</code> has Mean Sq 282 = MSE = \(S_e^2\). F = 67.09 on 1 and 198 df, P = 3.15 × 10⁻¹⁴, the same as the slope’s t-test (8.191² = 67.09). Reject H₀: Democrat vote share is linearly related to graduate-degree share.</p>
+</div>
+<p class="note" data-anchor="predict-gate"><b>Before predicting.</b> Check the slope test, the residual diagnostics and whether the new X is within the observed range. A non-significant slope means insufficient evidence of a linear association; it does not prove the line predicts no better than \(\bar Y\), or mathematically prevent prediction. Neither coefficient’s significance is a substitute for assessing prediction uncertainty. <span class="src-inline">New — check me</span></p>
+<div class="chunk">
+<pre data-script="9 · One-stop summary()"><code class="r">summary(predictdemovote)   # coefficients, S_e, r^2 and the F-test in one call</code></pre>
+<pre class="out" data-out>
+Call:
+lm(formula = Democrats.2016 ~ Graduate.Degree, data = regress_ex1.df)
+
+Residuals:
+    Min      1Q  Median      3Q     Max 
+-31.370 -13.509  -2.841  12.271  45.169 
+
+Coefficients:
+                Estimate Std. Error t value             Pr(&gt;|t|)    
+(Intercept)      26.8959     2.2624  11.888 &lt; 0.0000000000000002 ***
+Graduate.Degree   2.0501     0.2503   8.191   0.0000000000000315 ***
+---
+Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+
+Residual standard error: 16.79 on 198 degrees of freedom
+Multiple R-squared:  0.2531,	Adjusted R-squared:  0.2493 
+F-statistic: 67.09 on 1 and 198 DF,  p-value: 0.00000000000003153</pre>
+<p class="read"><b>Read:</b> <code>Coefficients</code> is the stage 8 table; <code>Residual standard error: 16.79 on 198 degrees of freedom</code> is S_e and n − 2; <code>Multiple R-squared: 0.2531</code> is r² (ignore Adjusted for now); <code>F-statistic: 67.09 on 1 and 198 DF</code> is the stage 9 test.</p>
+</div>
+
+<h2>10 · Predict: CI for the mean response vs prediction interval</h2>
+<p>Both intervals centre on \(\hat y_p = \hat\beta_0 + \hat\beta_1x_p\). The CI is for the mean Y of <b>all</b> units with X = x_p; the prediction interval (PI) is for <b>one</b> unit, so it adds that unit’s own scatter and is always wider. More detail: <a href="#/method/reg-predict">CI vs PI</a>.</p>
+<div class="chunk" data-anchor="ex-predict">
+<pre data-script="10 · CI and PI at x = 12"><code class="r">predict(predictdemovote,                               # fitted model
+        newdata = data.frame(Graduate.Degree = 12),    # x_p, named as in lm()
+        interval = "confidence")                       # the mean of all counties at x_p
+predict(predictdemovote,
+        newdata = data.frame(Graduate.Degree = 12),
+        interval = "prediction")                       # one county at x_p</code></pre>
+<pre class="out" data-out>       fit      lwr      upr
+1 51.49742 48.33594 54.65891
+       fit      lwr      upr
+1 51.49742 18.24089 84.75395</pre>
+<p class="read"><b>Read:</b> columns <code>fit</code>, <code>lwr</code>, <code>upr</code>. Both have \(\hat y_p = 51.50\). CI: 48.34 to 54.66, for the mean Democrat share of all counties with 12% graduate-degree residents. PI: 18.24 to 84.75, for one such county. The notes call the second a “confidence interval”; it is a prediction interval.</p>
+</div>
+<div class="chunk">
+<pre data-script="10 · PI at other x values"><code class="r">predict(predictdemovote,
+        newdata = data.frame(Graduate.Degree = c(22, 23.7)),   # Loudoun County; the largest X in the data
+        interval = "prediction")</code></pre>
+<pre class="out" data-out>       fit      lwr      upr
+1 71.99872 38.06741 105.9300
+2 75.48395 41.36816 109.5997</pre>
+<p class="read"><b>Read:</b> Loudoun County (X = 22): 38.07 to 105.93. At X = 23.7 (Middlesex County, Massachusetts, the largest X in the sample): 41.37 to 109.60. Both run past 100%, which is impossible: the Normal model does not know Y is a percentage, and the wedge in stage 6 means the one-size S_e is too wide out here anyway.</p>
+</div>
+
+<h2>11 · Conclusions</h2>
+<div class="box example">
+  <p class="box-label">Sept 24 · counties, all stages together</p>
+  <p>In this sample of 200 US counties, the share of residents with a graduate degree and the 2016 Democrat vote share have a moderate positive linear relationship (r = 0.503). The fitted line is \(\hat Y = 26.90 + 2.05X\): each extra percentage point of graduate-degree residents goes with a mean Democrat share about 2.05 points higher (95% CI 1.56 to 2.54), and the slope is clearly non-zero (F = 67.09, P = 3.15 × 10⁻¹⁴). The line explains only about 25% of the variation (r²), and a typical county misses it by about 17 points (S_e). The residuals spread less at high X and their QQ plot bends, so the P-values and especially the prediction intervals should be treated with caution. For one county with 12% graduate-degree residents, the 95% PI is 18.2% to 84.8%; for the mean of all such counties, the CI is 48.3% to 54.7%.</p>
+</div>
+<div class="box tmpl">
+  <p class="box-label">Fill-in summary</p>
+  <p><span class="blank">X</span> and <span class="blank">Y</span> have a <span class="blank">weak / moderate / strong</span> <span class="blank">positive / negative</span> linear relationship (r = <span class="blank">r</span>). Each one-<span class="blank">unit</span> increase in <span class="blank">X</span> goes with a change in the mean <span class="blank">Y</span> of <span class="blank">β̂₁</span> (95% CI <span class="blank">lower</span> to <span class="blank">upper</span>); the test of H₀: β₁ = 0 gives P = <span class="blank">P</span>, so we <span class="blank">reject / fail to reject</span> H₀. The line explains <span class="blank">r² as %</span> of the variation in <span class="blank">Y</span>, with a typical miss of <span class="blank">S_e</span>. The residual checks <span class="blank">support / cast doubt on</span> the model. We are 95% confident that <span class="blank">the mean Y of all units / the Y of one unit</span> with X = <span class="blank">x_p</span> is between <span class="blank">lower</span> and <span class="blank">upper</span>.</p>
+</div>
+
+<h2>Traps</h2>
+<div class="box traps">
+  <p class="box-label">Fit and describe (stages 1–5)</p>
+  <ul>
+    <li><b><code>lm(Y ~ X)</code>, response first.</b> <code>lm(X ~ Y)</code> fits a different line.</li>
+    <li><b>n is <code>nrow(regress_ex1.df)</code></b>; <code>length()</code> of a data frame counts its columns (42 here).</li>
+    <li><b>r near 0 means no straight-line relationship</b>, not no relationship: a strong curve can have r ≈ 0.</li>
+    <li><b>Correlation is not causation</b>: counties with more graduates differ in many other ways.</li>
+    <li><b>Units of the slope</b> are Y-units per X-unit. If X is a proportion (0 to 1), “one unit” is the whole range: rescale (per 0.01).</li>
+    <li><b>Don’t interpret the intercept</b> when X = 0 is outside the data (no county here is below 2%).</li>
+  </ul>
+  <p class="box-label">Conditions and S_e (stages 6–7)</p>
+  <ul>
+    <li><b>Check the residuals, not Y.</b> Y overall need not look Normal: its mean moves with X.</li>
+    <li><b>Residuals against X</b> for DATA 602, as the notes specify (not against fitted values, and not √|rᵢ|).</li>
+    <li><b>No jitter on diagnostic plots</b>: it moves the points.</li>
+    <li><b>S_e divides by n − 2</b>, not n − 1.</li>
+    <li><b>A failed condition doesn’t change the fitted line</b>; it makes the standard errors, P-values and intervals unreliable.</li>
+  </ul>
+  <p class="box-label">Inference (stages 8–9)</p>
+  <ul>
+    <li><b>df = n − 2</b>, not n − 1.</li>
+    <li><b>R’s P-values are for β = 0, two-sided.</b> One-sided, or another β*, needs a hand calculation.</li>
+    <li><b>Tails come from the question wording</b> (“more than 2” is right-tailed), decided before you look at the estimate.</li>
+    <li><b><code>confint(model, level = 0.95)</code></b>: the argument is <code>level</code>.</li>
+    <li><b>Tiny P-values</b>: use <code>lower.tail = FALSE</code>; <code>1 - pt()</code> rounds to 0.</li>
+    <li><b>Verdict.</b> A small P-value means reject H₀. Never “accept H₀”; failing to reject H₀: β₁ ≤ 2 does not show the slope equals 2.</li>
+    <li><b>P-value wording</b>: the probability, if H₀ were true, of a T at least as extreme as the one observed.</li>
+    <li><b>A significant slope is not a strong model</b>: here r² is only 0.25.</li>
+  </ul>
+  <p class="box-label">Prediction (stage 10)</p>
+  <ul>
+    <li><b>“All … with x” is a CI; “a certain …” is a PI.</b> The PI is always wider. It is the same fork as σ for one observation versus σ/√n for a mean.</li>
+    <li><b>The column name in <code>newdata</code></b> must match the predictor exactly (<code>Graduate.Degree</code>).</li>
+    <li><b>Extrapolation in X or in time</b>: predictions outside the observed X range (2 to 23.7), or for years the data don’t cover, are guesses.</li>
+    <li><b>A PI can run past the possible range of Y</b> (above 100% at X = 22 and 23.7).</li>
+  </ul>
+</div>
+</template>
+
+<template data-tool="reg-full" data-tab="r">
+<p class="lead">The complete script runs the whole analysis, stages 1 to 10, on the Sept 24 counties data (counties.csv, 200 counties): load, plot, fit, check, infer, predict.</p>
+<div data-full-script></div>
+
+<h2>Function notes</h2>
+<pre><code class="r">lm(Democrats.2016 ~ Graduate.Degree,   # formula Y ~ X: response on the left
+   data = regress_ex1.df)              # data frame holding both columns</code></pre>
+<p>Fits the least squares line and returns a model object. Everything else on this page takes that object (<code>predictdemovote</code>) as its first argument.</p>
+
+<pre><code class="r">summary(predictdemovote)               # the fitted lm() model</code></pre>
+<p>Prints the coefficient table (estimates, SEs, t and two-sided P for β = 0), S_e with its df, r² and the F-test. <code>coef(summary(model))</code> keeps only the coefficient table as a matrix you can index.</p>
+
+<pre><code class="r">confint(predictdemovote,               # the fitted model
+        parm = "Graduate.Degree",      # optional: one row only (default: all)
+        level = 0.95)                  # confidence level; NOT conf.level, which is ignored</code></pre>
+<p>t intervals \(\hat\beta \pm t_{1-\alpha/2,\,n-2}\,S_{\hat\beta}\) for each coefficient.</p>
+
+<pre><code class="r">predict(predictdemovote,                              # the fitted model
+        newdata = data.frame(Graduate.Degree = 12),   # new x values; column named as in lm()
+        interval = "confidence",                      # "confidence" (mean) or "prediction" (one unit)
+        level = 0.95)                                 # confidence level</code></pre>
+<p>Without <code>interval</code> it returns just the fitted value \(\hat y_p\). The notes abbreviate to <code>"conf"</code> and <code>"predict"</code>; R accepts both.</p>
+
+<pre><code class="r">summary(aov(predictdemovote))          # ANOVA table: Df, Sum Sq, Mean Sq, F value, Pr(&gt;F)
+anova(predictdemovote)                 # the same table, straight from the lm object</code></pre>
+<p>The notes use <code>aov()</code>; bare <code>aov(model)</code> prints only the sums of squares and df, while <code>summary(aov(model))</code> adds the mean squares, F and P. <code>anova()</code> gives the same table. <span class="src-inline beyond">Beyond the notes</span></p>
+<pre class="out">Analysis of Variance Table
+
+Response: Democrats.2016
+                 Df Sum Sq Mean Sq F value              Pr(&gt;F)    
+Graduate.Degree   1  18909 18908.9  67.093 0.00000000000003153 ***
+Residuals       198  55803   281.8                                
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</pre>
+
+<pre><code class="r">qt(0.975,                  # cumulative probability: 1 - alpha/2
+   df = 200 - 2)           # df = n - 2
+pt(0.2003,                 # observed T
+   df = 200 - 2,           # df = n - 2
+   lower.tail = FALSE)     # right tail P(T &gt;= T_obs); TRUE (default) for the left tail
+pf(67.09298,               # observed F
+   df1 = 1,                # numerator df: regression
+   df2 = 200 - 2,          # denominator df: error
+   lower.tail = FALSE)     # F-tests are always right-tailed</code></pre>
+<p>Use <code>lower.tail = FALSE</code> rather than <code>1 - pt(…)</code> or <code>1 - pf(…)</code>: for tiny tail areas the subtraction rounds to 0.</p>
+
+<h2>Pulling out the numbers</h2>
+<pre><code class="r">coef(predictdemovote)[2]                    # slope only
+coef(summary(predictdemovote))[2, ]         # slope row: Estimate, Std. Error, t value, Pr(&gt;|t|)
+summary(predictdemovote)$sigma              # S_e
+summary(predictdemovote)$r.squared          # r^2
+summary(predictdemovote)$fstatistic         # F with its two df
+confint(predictdemovote, level = 0.95)[2, ] # slope CI only</code></pre>
+<pre class="out">Graduate.Degree
+        2.05013
+             Estimate            Std. Error               t value 
+2.0501300441901211258 0.2502896694761229113 8.1910294119657987011 
+             Pr(&gt;|t|) 
+0.0000000000000315255 
+[1] 16.78784
+[1] 0.2530922
+    value     numdf     dendf
+ 67.09296   1.00000 198.00000
+   2.5 %   97.5 %
+1.556554 2.543706 </pre>
+<pre><code class="r">pr = predict(predictdemovote, newdata = data.frame(Graduate.Degree = 12),
+             interval = "prediction")
+pr[1, c("lwr", "upr")]                      # just the two ends of the interval</code></pre>
+<pre class="out">     lwr      upr
+18.24089 84.75395 </pre>
+<p>(Run after the script, so <code>scipen = 999</code> is on; that is why the slope row prints so many decimals.)</p>
+</template>
+
+<template data-tool="reg-full" data-tab="theory">
+<h2>How the four parts fit together</h2>
+<p>One picture holds every piece the analysis uses: the gaps behind SST, SSR and SSE, the spread of X behind SSX, the error, σ and leverage.</p>
+<div data-figure="ss-map" data-mode="all"></div>
+
+<p>The analysis is one chain. Least squares picks the line that makes SSE, the sum of squared vertical misses, as small as possible; r and r² describe how well it does. That much is arithmetic and always works: see the <a href="#/method/reg-fit/theory">r and least squares theory</a> and the block <a href="#/why/least-squares">Least squares, residuals and the F distribution</a>.</p>
+<p>To go beyond description, the line becomes a model: at each X, Y is Normal around \(\beta_0 + \beta_1X\) with the same SD σ. The residuals are the only evidence for that, and SSE/(n − 2) estimates σ² as \(S_e^2\): see the <a href="#/method/reg-conditions/theory">residual checks theory</a>.</p>
+<p>\(S_e\) then feeds every standard error. Replacing σ by \(S_e\) turns each standardised estimate into a t with n − 2 df, which gives the CIs and tests for β₀ and β₁; the F-test compares the explained and unexplained mean squares and, with one predictor, repeats the slope test. See the <a href="#/method/reg-inference/theory">inference theory</a>, and the blocks <a href="#/why/t-dist">Replacing σ with S: the t distribution</a>, <a href="#/why/test-logic">Hypothesis-test logic</a> and <a href="#/why/ci-meaning">Confidence intervals</a>.</p>
+<p>Prediction uses the same pieces once more: the uncertainty in the line’s height at x_p gives the CI for the mean, and adding one unit’s own scatter (the extra 1 under the square root) gives the prediction interval. See the <a href="#/method/reg-predict/theory">CI vs PI theory</a>.</p>
+</template>
+
+<!-- ======================= reg-fit ======================= -->
+<template data-tool="reg-fit" data-tab="workflow">
+<h2>Signals that point here</h2>
+<div class="signal-grid">
+  <div class="box">
+    <p class="box-label">Question wording</p>
+    <ul>
+      <li>“Is there a relationship between % with a graduate degree and % Democrat vote? How strong?”</li>
+      <li>“Estimate the model”, “interpret the slope”, “predict Y when x = 22”.</li>
+      <li>“What proportion of the variation in Y is explained by X?” (r²)</li>
+    </ul>
+  </div>
+  <div class="box">
+    <p class="box-label">Data layout</p>
+    <p>Two numeric columns measured on the same units (counties, teams). Decide which one you want to predict: that is Y, the response. The other is X, the predictor. Swapping them gives a different line.</p>
+  </div>
+</div>
+
+<h2>Conditions and how to check them</h2>
+<ol>
+  <li><b>A straight-line pattern.</b> Look at the scatterplot first (step 2 below). If the pattern is curved, a line is the wrong model and nothing later fixes that.</li>
+  <li>The fit itself (r, the line, r²) is just description. The model conditions only matter once you use the line for inference or intervals: see <a href="#/method/reg-conditions">conditions and diagnostics</a>.</li>
+</ol>
+
+<h2>Steps</h2>
+<ol class="steps">
+  <li><b>Load the data.</b>
+<div class="chunk">
+<pre data-script="1 · Packages and data"><code class="r">library(mosaic)     # favstats(), cor() with ~, rsquared()
+library(ggplot2)    # ggplot()
+regress_ex1.df = read.csv("https://raw.githubusercontent.com/Statman44/Data602/main/counties.csv")
+nrow(regress_ex1.df)     # n, the number of (X, Y) pairs
+head(regress_ex1.df[, c("County", "Graduate.Degree", "Democrats.2016")], 4)   # the file has 42 columns; show the two we use</code></pre>
+<pre class="out" data-out>[1] 200
+                     County Graduate.Degree Democrats.2016
+1    Warren County-New York            11.9      41.228961
+2 Waushara County-Wisconsin             4.3      31.786640
+3         Cass County- Iowa             3.5      27.583274
+4    Wallace County- Kansas             5.0       5.776637</pre>
+<p class="read"><b>Read:</b> n = 200 counties. Note the exact column names: X is <code>Graduate.Degree</code>, Y is <code>Democrats.2016</code>.</p>
+</div></li>
+  <li><b>Scatterplot.</b> Read direction (positive or negative), form (straight or curved), strength (tight or loose) and unusual points.
+<div class="chunk">
+<pre data-script="2 · Scatterplot"><code class="r">ggplot(regress_ex1.df,
+       aes(x = Graduate.Degree,      # predictor X on the horizontal axis
+           y = Democrats.2016)) +    # response Y on the vertical axis
+  geom_point(col = "blue", size = 2) +
+  geom_smooth(method = "lm", col = "red") +   # adds the least squares line
+  xlab("% with a Graduate Degree") +
+  ylab("% Democrat vote, 2016")</code></pre>
+<p class="read"><b>Read:</b> (a plot, nothing printed) positive, roughly straight, loose. Most counties sit between X = 2 and 12, with a thin tail out to 23.7. The red line is the fit from step 4.</p>
+</div></li>
+  <li><b>Correlation r</b> with <code>cor()</code>. It runs from −1 to 1 and measures straight-line association only.
+<div class="chunk">
+<pre data-script="3 · Correlation"><code class="r">favstats(~ Graduate.Degree, data = regress_ex1.df)   # X-bar and S_X
+favstats(~ Democrats.2016,  data = regress_ex1.df)   # Y-bar and S_Y
+cor(~ Graduate.Degree,           # X
+    ~ Democrats.2016,            # Y
+    data = regress_ex1.df)       # data frame</code></pre>
+<pre class="out" data-out> min Q1 median     Q3  max  mean       sd   n missing
+   2  4    6.1 10.025 23.7 7.695 4.754725 200       0
+      min       Q1  median       Q3      max     mean       sd   n missing
+ 5.776637 24.14746 47.0424 57.51382 85.40961 42.67161 19.37615 200       0
+[1] 0.5030827</pre>
+<p class="read"><b>Read:</b> the <code>mean</code> and <code>sd</code> columns give \(\bar X\), \(S_X\), \(\bar Y\), \(S_Y\); the last line is r = 0.5031.</p>
+</div></li>
+  <li><b>Fit the least squares line</b> with <code>lm(Y ~ X)</code>:
+    \[\hat\beta_1 = r\,\frac{S_Y}{S_X}, \qquad \hat\beta_0 = \bar Y - \hat\beta_1\bar X\]
+<div class="chunk" data-anchor="r-lm">
+<pre data-script="4 · Fit the line"><code class="r">predictdemovote = lm(Democrats.2016 ~ Graduate.Degree,   # Y ~ X, response first
+                     data = regress_ex1.df)               # the counties data frame
+predictdemovote$coef          # or coef(predictdemovote)</code></pre>
+<pre class="out" data-out>    (Intercept) Graduate.Degree 
+       26.89586         2.05013 </pre>
+<p class="read"><b>Read:</b> the intercept \(\hat\beta_0 = 26.896\) and the slope \(\hat\beta_1 = 2.0501\).</p>
+</div>
+<div class="chunk">
+<pre data-script="4 · The same line by hand"><code class="r">r  = cor(~ Graduate.Degree, ~ Democrats.2016, data = regress_ex1.df)
+b1 = r * sd(regress_ex1.df$Democrats.2016) / sd(regress_ex1.df$Graduate.Degree)       # r * S_Y / S_X
+b0 = mean(regress_ex1.df$Democrats.2016) - b1 * mean(regress_ex1.df$Graduate.Degree)  # Y-bar - b1 * X-bar
+c(b0 = b0, b1 = b1)           # should match coef()</code></pre>
+<pre class="out" data-out>      b0       b1 
+26.89586  2.05013 </pre>
+<p class="read"><b>Read:</b> the same two numbers as <code>lm()</code>: the formulas and R agree.</p>
+</div></li>
+  <li><b>Interpret the slope</b>: for each one-unit increase in X, the mean of Y changes by \(\hat\beta_1\) units. Interpret the intercept only if X = 0 makes sense in the data.</li>
+  <li><b>r²</b> = SSR/SST = r²: the share of the variation in Y explained by its linear relationship with X.
+<div data-figure="ss-map" data-mode="tot"></div>
+
+<div class="chunk">
+<pre data-script="6 · Sums of squares, S_e and r-squared"><code class="r">aov(predictdemovote)                  # SSR (Graduate.Degree column) and SSE (Residuals column)
+summary(predictdemovote)$sigma        # S_e (see the residual checks page)
+rsquared(predictdemovote)             # r^2 (mosaic)
+18908.92 / (18908.92 + 55802.67)      # r^2 = SSR/SST by hand</code></pre>
+<pre class="out" data-out>Call:
+   aov(formula = predictdemovote)
+
+Terms:
+                Graduate.Degree Residuals
+Sum of Squares         18908.92  55802.67
+Deg. of Freedom               1       198
+
+Residual standard error: 16.78784
+Estimated effects may be unbalanced
+[1] 16.78784
+[1] 0.2530922
+[1] 0.2530922</pre>
+<p class="read"><b>Read:</b> SSR = 18,908.92 and SSE = 55,802.67, so SST = 74,711.59. S_e = 16.79. r² = 0.2531 from both <code>rsquared()</code> and SSR/SST, and 0.5031² = 0.2531.</p>
+</div></li>
+  <li><b>Point prediction</b>: plug x into the line, or use <code>predict()</code>. For an interval around it, see <a href="#/method/reg-predict">CI vs PI</a>.
+<div class="chunk">
+<pre data-script="7 · Point prediction"><code class="r">predict(predictdemovote,                         # the fitted model
+        data.frame(Graduate.Degree = 22))        # new x, named exactly as in lm()</code></pre>
+<pre class="out" data-out>       1 
+71.99872 </pre>
+<p class="read"><b>Read:</b> \(\hat Y = 72.0\%\) for Loudoun County (X = 22).</p>
+</div></li>
+</ol>
+
+<h2>Worked example from the notes</h2>
+<div class="box example">
+  <p class="box-label">Sept 24 · 200 US counties</p>
+  <p>X = % of residents with a graduate degree, Y = % of the 2016 vote for the Democratic candidate. \(\bar X = 7.695\), \(S_X = 4.755\), \(\bar Y = 42.672\), \(S_Y = 19.376\); r = 0.5031, a moderate positive linear relationship.</p>
+  <p>\(\hat\beta_1 = 0.5031 \times 19.376/4.755 = 2.0501\); \(\hat\beta_0 = 42.672 - 2.0501 \times 7.695 = 26.896\). Fitted line: \(\hat Y = 26.896 + 2.0501X\).</p>
+  <p>Each extra percentage point of graduate-degree residents goes with a 2.05-point higher mean Democrat vote share. r² = 0.2531: about 25% of the county-to-county variation in Democrat vote share is explained by the line. Loudoun County (X = 22): \(\hat Y = 72.0\%\).</p>
+</div>
+
+<h2>Conclusion templates</h2>
+<div class="box tmpl">
+  <p class="box-label">Correlation</p>
+  <p>r = <span class="blank">value</span>: a <span class="blank">weak / moderate / strong</span>, <span class="blank">positive / negative</span> linear relationship between <span class="blank">X</span> and <span class="blank">Y</span>.</p>
+  <p class="box-label">Slope</p>
+  <p>For each one-<span class="blank">unit</span> increase in <span class="blank">X</span>, the mean <span class="blank">Y</span> is estimated to <span class="blank">increase / decrease</span> by <span class="blank">β̂₁</span> <span class="blank">units</span>.</p>
+  <p class="box-label">r²</p>
+  <p><span class="blank">r² as %</span> of the variation in <span class="blank">Y</span> is explained by its linear relationship with <span class="blank">X</span>.</p>
+</div>
+
+<h2>Traps</h2>
+<div class="box traps">
+  <p class="box-label">Watch for these</p>
+  <ul>
+    <li><b><code>lm(Y ~ X)</code>, response first.</b> <code>lm(X ~ Y)</code> fits a different line.</li>
+    <li><b>n is <code>nrow(regress_ex1.df)</code></b>; <code>length()</code> of a data frame counts its columns (42 here).</li>
+    <li><b>r near 0 means no straight-line relationship</b>, not no relationship: a strong curve can have r ≈ 0.</li>
+    <li><b>Correlation is not causation</b>: counties with more graduates differ in many other ways.</li>
+    <li><b>Units of the slope</b> are Y-units per X-unit. If X is a proportion (0 to 1), “one unit” is the whole range: rescale (per 0.01).</li>
+    <li><b>Don’t interpret the intercept</b> when X = 0 is outside the data (no county here is below 2%).</li>
+    <li><b>Extrapolation</b>: predictions far outside the range of X are guesses.</li>
+  </ul>
+</div>
+</template>
+
+<template data-tool="reg-fit" data-tab="r">
+<p class="lead">The complete script fits the least squares line to the Sept 24 counties data (counties.csv, 200 counties): scatterplot, r, the line, r² and a point prediction.</p>
+<div data-full-script></div>
+
+<h2>Function notes</h2>
+<pre><code class="r">ggplot(regress_ex1.df,                   # data frame
+       aes(x = Graduate.Degree,          # X on the horizontal axis
+           y = Democrats.2016)) +        # Y on the vertical axis
+  geom_point(col = "blue",               # point colour
+             size = 2) +                 # point size
+  geom_smooth(method = "lm",             # draw the least squares line
+              col = "red")               # line colour</code></pre>
+<p>Without <code>method = "lm"</code>, <code>geom_smooth()</code> draws a wiggly smoother instead of the straight line. Close <code>aes()</code> before the <code>+</code>.</p>
+
+<pre><code class="r">favstats(~ Graduate.Degree,              # one numeric variable
+         data = regress_ex1.df)          # data frame</code></pre>
+<p>mosaic’s summary: min, quartiles, max, mean, sd, n, missing.</p>
+
+<pre><code class="r">cor(~ Graduate.Degree,                   # X
+    ~ Democrats.2016,                    # Y
+    data = regress_ex1.df)               # data frame</code></pre>
+<p>mosaic’s formula version of <code>cor()</code>. r is symmetric: swapping X and Y gives the same value (the line is not symmetric).</p>
+
+<pre><code class="r">lm(Democrats.2016 ~ Graduate.Degree,     # formula Y ~ X: response on the left
+   data = regress_ex1.df)                # data frame holding both columns</code></pre>
+<p>Fits the least squares line. Save it (<code>predictdemovote = lm(…)</code>); every later function takes the saved model.</p>
+
+<pre><code class="r">aov(predictdemovote)                     # the fitted lm() model</code></pre>
+<p>Prints SSR (the predictor’s column) and SSE (<code>Residuals</code>) with their df. <code>summary(aov(…))</code> adds the F-test: see <a href="#/method/reg-inference/workflow/test">the F-test</a>.</p>
+
+<pre><code class="r">rsquared(predictdemovote)                # mosaic: r^2 of the fitted model</code></pre>
+<p>The same number as <code>summary(predictdemovote)$r.squared</code>.</p>
+
+<pre><code class="r">predict(predictdemovote,                       # the fitted model
+        newdata = data.frame(Graduate.Degree = 22))   # new x; the column name must match lm()</code></pre>
+<p>The notes pass the data frame without writing <code>newdata =</code>; it is the second argument, so both work.</p>
+
+<h2>Pulling out the numbers</h2>
+<pre><code class="r">coef(predictdemovote)[2]                       # slope only ([1] is the intercept)
+summary(predictdemovote)$r.squared             # r^2 without mosaic
+favstats(~ Graduate.Degree, data = regress_ex1.df)[c("mean", "sd")]   # X-bar and S_X
+predictdemovote$fitted.values[1:3]             # Y-hat for the first 3 counties
+predictdemovote$residuals[1:3]                 # e_i = Y - Y-hat for the first 3</code></pre>
+<pre class="out">Graduate.Degree
+        2.05013
+[1] 0.2530922
+  mean       sd
+ 7.695 4.754725
+       1        2        3
+51.29241 35.71142 34.07132
+         1          2          3
+-10.063450  -3.924783  -6.488044 </pre>
+</template>
+
+<template data-tool="reg-fit" data-tab="theory">
+<h2>The idea</h2>
+<p>Among all straight lines through the scatter, pick the one whose vertical misses are smallest overall. “Smallest” means the smallest sum of squared misses: squaring treats misses above and below alike and punishes big misses more.</p>
+<p>Symbols: \((X_i, Y_i)\) the n data pairs; \(\bar X, \bar Y, S_X, S_Y\) their means and SDs; \(\beta_0, \beta_1\) the true intercept and slope; \(\hat\beta_0, \hat\beta_1\) the least squares estimates; \(\hat Y_i = \hat\beta_0 + \hat\beta_1 X_i\) the fitted value; \(e_i = Y_i - \hat Y_i\) the residual.</p>
+
+<h2>The model (Sept 24)</h2>
+\[Y_i = \beta_0 + \beta_1 X_i + e_i\]
+<p>The line is the mean of Y at each X; \(e_i\) is how far one unit sits from that mean.</p>
+
+<h2>Correlation</h2>
+\[r = \frac{\sum (X_i - \bar X)(Y_i - \bar Y)}{\sqrt{\sum (X_i - \bar X)^2}\,\sqrt{\sum (Y_i - \bar Y)^2}} = \frac{\sum X_iY_i - n\bar X\bar Y}{(n-1)S_XS_Y}\]
+<p>Each product is positive when a point is above average on both or below on both, so a positive sum means the points rise together.</p>
+
+<p class="see-block">The least squares derivation, one step per line, is explained once in <a href="#/why/least-squares">Least squares, residuals and the F distribution</a>.</p>
+<h2>The sums of squares on one picture</h2>
+<div data-figure="ss-map" data-mode="tot"></div>
+
+<p class="see-block">Splitting the variation (SST = SSE + SSR) and r² are explained once in <a href="#/why/least-squares">Least squares, residuals and the F distribution</a>.</p>
+</template>
+
+<!-- ======================= reg-conditions ======================= -->
+<template data-tool="reg-conditions" data-tab="workflow">
+<h2>Signals that point here</h2>
+<div class="signal-grid">
+  <div class="box">
+    <p class="box-label">Question wording</p>
+    <ul>
+      <li>“Check the conditions of the model.”</li>
+      <li>“Plot X against the residuals. What condition are you checking?”</li>
+      <li>“Compute S_e, the standard deviation of the prediction.”</li>
+    </ul>
+  </div>
+  <div class="box">
+    <p class="box-label">Data layout</p>
+    <p>A fitted model from <code>lm()</code>; its residuals, fitted values, leverages and standardised residuals come out of it.</p>
+  </div>
+</div>
+
+<h2 data-anchor="conditions">The two conditions (Sept 24)</h2>
+<p>The conditions are about the errors (data to the true line); the residuals (data to the fitted line) are the only evidence we have for them.</p>
+<div data-figure="ss-map" data-mode="model"></div>
+
+<ol>
+  <li><b>Normality.</b> At each value of X, Y is Normally distributed around the line \(\beta_0 + \beta_1X\). Equivalently, the errors are Normal with mean 0. Check: a QQ plot of the <b>standardised residuals</b> should hug the line (step 5 below).</li>
+  <li><b>Constant spread (homoscedasticity).</b> The SD of Y around the line, σ, is the same at every X. Check: a plot of residuals against X should be an even horizontal band around 0 (step 6 below). A wedge means the spread changes with X; a curve means the straight-line form is wrong.</li>
+</ol>
+<p class="note">Also needed, though the notes don’t list them: the units are independent of each other, and the relationship is straight (from the scatterplot). <span class="src-inline">New — check me</span></p>
+
+<h2>Steps</h2>
+<ol class="steps">
+  <li><b>Fit</b> the model with <code>lm()</code>.
+<div class="chunk">
+<pre data-script="1 · Packages, data and model"><code class="r">library(mosaic)     # loads the course helpers
+library(ggplot2)    # ggplot()
+regress_ex1.df = read.csv("https://raw.githubusercontent.com/Statman44/Data602/main/counties.csv")
+predictdemovote = lm(Democrats.2016 ~ Graduate.Degree,   # Y ~ X, response first
+                     data = regress_ex1.df)               # the counties data frame</code></pre>
+<p class="read"><b>Read:</b> nothing is printed; <code>predictdemovote</code> now holds the fitted line, its residuals and fitted values.</p>
+</div></li>
+  <li><b>S_e</b> = <code>summary(model)$sigma</code>: the typical vertical distance of a point from the line, in Y units.
+<div class="chunk">
+<pre data-script="2 · S_e"><code class="r">se.predictdemovote = summary(predictdemovote)$sigma   # S_e
+se.predictdemovote
+sqrt(sum(predictdemovote$residuals^2) / (200 - 2))    # by hand: sqrt(SSE/(n - 2))</code></pre>
+<pre class="out" data-out>[1] 16.78784
+[1] 16.78784</pre>
+<p class="read"><b>Read:</b> S_e = 16.79 both ways: a typical county sits about 17 points above or below the line.</p>
+</div></li>
+  <li><b>Standardise the residuals</b> with <code>rstandard()</code>.
+<div class="chunk">
+<pre data-script="3 · Leverage and standardised residuals"><code class="r">hatvalues(predictdemovote)[1:3]     # leverages h_ii
+rstandard(predictdemovote)[1:3]     # standardised residuals r_i
+standardized.eis = predictdemovote$residuals /
+  (se.predictdemovote * sqrt(1 - hatvalues(predictdemovote)))   # the same r_i by the formula in the notes
+standardized.eis[1:3]
+range(standardized.eis)             # the most negative and most positive r_i</code></pre>
+<pre class="out" data-out>          1           2           3 
+0.008930321 0.007561979 0.008911650 
+         1          2          3 
+-0.6021434 -0.2346762 -0.3882064 
+         1          2          3 
+-0.6021434 -0.2346762 -0.3882064 
+[1] -1.874818  2.703736</pre>
+<p class="read"><b>Read:</b> Warren County (row 1): \(h_{11} = 0.00893\), \(r_1 = -0.602\); the formula and <code>rstandard()</code> agree. The r_i run from −1.87 to 2.70: nothing beyond about ±3.</p>
+</div></li>
+  <li><b>Collect the diagnostics</b> in one data frame for plotting.
+<div class="chunk">
+<pre data-script="4 · Diagnostics data frame"><code class="r">diagnostic.df = data.frame(
+  percent.graduatedegree = regress_ex1.df$Graduate.Degree,   # X
+  predicted.values = predictdemovote$fitted.values,           # Y-hat
+  eisdemovote = predictdemovote$residuals,                    # e_i = Y - Y-hat
+  standardized.eis = rstandard(predictdemovote))              # r_i</code></pre>
+<p class="read"><b>Read:</b> nothing is printed; one row per county, ready for the two plots.</p>
+</div></li>
+  <li><b>QQ plot</b> of the standardised residuals: Normality.
+<div class="chunk">
+<pre data-script="5 · QQ plot (Normality)"><code class="r">ggplot(diagnostic.df, aes(sample = standardized.eis)) +   # values to compare with a Normal
+  stat_qq(col = "blue") +
+  stat_qq_line(col = "red")         # the notes write stat_qqline; both work</code></pre>
+<p class="read"><b>Read:</b> (a plot) points hugging the red line would mean Normality looks fine. Here they bend away at the lower end, so Normality is doubtful.</p>
+</div></li>
+  <li><b>Residuals against X</b>: constant spread and straightness.
+<div class="chunk" data-anchor="r-resid">
+<pre data-script="6 · Residuals against X (constant spread)"><code class="r">ggplot(diagnostic.df,
+       aes(x = percent.graduatedegree,     # X on the horizontal axis
+           y = eisdemovote)) +             # residuals on the vertical axis
+  geom_point(size = 2, col = "blue") +     # no position = "jitter"
+  geom_hline(yintercept = 0, col = "red", linetype = "dashed") +
+  xlab("% with a Graduate Degree") +       # the axis really is X
+  ylab("Residual")</code></pre>
+<p class="read"><b>Read:</b> (a plot) an even band around the dashed line would mean equal spread. Here the band narrows from left to right: equal spread looks doubtful.</p>
+</div></li>
+  <li><b>Decide</b> whether the inference and intervals that follow can be trusted, and say so.</li>
+</ol>
+
+<h2>Worked example from the notes</h2>
+<div class="box example">
+  <p class="box-label">Sept 24 · counties</p>
+  <p>S_e = 16.79: a typical county sits about 17 points above or below the line. Warren County (row 1) has leverage \(h_{11} = 0.00893\) and standardised residual −0.60. No standardised residual is beyond about ±2.7.</p>
+  <p>The residual plot narrows from left to right (roughly −30 to +45 at low X, about ±20 at high X), so the constant-spread condition looks doubtful, and the QQ plot bends at the lower end. The notes go on to inference regardless; intervals built from one S_e will then be too narrow for low-X counties and too wide for high-X counties. (From the Regression study notes.)</p>
+</div>
+
+<h2>Conclusion template</h2>
+<div class="box tmpl">
+  <p>The QQ plot of standardised residuals <span class="blank">follows / bends away from</span> the line, so Normality <span class="blank">looks reasonable / is doubtful</span>. The residuals against <span class="blank">X</span> form <span class="blank">an even band / a wedge / a curve</span>, so constant spread <span class="blank">looks reasonable / is doubtful</span>. Inference from this model is <span class="blank">reliable / to be treated with caution</span>.</p>
+</div>
+
+<h2>Traps</h2>
+<div class="box traps">
+  <p class="box-label">Watch for these</p>
+  <ul>
+    <li><b>Check the residuals, not Y.</b> Y overall need not look Normal: its mean moves with X.</li>
+    <li><b>Residuals against X</b> for DATA 602, as the notes specify (not against fitted values, and not √|rᵢ|).</li>
+    <li><b>No jitter on diagnostic plots</b>: it moves the points.</li>
+    <li><b>S_e divides by n − 2</b>, not n − 1.</li>
+    <li><b>A failed condition doesn’t change the fitted line</b>; it makes the standard errors, P-values and intervals unreliable.</li>
+    <li><b>Pass the column, not the whole data frame</b>: <code>regress_ex1.df$Graduate.Degree</code> inside <code>data.frame()</code>.</li>
+  </ul>
+</div>
+</template>
+
+<template data-tool="reg-conditions" data-tab="r">
+<p class="lead">The complete script fits the counties model (Sept 24, counties.csv) and produces S_e, leverages, standardised residuals, the QQ plot and the residual plot.</p>
+<div data-full-script></div>
+
+<h2>Function notes</h2>
+<pre><code class="r">summary(predictdemovote)$sigma           # S_e from the fitted model's summary</code></pre>
+<p>R labels it “Residual standard error” in <code>summary()</code>; it is \(\sqrt{SSE/(n-2)}\).</p>
+
+<pre><code class="r">hatvalues(predictdemovote)               # one leverage h_ii per unit</code></pre>
+<p>Large when \(X_i\) is far from \(\bar X\).</p>
+
+<pre><code class="r">rstandard(predictdemovote)               # e_i / (S_e * sqrt(1 - h_ii)) for every unit</code></pre>
+<p>Standardised residuals, the same as the notes’ formula.</p>
+
+<pre><code class="r">ggplot(diagnostic.df,                    # data frame of diagnostics
+       aes(sample = standardized.eis)) + # values to compare with a Normal
+  stat_qq(col = "blue") +                # sample quantiles against Normal quantiles
+  stat_qq_line(col = "red")              # reference line through the quartiles</code></pre>
+<p>Use <code>aes(sample = …)</code>, not <code>x</code> or <code>y</code>.</p>
+
+<pre><code class="r">geom_hline(yintercept = 0,               # where to draw the line
+           col = "red",                  # colour
+           linetype = "dashed")          # dashed rather than solid</code></pre>
+<p>The zero line on the residual plot: residuals should scatter evenly above and below it.</p>
+
+<h2>Pulling out the numbers</h2>
+<pre><code class="r">range(rstandard(predictdemovote))                            # smallest and largest r_i
+which.max(abs(rstandard(predictdemovote)))                   # row of the most extreme r_i
+hatvalues(predictdemovote)[which.max(hatvalues(predictdemovote))]   # the highest leverage, and its row</code></pre>
+<pre class="out">[1] -1.874818  2.703736
+118
+118
+       132
+0.06193868 </pre>
+<p>Row 132 is Middlesex County, Massachusetts, at X = 23.7, the largest X in the sample.</p>
+</template>
+
+<template data-tool="reg-conditions" data-tab="theory">
+<h2>The idea</h2>
+<p class="lead">The line itself is just arithmetic. Everything after it (standard errors, t-tests, the F-test, intervals) assumes a picture: at every X, Y scatters around the line in a Normal bell, and every bell has the same width σ. That picture is two conditions, and each one has its own check.</p>
+<div class="cond-grid">
+  <a class="cond-card" href="#cond-1"><span>Condition 1</span><strong>The residuals are Normal</strong><em>Check: QQ plot of the standardised residuals</em></a>
+  <a class="cond-card" href="#cond-2"><span>Condition 2</span><strong>The spread is the same at every X</strong><em>Check: residuals plotted against X</em></a>
+</div>
+<p>We never see the true errors (data to the <em>true</em> line), so both checks use the residuals \(e_i = Y_i - \hat Y_i\) (data to the <em>fitted</em> line) as the evidence.</p>
+
+<h2>Before either check: fit the model and get the residuals</h2>
+<pre><code class="r">predictdemovote = lm(Democrats.2016 ~ Graduate.Degree, data = regress_ex1.df)   # Y ~ X
+e.i = predictdemovote$residuals          # e_i = Y_i - Y-hat_i
+r.i = rstandard(predictdemovote)         # standardised residuals r_i (used for Condition 1)
+diagnostic.df = data.frame(x = regress_ex1.df$Graduate.Degree, e.i, r.i)</code></pre>
+<p>Condition 1 uses the <b>standardised</b> residuals \(r_i\), which put every residual on the same scale (roughly standard Normal if the model is right, so anything beyond about ±3 stands out). Condition 2 uses the plain residuals \(e_i\), as the notes do.</p>
+<details class="reading-detail"><summary>Why standardise? Leverage in two lines</summary>
+<p>Points with X far from \(\bar X\) pull the line toward themselves, so their residuals come out smaller than their errors. Leverage measures that pull, and dividing by \(S_e\sqrt{1-h_{ii}}\) evens it out:</p>
+\[h_{ii} = \frac{1}{n} + \frac{(X_i - \bar X)^2}{\sum (X_j - \bar X)^2} \qquad r_i = \frac{e_i}{S_e\sqrt{1 - h_{ii}}}\]
+<p>Counties (Sept 24): Warren County, row 1, has \(h_{11} = 0.00893\) and \(r_1 = -0.602\). In R: <code>hatvalues(model)</code> and <code>rstandard(model)</code>.</p>
+</details>
+
+<h2 id="cond-1" data-anchor="cond-1">Condition 1 · The residuals are Normal</h2>
+<p><b>What it says.</b> At each value of X, Y is Normally distributed around the line \(\beta_0 + \beta_1X\). Put another way: the errors are Normal with mean 0. (Y overall need not look Normal, because its centre moves with X.)</p>
+<p><b>Why it matters.</b> The t and F distributions used for every test and interval on the model come from this condition.</p>
+<p><b>How to check.</b> A Normal QQ plot of the standardised residuals.</p>
+<pre><code class="r">ggplot(diagnostic.df, aes(sample = r.i)) +   # the standardised residuals
+  stat_qq(col = "blue") +                     # one point per county
+  stat_qq_line(col = "red")                   # where Normal values would fall</code></pre>
+<p><b>How to read it.</b> The question is whether the points follow the red line.</p>
+<div class="pattern-grid"><figure class="pattern ok"><svg viewBox="0 0 150 104" aria-hidden="true"><line x1="10.0" y1="89.15384615384615" x2="140.0" y2="14.846153846153854" class="ref"/><circle cx="17.4" cy="84.8" r="2.3"/><circle cx="31.6" cy="75.9" r="2.3"/><circle cx="39.4" cy="73.2" r="2.3"/><circle cx="45.2" cy="68.4" r="2.3"/><circle cx="49.9" cy="64.5" r="2.3"/><circle cx="54.0" cy="63.2" r="2.3"/><circle cx="57.8" cy="61.6" r="2.3"/><circle cx="61.2" cy="58.8" r="2.3"/><circle cx="64.4" cy="57.9" r="2.3"/><circle cx="67.5" cy="57.6" r="2.3"/><circle cx="70.6" cy="56.1" r="2.3"/><circle cx="73.5" cy="53.2" r="2.3"/><circle cx="76.5" cy="50.7" r="2.3"/><circle cx="79.4" cy="48.6" r="2.3"/><circle cx="82.5" cy="46.7" r="2.3"/><circle cx="85.6" cy="45.2" r="2.3"/><circle cx="88.8" cy="42.4" r="2.3"/><circle cx="92.2" cy="41.6" r="2.3"/><circle cx="96.0" cy="39.6" r="2.3"/><circle cx="100.1" cy="38.9" r="2.3"/><circle cx="104.8" cy="36.0" r="2.3"/><circle cx="110.6" cy="29.1" r="2.3"/><circle cx="118.4" cy="27.7" r="2.3"/><circle cx="132.6" cy="22.9" r="2.3"/></svg><figcaption><b>✓ Hugs the line</b><span>Normality looks fine</span></figcaption></figure><figure class="pattern bad"><svg viewBox="0 0 150 104" aria-hidden="true"><line x1="10.0" y1="89.15384615384615" x2="140.0" y2="14.846153846153854" class="ref"/><circle cx="17.4" cy="88.5" r="2.3"/><circle cx="31.6" cy="75.5" r="2.3"/><circle cx="39.4" cy="69.3" r="2.3"/><circle cx="45.2" cy="65.2" r="2.3"/><circle cx="49.9" cy="62.1" r="2.3"/><circle cx="54.0" cy="59.6" r="2.3"/><circle cx="57.8" cy="57.6" r="2.3"/><circle cx="61.2" cy="56.0" r="2.3"/><circle cx="64.4" cy="54.6" r="2.3"/><circle cx="67.5" cy="53.5" r="2.3"/><circle cx="70.6" cy="52.7" r="2.3"/><circle cx="73.5" cy="52.1" r="2.3"/><circle cx="76.5" cy="51.9" r="2.3"/><circle cx="79.4" cy="51.3" r="2.3"/><circle cx="82.5" cy="50.5" r="2.3"/><circle cx="85.6" cy="49.4" r="2.3"/><circle cx="88.8" cy="48.0" r="2.3"/><circle cx="92.2" cy="46.4" r="2.3"/><circle cx="96.0" cy="44.4" r="2.3"/><circle cx="100.1" cy="41.9" r="2.3"/><circle cx="104.8" cy="38.8" r="2.3"/><circle cx="110.6" cy="34.7" r="2.3"/><circle cx="118.4" cy="28.5" r="2.3"/><circle cx="132.6" cy="15.5" r="2.3"/></svg><figcaption><b>✗ Bends at both ends</b><span>Tails too long: doubtful</span></figcaption></figure><figure class="pattern bad"><svg viewBox="0 0 150 104" aria-hidden="true"><line x1="10.0" y1="89.15384615384615" x2="140.0" y2="14.846153846153854" class="ref"/><circle cx="17.4" cy="65.8" r="2.3"/><circle cx="31.6" cy="64.1" r="2.3"/><circle cx="39.4" cy="63.0" r="2.3"/><circle cx="45.2" cy="62.0" r="2.3"/><circle cx="49.9" cy="61.1" r="2.3"/><circle cx="54.0" cy="60.2" r="2.3"/><circle cx="57.8" cy="59.4" r="2.3"/><circle cx="61.2" cy="58.5" r="2.3"/><circle cx="64.4" cy="57.7" r="2.3"/><circle cx="67.5" cy="56.8" r="2.3"/><circle cx="70.6" cy="55.9" r="2.3"/><circle cx="73.5" cy="54.9" r="2.3"/><circle cx="76.5" cy="53.9" r="2.3"/><circle cx="79.4" cy="52.8" r="2.3"/><circle cx="82.5" cy="51.6" r="2.3"/><circle cx="85.6" cy="50.4" r="2.3"/><circle cx="88.8" cy="48.9" r="2.3"/><circle cx="92.2" cy="47.3" r="2.3"/><circle cx="96.0" cy="45.4" r="2.3"/><circle cx="100.1" cy="43.1" r="2.3"/><circle cx="104.8" cy="40.2" r="2.3"/><circle cx="110.6" cy="36.2" r="2.3"/><circle cx="118.4" cy="30.0" r="2.3"/><circle cx="132.6" cy="15.7" r="2.3"/></svg><figcaption><b>✗ One long curve</b><span>Skewed: doubtful</span></figcaption></figure></div>
+<div class="box example"><p class="box-label">Sept 24 · counties</p><p>The points follow the line through the middle but bend away at the lower end, and the standardised residuals run from −1.87 to 2.70 (none beyond ±3). Normality is doubtful in the lower tail.</p></div>
+
+<h2 id="cond-2" data-anchor="cond-2">Condition 2 · The spread is the same at every X</h2>
+<p><b>What it says.</b> The standard deviation of Y around the line, σ, is the same whatever the value of X. Its name is <b>homoscedasticity</b> (equal spread).</p>
+<p><b>Why it matters.</b> The model uses one number, \(S_e\), for the spread everywhere. If the real spread grows or shrinks with X, the standard errors, P-values and intervals are off: too narrow where the spread is large, too wide where it is small.</p>
+<p><b>How to check.</b> Plot the residuals against X (the DATA 602 version of the residual plot).</p>
+<pre><code class="r">ggplot(diagnostic.df, aes(x = x, y = e.i)) +                      # X across, residuals up
+  geom_point(col = "blue") +
+  geom_hline(yintercept = 0, col = "red", linetype = "dashed")    # the zero line</code></pre>
+<p><b>How to read it.</b> Look at the <em>width</em> of the cloud as you move left to right.</p>
+<div class="pattern-grid"><figure class="pattern ok"><svg viewBox="0 0 150 104" aria-hidden="true"><line x1="10" y1="52.0" x2="140" y2="52.0" class="ref dash"/><circle cx="124.4" cy="37.3" r="2.3"/><circle cx="97.3" cy="43.1" r="2.3"/><circle cx="75.8" cy="45.7" r="2.3"/><circle cx="21.6" cy="39.2" r="2.3"/><circle cx="131.5" cy="41.5" r="2.3"/><circle cx="49.0" cy="63.9" r="2.3"/><circle cx="128.2" cy="75.4" r="2.3"/><circle cx="120.2" cy="63.4" r="2.3"/><circle cx="76.1" cy="66.6" r="2.3"/><circle cx="66.0" cy="43.2" r="2.3"/><circle cx="31.0" cy="59.8" r="2.3"/><circle cx="15.6" cy="30.3" r="2.3"/><circle cx="16.0" cy="59.2" r="2.3"/><circle cx="79.5" cy="59.3" r="2.3"/><circle cx="71.3" cy="75.9" r="2.3"/><circle cx="35.4" cy="15.9" r="2.3"/><circle cx="63.7" cy="46.8" r="2.3"/><circle cx="45.9" cy="35.0" r="2.3"/><circle cx="56.3" cy="52.2" r="2.3"/><circle cx="82.6" cy="63.1" r="2.3"/><circle cx="127.6" cy="48.4" r="2.3"/><circle cx="39.8" cy="49.3" r="2.3"/><circle cx="109.5" cy="58.9" r="2.3"/><circle cx="53.0" cy="58.2" r="2.3"/><circle cx="33.1" cy="55.6" r="2.3"/><circle cx="100.6" cy="51.1" r="2.3"/><circle cx="126.5" cy="32.3" r="2.3"/><circle cx="134.8" cy="57.8" r="2.3"/><circle cx="12.4" cy="59.9" r="2.3"/><circle cx="110.8" cy="20.2" r="2.3"/></svg><figcaption><b>✓ Even band</b><span>Equal spread looks fine</span></figcaption></figure><figure class="pattern bad"><svg viewBox="0 0 150 104" aria-hidden="true"><line x1="10" y1="52.0" x2="140" y2="52.0" class="ref dash"/><circle cx="12.2" cy="54.4" r="2.3"/><circle cx="16.5" cy="48.9" r="2.3"/><circle cx="20.8" cy="53.5" r="2.3"/><circle cx="25.2" cy="50.4" r="2.3"/><circle cx="29.5" cy="59.1" r="2.3"/><circle cx="33.8" cy="50.6" r="2.3"/><circle cx="38.2" cy="54.9" r="2.3"/><circle cx="42.5" cy="47.0" r="2.3"/><circle cx="46.8" cy="54.8" r="2.3"/><circle cx="51.2" cy="45.2" r="2.3"/><circle cx="55.5" cy="54.9" r="2.3"/><circle cx="59.8" cy="47.4" r="2.3"/><circle cx="64.2" cy="56.7" r="2.3"/><circle cx="68.5" cy="41.7" r="2.3"/><circle cx="72.8" cy="71.4" r="2.3"/><circle cx="77.2" cy="39.6" r="2.3"/><circle cx="81.5" cy="62.9" r="2.3"/><circle cx="85.8" cy="39.2" r="2.3"/><circle cx="90.2" cy="64.1" r="2.3"/><circle cx="94.5" cy="39.1" r="2.3"/><circle cx="98.8" cy="76.2" r="2.3"/><circle cx="103.2" cy="36.0" r="2.3"/><circle cx="107.5" cy="62.7" r="2.3"/><circle cx="111.8" cy="42.1" r="2.3"/><circle cx="116.2" cy="80.0" r="2.3"/><circle cx="120.5" cy="45.7" r="2.3"/><circle cx="124.8" cy="73.4" r="2.3"/><circle cx="129.2" cy="34.7" r="2.3"/><circle cx="133.5" cy="77.7" r="2.3"/><circle cx="137.8" cy="22.6" r="2.3"/></svg><figcaption><b>✗ Fan or wedge</b><span>Spread changes with X: fails</span></figcaption></figure><figure class="pattern bad"><svg viewBox="0 0 150 104" aria-hidden="true"><line x1="10" y1="52.0" x2="140" y2="52.0" class="ref dash"/><circle cx="74.3" cy="70.8" r="2.3"/><circle cx="123.6" cy="37.4" r="2.3"/><circle cx="127.0" cy="30.9" r="2.3"/><circle cx="95.4" cy="68.6" r="2.3"/><circle cx="113.9" cy="55.5" r="2.3"/><circle cx="78.6" cy="78.3" r="2.3"/><circle cx="95.1" cy="68.3" r="2.3"/><circle cx="130.0" cy="32.1" r="2.3"/><circle cx="134.3" cy="13.1" r="2.3"/><circle cx="135.0" cy="16.3" r="2.3"/><circle cx="96.9" cy="58.2" r="2.3"/><circle cx="26.6" cy="36.9" r="2.3"/><circle cx="135.9" cy="20.0" r="2.3"/><circle cx="31.7" cy="47.1" r="2.3"/><circle cx="92.6" cy="74.3" r="2.3"/><circle cx="130.6" cy="31.0" r="2.3"/><circle cx="38.4" cy="45.0" r="2.3"/><circle cx="11.7" cy="14.9" r="2.3"/><circle cx="123.9" cy="33.2" r="2.3"/><circle cx="111.8" cy="48.8" r="2.3"/><circle cx="124.1" cy="45.6" r="2.3"/><circle cx="36.2" cy="53.7" r="2.3"/><circle cx="97.3" cy="69.7" r="2.3"/><circle cx="110.6" cy="47.7" r="2.3"/><circle cx="71.3" cy="73.7" r="2.3"/><circle cx="14.4" cy="20.1" r="2.3"/><circle cx="87.3" cy="78.4" r="2.3"/><circle cx="89.1" cy="69.6" r="2.3"/><circle cx="28.0" cy="45.4" r="2.3"/><circle cx="78.0" cy="67.9" r="2.3"/></svg><figcaption><b>✗ Curve</b><span>A straight line is the wrong shape</span></figcaption></figure></div>
+<div class="box example"><p class="box-label">Sept 24 · counties</p><p>The band narrows from left to right: roughly −30 to +45 at low X, about ±20 at high X. Equal spread looks doubtful.</p></div>
+<p>Try it: in the explorer below, choose <b>Model</b>, then press <b>Fan out the spread</b>. The bells stop matching and the residuals form a wedge.</p>
+<div data-figure="ss-map" data-mode="model"></div>
+
+<h2>Both checks at a glance</h2>
+<table>
+<thead><tr><th></th><th>Condition 1 · Normal</th><th>Condition 2 · Equal spread</th></tr></thead>
+<tbody>
+<tr><th>Says</th><td>At each X, Y is Normal around the line</td><td>σ is the same at every X</td></tr>
+<tr><th>Plot</th><td>QQ plot of standardised residuals \(r_i\)</td><td>Residuals \(e_i\) against X</td></tr>
+<tr><th>R</th><td><code>rstandard()</code>, <code>stat_qq()</code></td><td><code>$residuals</code>, <code>geom_point()</code> + <code>geom_hline(0)</code></td></tr>
+<tr><th>Looks fine when</th><td>Points hug the line</td><td>An even band around 0</td></tr>
+<tr><th>Counties</th><td>Bends at the lower end: doubtful</td><td>Narrows left to right: doubtful</td></tr>
+</tbody></table>
+
+<h2>If a condition fails</h2>
+<p>The least-squares line is still the least-squares line, and \(r\) and \(r^2\) still describe it. What can no longer be trusted is everything built on σ: the standard errors, the t- and F-tests, and the intervals. Say so in the conclusion. The notes go on to inference with the counties model regardless, so read its P-values and intervals with that caution.</p>
+<p class="see-block">Errors versus residuals, and why \(S_e\) divides by n − 2, are explained once in <a href="#/why/least-squares">Least squares, residuals and the F distribution</a>.</p>
+</template>
+
+<!-- ======================= reg-inference ======================= -->
+<template data-tool="reg-inference" data-tab="workflow">
+<h2>Signals that point here</h2>
+<div class="signal-grid">
+  <div class="box">
+    <p class="box-label">Question wording</p>
+    <ul>
+      <li>“Do these data support the model? Test whether β₁ is zero.”</li>
+      <li>“Compute a 95% CI for the slope and interpret it.”</li>
+      <li>“Does the mean of Y rise by more than 2 units per unit of X?” (a claimed slope)</li>
+      <li>“Generate the ANOVA table and carry out the F-test.”</li>
+    </ul>
+  </div>
+  <div class="box">
+    <p class="box-label">Data layout</p>
+    <p>A fitted <code>lm()</code> model. Everything comes from <code>coef(summary(model))</code>, <code>confint(model)</code> and <code>summary(aov(model))</code>.</p>
+  </div>
+</div>
+
+<h2>Conditions</h2>
+<p>The two model conditions from <a href="#/method/reg-conditions">diagnostics</a>: Normal residuals with constant spread, checked there with the QQ plot and residual plot. If they fail, the line still describes the data but the P-values and intervals below are unreliable.</p>
+
+<h2>Shared first steps</h2>
+<ol class="steps">
+  <li><b>Fit the model.</b>
+<div class="chunk">
+<pre data-script="1 · Packages, data and model"><code class="r">library(mosaic)          # loads the course helpers
+options(scipen = 999)    # decimals instead of scientific notation (as in the notes)
+regress_ex1.df = read.csv("https://raw.githubusercontent.com/Statman44/Data602/main/counties.csv")
+predictdemovote = lm(Democrats.2016 ~ Graduate.Degree,   # Y ~ X, response first
+                     data = regress_ex1.df)               # the counties data frame</code></pre>
+<p class="read"><b>Read:</b> nothing is printed; <code>predictdemovote</code> holds the fitted model.</p>
+</div></li>
+  <li><b>Read the estimate and its standard error</b> from <code>coef(summary(model))</code>.
+<div class="chunk">
+<pre data-script="2 · Estimates, standard errors, t and P"><code class="r">coef(summary(predictdemovote))     # Estimate, Std. Error, t value, Pr(&gt;|t|)</code></pre>
+<pre class="out" data-out>                Estimate Std. Error   t value                          Pr(&gt;|t|)
+(Intercept)     26.89586  2.2624220 11.888084 0.0000000000000000000000006011084
+Graduate.Degree  2.05013  0.2502897  8.191029 0.0000000000000315255029070414145</pre>
+<p class="read"><b>Read:</b> row <code>Graduate.Degree</code> is the slope: \(\hat\beta_1 = 2.05013\), \(S_{\hat\beta_1} = 0.2502897\). Row <code>(Intercept)</code>: \(\hat\beta_0 = 26.89586\), \(S_{\hat\beta_0} = 2.2624220\). The last two columns test β = 0, two-sided, and nothing else.</p>
+</div></li>
+</ol>
+
+<h2 id="ci">Confidence intervals for β₁ and β₀</h2>
+<ol class="steps">
+  <li><b>CI</b>: \(\hat\beta_1 \pm t_{1-\alpha/2,\;n-2}\,S_{\hat\beta_1}\), or <code>confint(model, level = 0.95)</code>.
+<div class="chunk">
+<pre data-script="3 · Confidence intervals"><code class="r">qt(0.975, 200 - 2)                 # t multiplier for 95%, df = n - 2
+confint(predictdemovote,           # the fitted model
+        level = 0.95)              # the argument is level, not conf.level
+confint(predictdemovote, level = 0.95)[2, ]   # slope row only</code></pre>
+<pre class="out" data-out>[1] 1.972017
+                    2.5 %    97.5 %
+(Intercept)     22.434328 31.357399
+Graduate.Degree  1.556554  2.543706
+   2.5 %   97.5 % 
+1.556554 2.543706 </pre>
+<p class="read"><b>Read:</b> \(t_{0.975,\,198} = 1.972\). Slope: 1.556554 to 2.543706. Intercept: 22.43 to 31.36.</p>
+</div>
+<div class="chunk" data-anchor="r-confint">
+<pre><code class="r">confint(predictdemovote, conf.level = 0.90)   # the notes' argument name: silently ignored</code></pre>
+<pre class="out">                    2.5 %    97.5 %
+(Intercept)     22.434328 31.357399
+Graduate.Degree  1.556554  2.543706</pre>
+<p class="read"><b>Read:</b> still the 95% columns (<code>2.5 %</code>, <code>97.5 %</code>): <code>conf.level</code> did nothing. Not part of the script.</p>
+</div></li>
+  <li><b>The same interval by hand</b>, to see where it comes from.
+<div class="chunk">
+<pre data-script="4 · Slope CI by hand"><code class="r">b1  = coef(summary(predictdemovote))[2, 1]    # slope estimate: row 2, Estimate
+se1 = coef(summary(predictdemovote))[2, 2]    # its SE: row 2, Std. Error
+b1 + c(-1, 1) * qt(0.975, 200 - 2) * se1      # estimate -/+ t * SE</code></pre>
+<pre class="out" data-out>[1] 1.556554 2.543706</pre>
+<p class="read"><b>Read:</b> 1.556554 to 2.543706, identical to <code>confint()</code>.</p>
+</div></li>
+  <li><b>Interpret</b> the interval in the units of Y per unit of X.</li>
+</ol>
+<div class="box example" data-anchor="ex-slope">
+  <p class="box-label">Sept 24 · slope CI</p>
+  <p>\(\hat\beta_1 = 2.05013\), \(S_{\hat\beta_1} = 0.2503\), \(t_{0.975,\,198} = 1.9720\). 95% CI: \(2.05013 \pm 0.4936\), so 1.5566 to 2.5437.</p>
+  <p>Each extra percentage point of graduate-degree residents goes with a mean increase of between about 1.56 and 2.54 points in Democrat vote share. The intercept CI is 22.43 to 31.36.</p>
+</div>
+
+<h2 id="test">Tests for β₁ and β₀, and the F-test</h2>
+<h3>t-test for the slope (or intercept)</h3>
+<ol class="steps">
+  <li><b>Hypotheses</b> H₀: \(\beta_1 = \beta_1^*\) (≤ or ≥ for one-sided). Decide the direction from the question wording before looking at the estimate.</li>
+  <li><b>Test statistic</b>
+    \[T_{obs} = \frac{\hat\beta_1 - \beta_1^*}{S_{\hat\beta_1}}, \qquad df = n - 2\]
+    R’s table (step 2 above) tests only \(\beta_1^* = 0\), two-sided: there T = 8.191 and P = 3.15 × 10⁻¹⁴. Any other value or direction: compute by hand.</li>
+  <li><b>P-value</b> from <code>pt(…, n - 2, lower.tail = …)</code>; decide and conclude.
+<div class="chunk">
+<pre data-script="5 · Tests against other values"><code class="r">t_obs = (b1 - 2) / se1                         # H0: beta1 at most 2 vs HA: beta1 &gt; 2
+t_obs
+pt(t_obs, 200 - 2, lower.tail = FALSE)         # right tail: P(T &gt;= t_obs)
+t_obs1 = (b1 - 1) / se1                        # H0: beta1 = 1 vs HA: beta1 != 1
+t_obs1
+2 * pt(abs(t_obs1), 200 - 2, lower.tail = FALSE)   # two-sided: double the tail beyond |t_obs1|</code></pre>
+<pre class="out" data-out>[1] 0.2002881
+[1] 0.4207304
+[1] 4.195659
+[1] 0.00004104859</pre>
+<p class="read"><b>Read:</b> against 2 (right-tailed): T = 0.2003, P = 0.4207. Against 1 (two-sided): T = 4.1957, P = 0.000041.</p>
+</div>
+<div class="chunk" data-anchor="r-ptest">
+<pre data-script="6 · Tiny P-values: lower.tail = FALSE"><code class="r">2 * pt(11.888, 198, lower.tail = FALSE)        # intercept test, H0: beta0 = 0
+2 * (1 - pt(11.888, 198))                      # the notes' form: prints 0 (rounding)</code></pre>
+<pre class="out" data-out>[1] 0.0000000000000000000000006014622
+[1] 0</pre>
+<p class="read"><b>Read:</b> the first line gives the real P-value, about 6.0 × 10⁻²⁵ (shown in full decimals because of <code>scipen = 999</code>); the second prints 0 because <code>1 - pt()</code> loses tiny tail areas to rounding.</p>
+</div></li>
+</ol>
+<div class="box example" data-anchor="ex-test2">
+  <p class="box-label">Sept 24 · Test · does the mean rise by more than 2 points per point?</p>
+  <p>\(\mathrm{H_0}: \beta_1 \le 2\) against \(\mathrm{H_A}: \beta_1 > 2\). \(T_{obs} = (2.05013 - 2)/0.2503 = 0.2003\), df = 198, P-value \(= P(T_{198} \ge 0.2003) = 0.4207\).</p>
+  <p>Fail to reject: these data do not provide evidence that the slope exceeds 2. Against H₀: β₁ = 1 (two-sided), \(T_{obs} = 4.196\) and P = 0.000041: the slope differs from 1.</p>
+</div>
+
+<h3>F-test of linear appropriateness</h3>
+<p>The F-test compares SSR (what the line explains) with SSE (what it leaves over), each per degree of freedom.</p>
+<div data-figure="ss-map" data-mode="tot"></div>
+
+<ol class="steps">
+  <li><b>H₀: β₁ = 0</b> (Y cannot be expressed as a linear function of X) against <b>Hₐ: β₁ ≠ 0</b>.</li>
+  <li><b>ANOVA table</b>: MSR = SSR/1, MSE = SSE/(n − 2), \(F_{obs}\) = MSR/MSE with 1 and n − 2 df.
+<div class="chunk">
+<pre data-script="7 · ANOVA table"><code class="r">summary(aov(predictdemovote))      # Df, Sum Sq, Mean Sq, F value, Pr(&gt;F)</code></pre>
+<pre class="out" data-out>                 Df Sum Sq Mean Sq F value             Pr(&gt;F)    
+Graduate.Degree   1  18909   18909   67.09 0.0000000000000315 ***
+Residuals       198  55803     282                               
+---
+Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1</pre>
+<p class="read"><b>Read:</b> row <code>Graduate.Degree</code> is the regression: SSR = 18,909 on 1 df. Row <code>Residuals</code>: SSE = 55,803 on 198 df, MSE = 282. F = 67.09 with P = 3.15 × 10⁻¹⁴.</p>
+</div></li>
+  <li><b>P-value</b> \(= P(F_{1,\,n-2} \ge F_{obs})\). In simple regression it equals the two-sided t-test P-value for β₁, since \(F_{obs} = T_{obs}^2\).
+<div class="chunk">
+<pre data-script="8 · F P-value by hand, and F = T squared"><code class="r">pf(67.09298,                       # F_obs = MSR/MSE
+   1, 200 - 2,                     # numerator df 1, denominator df n - 2
+   lower.tail = FALSE)             # right tail
+(b1 / se1)^2                       # T_obs^2 for H0: beta1 = 0</code></pre>
+<pre class="out" data-out>[1] 0.0000000000000315253
+[1] 67.09296</pre>
+<p class="read"><b>Read:</b> P = 3.15 × 10⁻¹⁴ (printed as decimals because of <code>scipen = 999</code>), and 8.191² = 67.09: the F-test and the slope’s two-sided t-test are the same test.</p>
+</div></li>
+</ol>
+<div class="box example">
+  <p class="box-label">Sept 24 · F-test</p>
+  <p>SSR = 18,908.92 (1 df), SSE = 55,802.67 (198 df), MSE = 281.83. \(F_{obs} = 18908.92/281.83 = 67.09\), P-value \(= 3.2 \times 10^{-14}\). Reject H₀: Democrat vote share is linearly related to graduate-degree share. Check: \(8.191^2 = 67.09\).</p>
+</div>
+
+<h2>Conclusion templates</h2>
+<div class="box tmpl">
+  <p class="box-label">Slope CI</p>
+  <p>We are <span class="blank">95</span>% confident that each one-<span class="blank">unit</span> increase in <span class="blank">X</span> goes with a change in the mean <span class="blank">Y</span> of between <span class="blank">lower</span> and <span class="blank">upper</span> <span class="blank">units</span>.</p>
+  <p class="box-label">Test</p>
+  <p>Since the P-value of <span class="blank">P</span> is <span class="blank">less than / not less than</span> α, we <span class="blank">reject / fail to reject</span> H₀. These data <span class="blank">provide / do not provide sufficient</span> evidence that the slope is <span class="blank">greater than / less than / different from</span> <span class="blank">β₁*</span>.</p>
+</div>
+
+<h2>Traps</h2>
+<div class="box traps">
+  <p class="box-label">Watch for these</p>
+  <ul>
+    <li><b>df = n − 2</b>, not n − 1.</li>
+    <li><b>R’s P-values are for β = 0, two-sided.</b> One-sided, or another β*, needs a hand calculation.</li>
+    <li><b>Tails come from the question wording</b> (“more than 2” is right-tailed), decided before you look at the estimate.</li>
+    <li><b><code>confint(model, level = 0.95)</code></b>: the argument is <code>level</code>.</li>
+    <li><b>Tiny P-values</b>: use <code>lower.tail = FALSE</code>; <code>1 - pt()</code> rounds to 0.</li>
+    <li><b>Verdict.</b> A small P-value means reject H₀. Never “accept H₀” or “reject Hₐ”. Failing to reject H₀: β₁ ≤ 2 does not show the slope equals 2.</li>
+    <li><b>P-value wording</b>: the probability, if H₀ were true, of a T at least as extreme as the one observed.</li>
+    <li><b>A significant slope is not a strong model</b>: here r² is only 0.25.</li>
+  </ul>
+</div>
+</template>
+
+<template data-tool="reg-inference" data-tab="r">
+<p class="lead">The complete script fits the counties model (Sept 24, counties.csv), then gives the coefficient table, the CIs, the tests against other slope values and the F-test.</p>
+<div data-full-script></div>
+
+<h2>Function notes</h2>
+<pre><code class="r">coef(summary(predictdemovote))           # coefficient table of the fitted model</code></pre>
+<p>A matrix: rows <code>(Intercept)</code> and the predictor; columns Estimate, Std. Error, t value, Pr(&gt;|t|). Index it with <code>[row, column]</code>.</p>
+
+<pre><code class="r">confint(predictdemovote,                 # the fitted model
+        parm = 2,                        # optional: which row (number or name); default all
+        level = 0.95)                    # confidence level; conf.level is ignored</code></pre>
+<p>With <code>level = 0.90</code> it really does change:</p>
+<pre class="out">                      5 %      95 %
+(Intercept)     23.157017 30.634710
+Graduate.Degree  1.636505  2.463755</pre>
+
+<pre><code class="r">qt(0.975,                  # cumulative probability: 1 - alpha/2
+   df = 200 - 2)           # df = n - 2</code></pre>
+<p>The t multiplier for a 95% interval.</p>
+
+<pre><code class="r">pt(t_obs,                  # observed T
+   df = 200 - 2,           # df = n - 2
+   lower.tail = FALSE)     # right tail; TRUE (the default) for a left-tailed test</code></pre>
+<p>For a two-sided test, <code>2 * pt(abs(t_obs), df, lower.tail = FALSE)</code>.</p>
+
+<pre><code class="r">summary(aov(predictdemovote))            # ANOVA table with F and P</code></pre>
+<p>Bare <code>aov(predictdemovote)</code> prints only the sums of squares and df.</p>
+
+<pre><code class="r">pf(67.09298,               # observed F
+   df1 = 1,                # numerator df: regression
+   df2 = 200 - 2,          # denominator df: error
+   lower.tail = FALSE)     # F-tests are right-tailed</code></pre>
+<p>The notes write <code>1 - pf(…)</code>; it works here, but <code>lower.tail = FALSE</code> keeps tiny P-values from rounding to 0.</p>
+
+<h2>Pulling out the numbers</h2>
+<pre><code class="r">coef(summary(predictdemovote))[2, ]                 # the slope row
+coef(summary(predictdemovote))[2, "Std. Error"]     # one cell by name
+confint(predictdemovote, level = 0.95)[2, ]         # the slope CI
+summary(aov(predictdemovote))[[1]][1, "F value"]    # F_obs
+summary(predictdemovote)$fstatistic                 # F with its two df</code></pre>
+<pre class="out">             Estimate            Std. Error               t value 
+2.0501300441901211258 0.2502896694761229113 8.1910294119657987011 
+             Pr(&gt;|t|) 
+0.0000000000000315255 
+[1] 0.2502897
+   2.5 %   97.5 %
+1.556554 2.543706
+[1] 67.09296
+    value     numdf     dendf
+ 67.09296   1.00000 198.00000 </pre>
+<p>(Run after the script, so <code>scipen = 999</code> is on.)</p>
+</template>
+
+<template data-tool="reg-inference" data-tab="theory">
+<h2>The idea</h2>
+<p>A different sample of 200 counties would give a different fitted line. The estimates \(\hat\beta_0\) and \(\hat\beta_1\) therefore have sampling distributions: unbiased, roughly Normal, with standard deviations that shrink as n grows and as the X values spread out. Standardise them, and the t machinery from one-sample inference applies.</p>
+<p>Symbols: \(\beta_1^*\) is the slope value in H₀; \(S_{\hat\beta_0}, S_{\hat\beta_1}\) are the estimated standard errors; \(S_e\) estimates σ.</p>
+
+<h2>Standard errors (Sept 24)</h2>
+\[\begin{aligned}
+S_{\hat\beta_1} &= \frac{S_e}{\sqrt{\sum X_i^2 - n\bar X^2}} \\[4pt]
+S_{\hat\beta_0} &= S_e\sqrt{\frac{1}{n} + \frac{\bar X^2}{\sum X_i^2 - n\bar X^2}}
+\end{aligned}\]
+<p>The denominator \(\sum X_i^2 - n\bar X^2 = \sum(X_i - \bar X)^2\) is the spread of X: the more spread out the X values, the better pinned down the slope, just as a plank balanced on widely spaced supports wobbles less.</p>
+<p>That spread is SSX: pick “Spread of X” below to see the gap it adds up.</p>
+<div data-figure="ss-map" data-mode="ssx"></div>
+
+
+<h2>The pivot</h2>
+\[T = \frac{\hat\beta_1 - \beta_1}{S_{\hat\beta_1}} \sim t_{n-2}\]
+<p>It is a t rather than a Z because σ is replaced by \(S_e\), and the df is n − 2 because \(S_e\) was computed after estimating two parameters. Rearranging gives the CI; putting \(\beta_1^*\) in gives the test.</p>
+
+<p class="see-block">The F-test and the F distribution are explained once in <a href="#/why/least-squares">Least squares, residuals and the F distribution</a>.</p>
+</template>
+
+<!-- ======================= reg-predict ======================= -->
+<template data-tool="reg-predict" data-tab="workflow">
+<h2>Signals that point here</h2>
+<div class="signal-grid">
+  <div class="box">
+    <p class="box-label">Question wording</p>
+    <ul>
+      <li><b>Mean response</b>: “all counties where 12% have a graduate degree”, “all teams that finish at .500”. A sub-population’s average.</li>
+      <li><b>Single value</b>: “a certain county where 12% …”, “the Blue Jays’ attendance this season”. One unit.</li>
+    </ul>
+  </div>
+  <div class="box">
+    <p class="box-label">Data layout</p>
+    <p>A fitted model and a new x value, x_p, given in a one-row data frame whose column name matches the predictor in <code>lm()</code>.</p>
+  </div>
+</div>
+
+<h2 data-anchor="conditions">Conditions</h2>
+<ol>
+  <li><b>The model conditions hold</b> (Normal residuals, constant spread): check them on the <a href="#/method/reg-conditions">residual checks</a> page. The prediction interval leans on them more than any other result: it describes single values, so the bell shape and its width matter directly.</li>
+  <li><b>x_p lies within the range of the observed X.</b> Outside it the line is untested.</li>
+  <li><b>Assess the evidence and uncertainty.</b> The slope test addresses linear association; the residual checks and interval width address whether a prediction is useful. Significance of the slope or intercept is not a mathematical condition for calculating an interval. <span class="src-inline">New — check me</span></li>
+</ol>
+<div class="chunk">
+<pre data-script="1 · Packages, data and model"><code class="r">library(mosaic)     # loads the course helpers
+regress_ex1.df = read.csv("https://raw.githubusercontent.com/Statman44/Data602/main/counties.csv")
+predictdemovote = lm(Democrats.2016 ~ Graduate.Degree,   # Y ~ X, response first
+                     data = regress_ex1.df)               # the counties data frame</code></pre>
+<p class="read"><b>Read:</b> nothing is printed; <code>predictdemovote</code> holds the fitted model.</p>
+</div>
+<div class="chunk">
+<pre data-script="2 · Check: range of X and the slope test"><code class="r">range(regress_ex1.df$Graduate.Degree)     # x_p should lie inside this range
+coef(summary(predictdemovote))[2, 4]      # slope P-value for H0: beta1 = 0</code></pre>
+<pre class="out" data-out>[1]  2.0 23.7
+[1] 3.15255e-14</pre>
+<p class="read"><b>Read:</b> X runs from 2.0 to 23.7, so x_p = 12 is inside. The slope P-value is 3.15 × 10⁻¹⁴: the line carries information about Y.</p>
+</div>
+
+<h2>Steps</h2>
+<ol class="steps">
+  <li><b>Decide which interval</b> the wording asks for: the mean of all units at x_p (CI), or one unit (PI).</li>
+  <li><b>Point estimate</b>: \(\hat y_p = \hat\beta_0 + \hat\beta_1x_p\).
+<div class="chunk">
+<pre data-script="3 · Point estimate"><code class="r">predict(predictdemovote,                               # fitted model
+        newdata = data.frame(Graduate.Degree = 12))    # x_p, named as in lm()</code></pre>
+<pre class="out" data-out>       1 
+51.49742 </pre>
+<p class="read"><b>Read:</b> \(\hat y_p = 51.50\%\), the centre of both intervals.</p>
+</div></li>
+  <li><b>Interval</b> with <code>predict(model, newdata = data.frame(X = x_p), interval = "confidence")</code> or <code>interval = "prediction"</code>.
+<div class="chunk">
+<pre data-script="4 · CI for the mean response"><code class="r">predict(predictdemovote,                               # fitted model
+        newdata = data.frame(Graduate.Degree = 12),    # x_p, named as in lm()
+        interval = "confidence")                       # the mean of Y at x_p</code></pre>
+<pre class="out" data-out>       fit      lwr      upr
+1 51.49742 48.33594 54.65891</pre>
+<p class="read"><b>Read:</b> <code>lwr</code> to <code>upr</code>: 48.34 to 54.66, for the mean of all counties with X = 12.</p>
+</div>
+<div class="chunk">
+<pre data-script="5 · Prediction interval for one value"><code class="r">predict(predictdemovote,
+        newdata = data.frame(Graduate.Degree = 12),
+        interval = "prediction")                       # one county's Y at x_p</code></pre>
+<pre class="out" data-out>       fit      lwr      upr
+1 51.49742 18.24089 84.75395</pre>
+<p class="read"><b>Read:</b> 18.24 to 84.75, for one county with X = 12: same centre, about ten times as wide.</p>
+</div>
+<div class="chunk">
+<pre data-script="6 · Several x values at once"><code class="r">predict(predictdemovote,
+        newdata = data.frame(Graduate.Degree = c(2, 12, 23.7)),   # the range of X is 2 to 23.7
+        interval = "prediction")</code></pre>
+<pre class="out" data-out>       fit      lwr       upr
+1 30.99612 -2.31128  64.30353
+2 51.49742 18.24089  84.75395
+3 75.48395 41.36816 109.59973</pre>
+<p class="read"><b>Read:</b> one row per x. At the ends of the range the PI runs below 0% (X = 2) and above 100% (X = 23.7, 41.37 to 109.60): see the traps.</p>
+</div></li>
+  <li><b>Check by hand</b> (optional): the two formulas from the Theory tab give the same intervals.
+<div class="chunk">
+<pre data-script="7 · Both intervals by hand"><code class="r">n     = nrow(regress_ex1.df)                                  # 200
+xbar  = mean(regress_ex1.df$Graduate.Degree)                  # X-bar = 7.695
+ssx   = sum((regress_ex1.df$Graduate.Degree - xbar)^2)        # sum of (X_i - X-bar)^2
+se    = summary(predictdemovote)$sigma                        # S_e
+tmult = qt(0.975, n - 2)                                      # t multiplier, df = n - 2
+yhat  = coef(predictdemovote)[1] + coef(predictdemovote)[2] * 12     # y-hat at x_p = 12
+yhat + c(-1, 1) * tmult * se * sqrt(1/n + (12 - xbar)^2 / ssx)       # CI for the mean
+yhat + c(-1, 1) * tmult * se * sqrt(1 + 1/n + (12 - xbar)^2 / ssx)   # PI for one county</code></pre>
+<pre class="out" data-out>[1] 48.33594 54.65891
+[1] 18.24089 84.75395</pre>
+<p class="read"><b>Read:</b> the same two intervals as <code>predict()</code> (half-widths 3.16 and 33.26). The only change is the 1 under the square root.</p>
+</div></li>
+  <li><b>Interpret</b> in context, naming what is captured: a mean, or a single value.</li>
+</ol>
+
+<h2>Worked example from the notes</h2>
+<div class="box example" data-anchor="ex-predict">
+  <p class="box-label">Sept 24 · counties with 12% graduate-degree residents</p>
+  <p>\(\hat y_p = 26.896 + 2.0501 \times 12 = 51.50\%\).</p>
+  <p><b>CI for the mean</b>: 48.34% to 54.66%. We are 95% confident that the mean Democrat vote share of all counties with 12% graduate-degree residents is in this range.</p>
+  <p><b>Prediction interval</b>: 18.24% to 84.75%. We are 95% confident that one particular such county’s Democrat vote share is in this range.</p>
+  <p>The PI is ten times as wide: one county scatters around the line by about S_e = 16.8 points, while the mean of all such counties is pinned down by 200 data points.</p>
+</div>
+
+<h2>Conclusion templates</h2>
+<div class="box tmpl">
+  <p class="box-label">Mean response (CI)</p>
+  <p>We are <span class="blank">95</span>% confident that the mean <span class="blank">Y</span> of all <span class="blank">units</span> with <span class="blank">X = x_p</span> is between <span class="blank">lower</span> and <span class="blank">upper</span>.</p>
+  <p class="box-label">Single value (PI)</p>
+  <p>We are <span class="blank">95</span>% confident that the <span class="blank">Y</span> of one <span class="blank">unit</span> with <span class="blank">X = x_p</span> is between <span class="blank">lower</span> and <span class="blank">upper</span>.</p>
+</div>
+
+<h2>Traps</h2>
+<div class="box traps">
+  <p class="box-label">Watch for these</p>
+  <ul>
+    <li><b>“All … with x” is a CI; “a certain …” is a PI.</b> The PI is always wider.</li>
+    <li><b>One value vs a mean</b>: the same fork as σ for one observation versus σ/√n for a sample mean. The PI never shrinks below about ±t·S_e, however large n is.</li>
+    <li><b>The column name in <code>newdata</code></b> must match the predictor exactly (<code>Graduate.Degree</code>).</li>
+    <li><b>Extrapolation in X or in time.</b> The notes’ Time to Play asks about 2026 teams from 1969–2000 data: that is outside the data in time.</li>
+    <li><b>A PI can run past the possible range of Y.</b> At X = 23.7 (the largest in the data) the 95% PI is 41.4% to 109.6%, impossible above 100%: the Normal model doesn’t know Y is a percentage.</li>
+  </ul>
+</div>
+</template>
+
+<template data-tool="reg-predict" data-tab="r">
+<p class="lead">The complete script fits the counties model (Sept 24, counties.csv), checks the range of X and the slope, and gives the CI for the mean response and the prediction interval at x = 12, by <code>predict()</code> and by hand.</p>
+<div data-full-script></div>
+
+<h2>Function notes</h2>
+<pre><code class="r">predict(predictdemovote,                              # the fitted model
+        newdata = data.frame(Graduate.Degree = 12),   # one row per x_p; column named as in lm()
+        interval = "confidence",                      # "confidence" = mean of Y; "prediction" = one Y
+        level = 0.95)                                 # confidence level (default 0.95)</code></pre>
+<p>Returns a matrix with columns <code>fit</code>, <code>lwr</code>, <code>upr</code>, one row per x_p. Without <code>interval</code> it returns only the fitted values.</p>
+<p class="note">The notes abbreviate to <code>"conf"</code> and <code>"predict"</code>; R accepts both. Add <code>level = 0.90</code> for another confidence level.</p>
+
+<pre><code class="r">range(regress_ex1.df$Graduate.Degree)   # smallest and largest X: the safe zone for x_p</code></pre>
+
+<h2>Pulling out the numbers</h2>
+<pre><code class="r">pr = predict(predictdemovote, newdata = data.frame(Graduate.Degree = 12),
+             interval = "prediction")
+pr[, "lwr"]                                  # lower end only
+pr[1, c("lwr", "upr")]                       # both ends, without the fit
+predict(predictdemovote, newdata = data.frame(Graduate.Degree = 12),
+        interval = "conf", level = 0.90)     # a 90% CI for the mean</code></pre>
+<pre class="out">[1] 18.24089
+     lwr      upr
+18.24089 84.75395
+       fit      lwr     upr
+1 51.49742 48.84805 54.1468</pre>
+</template>
+
+<template data-tool="reg-predict" data-tab="theory">
+<h2>The idea</h2>
+<p>Two different questions get two different intervals. The mean of Y at x_p is a single fixed number; our uncertainty about it comes only from not knowing the true line. A single new Y at x_p carries that same uncertainty plus its own scatter around the line, which no amount of data removes.</p>
+<p>Symbols: x_p is the new X value; \(\hat y_p = \hat\beta_0 + \hat\beta_1x_p\); \(S_e\) estimates σ; n is the number of data pairs.</p>
+
+<h2 data-anchor="formulas">The two formulas (Sept 24)</h2>
+<p>CI for the mean response \(\mu_{Y|x_p}\):</p>
+\[\hat y_p \pm t_{1-\alpha/2,\;n-2}\,S_e\sqrt{\frac{1}{n} + \frac{(x_p - \bar X)^2}{\sum X_i^2 - n\bar X^2}}\]
+<p>Prediction interval for a single \(Y\) at x_p:</p>
+\[\hat y_p \pm t_{1-\alpha/2,\;n-2}\,S_e\sqrt{1 + \frac{1}{n} + \frac{(x_p - \bar X)^2}{\sum X_i^2 - n\bar X^2}}\]
+<p>The only difference is the 1 under the square root: the variance of one new value around its mean, σ², estimated by \(S_e^2\).</p>
+
+<h2>Why both widen away from \(\bar X\)</h2>
+<p>Leverage and SSX on the picture: the term (x_p − X̄)²/SSX in both intervals is the same horizontal distance.</p>
+<div data-figure="ss-map" data-mode="lev"></div>
+
+<p>The line is pinned most firmly at \((\bar X, \bar Y)\); an error in the slope swings it more the further you go from there, like a see-saw. The \((x_p - \bar X)^2\) term captures that. As n grows the CI shrinks toward zero width; the PI never shrinks below about \(\pm t\,S_e\).</p>
+</template>

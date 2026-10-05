@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Simple Linear Regression — End-to-End Workflow with R</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=IBM+Plex+Sans:wght@500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script>
+  window.MathJax = {
+    tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']] },
+    chtml: { scale: 1.02 }
+  };
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-chtml.min.js" async></script>
+<style>
+  :root {
+    --bg: #EEF1F0;
+    --paper: #FFFFFF;
+    --ink: #1D2731;
+    --muted: #56636F;
+    --rule: #D5DCE1;
+    --spine: #22628F;
+    --spine-soft: #DCE8F1;
+    --eq-bg: #F6F8FA;
+    --gate: #A8691A;
+    --gate-soft: #FBF1E2;
+    --slip: #7B3F6C;
+    --slip-soft: #F5EAF2;
+    --result: #2F6B4F;
+    --result-soft: #E8F3ED;
+    --code-bg: #1E2833;
+    --code-ink: #E6EDF3;
+    --code-com: #8FB8A0;
+    --code-str: #E8C08A;
+    box-sizing: border-box;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #12181D; --paper: #1B232B; --ink: #E4E9ED; --muted: #9AA7B2; --rule: #33404B;
+      --spine: #6FA9D3; --spine-soft: #22384A; --eq-bg: #202A33;
+      --gate: #E0A456; --gate-soft: #33291B; --slip: #D69AC6; --slip-soft: #35243A;
+      --result: #7CC4A0; --result-soft: #1D3229; --code-bg: #0F151A;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #12181D; --paper: #1B232B; --ink: #E4E9ED; --muted: #9AA7B2; --rule: #33404B;
+    --spine: #6FA9D3; --spine-soft: #22384A; --eq-bg: #202A33;
+    --gate: #E0A456; --gate-soft: #33291B; --slip: #D69AC6; --slip-soft: #35243A;
+    --result: #7CC4A0; --result-soft: #1D3229; --code-bg: #0F151A;
+  }
+  *, *::before, *::after { box-sizing: inherit; }
+  html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Source Serif 4", Georgia, "Times New Roman", serif;
+    font-size: 1.04rem;
+    line-height: 1.6;
+  }
+  .wrap { max-width: 54rem; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
+  h1, h2, h3, h4, .num, .part, th, .tag, .copy {
+    font-family: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  }
+  header h1 {
+    font-size: clamp(1.9rem, 4.5vw, 2.6rem);
+    line-height: 1.15; font-weight: 600; margin: 0 0 .6rem; letter-spacing: -0.01em;
+  }
+  header p { color: var(--muted); margin: 0 0 .4rem; max-width: 42rem; }
+  p { margin: 0 0 .75rem; }
+  p:last-child { margin-bottom: 0; }
+  code.i {
+    font-family: "IBM Plex Mono", Consolas, monospace;
+    font-size: .86em; background: var(--spine-soft);
+    padding: .06em .3em; border-radius: 3px;
+  }
+
+  .legend { display: flex; flex-wrap: wrap; gap: .5rem 1.2rem; margin: 1rem 0 0; font-size: .9rem; color: var(--muted); }
+  .legend span::before { content: ""; display: inline-block; width: .8rem; height: .8rem; border-radius: 2px; margin-right: .4rem; vertical-align: -.08em; }
+  .legend .l-e::before { background: var(--eq-bg); border: 1px solid var(--rule); }
+  .legend .l-c::before { background: var(--code-bg); }
+  .legend .l-r::before { background: var(--result); }
+  .legend .l-g::before { background: var(--gate); }
+  .legend .l-s::before { background: var(--slip); }
+
+  /* Panels */
+  .panel {
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    padding: 1.3rem 1.4rem 1.4rem;
+  }
+  .symbols { margin: 2rem 0 2.8rem; }
+  .symbols h2 { font-size: 1.1rem; font-weight: 600; margin: 0 0 .7rem; }
+  .tbl { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: .95rem; }
+  th, td { text-align: left; padding: .45rem .7rem; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  tr:last-child td { border-bottom: 0; }
+  th { font-weight: 600; font-size: .85rem; color: var(--muted); }
+  td:first-child { white-space: nowrap; }
+
+  /* Pipeline spine */
+  .pipeline { position: relative; padding-left: 3.4rem; }
+  .pipeline::before {
+    content: ""; position: absolute;
+    left: 1.15rem; top: .4rem; bottom: .4rem;
+    width: 3px; background: var(--spine); border-radius: 2px;
+  }
+  .part {
+    position: relative; font-size: .95rem; font-weight: 600;
+    color: var(--spine); margin: 2.6rem 0 1.2rem;
+  }
+  .part:first-child { margin-top: 0; }
+  .part::before {
+    content: ""; position: absolute;
+    left: -2.62rem; top: .15rem; width: 1.1rem; height: 1.1rem;
+    background: var(--bg); border: 3px solid var(--spine); transform: rotate(45deg);
+  }
+  .stage { position: relative; margin: 0 0 2rem; }
+  .num {
+    position: absolute; left: -3.4rem; top: 1.05rem;
+    width: 2.35rem; height: 2.35rem; border-radius: 50%;
+    background: var(--spine); color: var(--paper);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 600; font-size: 1rem;
+  }
+  .stage h3 { font-size: 1.28rem; font-weight: 600; line-height: 1.3; margin: 0 0 .9rem; }
+  .new { font-size: .76rem; font-weight: 600; color: var(--spine); background: var(--spine-soft); padding: .12rem .5rem; border-radius: 999px; margin-left: .4rem; vertical-align: .15em; }
+
+  /* Blocks inside a stage */
+  .blk { margin-top: 1rem; }
+  .blk:first-of-type { margin-top: 0; }
+  .tag { display: block; font-size: .8rem; font-weight: 600; margin-bottom: .35rem; }
+
+  .eqs { display: grid; gap: .6rem; margin-top: 1rem; }
+  .eq {
+    display: grid; grid-template-columns: 7.5rem 1fr; align-items: center;
+    background: var(--eq-bg); border: 1px solid var(--rule); border-radius: 8px;
+    padding: .2rem 1rem;
+  }
+  .eq .tag { margin: 0; color: var(--muted); }
+  .eq .m { overflow-x: auto; }
+  .eq mjx-container[display="true"] { margin: .55em 0 !important; }
+
+  .code { margin-top: 1rem; border-radius: 8px; overflow: hidden; background: var(--code-bg); }
+  .code-head {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: .4rem .8rem; border-bottom: 1px solid rgba(255,255,255,.08);
+  }
+  .code-head .tag { margin: 0; color: #9FB1C1; }
+  .copy {
+    font-size: .76rem; font-weight: 500; color: #C9D6E2; background: transparent;
+    border: 1px solid rgba(255,255,255,.2); border-radius: 5px; padding: .15rem .55rem; cursor: pointer;
+  }
+  .copy:hover { border-color: rgba(255,255,255,.45); }
+  .copy:focus-visible { outline: 2px solid #7FB6E0; outline-offset: 2px; }
+  pre { margin: 0; padding: .8rem 1rem .9rem; overflow-x: auto; font-size: .84rem; line-height: 1.5; }
+  pre code {
+    font-family: "IBM Plex Mono", Consolas, "Liberation Mono", monospace;
+    font-size: 1em; line-height: inherit; color: var(--code-ink);
+  }
+  pre .c { color: var(--code-com); }
+  pre .s { color: var(--code-str); }
+
+  .result, .gate, .slip {
+    border-radius: 0 8px 8px 0; padding: .75rem 1rem; margin-top: 1rem; font-size: .98rem;
+  }
+  .result { background: var(--result-soft); border-left: 4px solid var(--result); }
+  .gate { background: var(--gate-soft); border-left: 4px solid var(--gate); position: relative; }
+  .slip { background: var(--slip-soft); border-left: 4px solid var(--slip); }
+  .result .tag { color: var(--result); }
+  .gate .tag { color: var(--gate); }
+  .slip .tag { color: var(--slip); }
+  .result p, .gate p, .slip p { margin: 0 0 .45rem; }
+  .result p:last-child, .gate p:last-child, .slip p:last-child { margin: 0; }
+
+  .gate::before {
+    content: ""; position: absolute;
+    left: calc(-3.4rem - 1.4rem - 1px + 1.15rem - 5px); top: 50%;
+    width: 13px; height: 13px; background: var(--gate); border-radius: 2px;
+    transform: translateY(-50%);
+  }
+
+  footer { margin-top: 3rem; color: var(--muted); font-size: .9rem; border-top: 1px solid var(--rule); padding-top: 1rem; }
+
+  @media (max-width: 600px) {
+    .wrap { padding: 1.5rem .75rem 3rem; }
+    .pipeline { padding-left: 2.5rem; }
+    .pipeline::before { left: .8rem; }
+    .num { left: -2.5rem; width: 1.95rem; height: 1.95rem; font-size: .88rem; }
+    .part::before { left: -2.02rem; }
+    .panel { padding: 1rem .9rem 1.1rem; }
+    .eq { grid-template-columns: 1fr; padding: .5rem .8rem .2rem; }
+    .gate::before { left: calc(-2.5rem - .9rem - 1px + .8rem - 5px); }
+  }
+  @media print {
+    body { background: #fff; font-size: 10pt; }
+    .stage { break-inside: avoid-page; }
+    .copy { display: none; }
+    .wrap { padding: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>Simple linear regression, end to end</h1>
+  <p>From raw data to prediction intervals, with the R for each step. Covers DATA 602 RegressionOne and RegressionTwo. Running example: 200 US counties, X = % of residents with a graduate degree, Y = % Democrat vote in 2016. Every number below was verified by running the code.</p>
+  <div class="legend">
+    <span class="l-e">Formula</span>
+    <span class="l-c">R code</span>
+    <span class="l-r">What R gives you and what it means</span>
+    <span class="l-g">Gate: decide whether to continue</span>
+    <span class="l-s">Slip in the lecture notes</span>
+  </div>
+</header>
+
+<section class="symbols panel">
+  <h2>Symbols used throughout</h2>
+  <div class="tbl"><table>
+    <tr><th>Symbol</th><th>Meaning</th></tr>
+    <tr><td>\(X,\ Y\)</td><td>predictor (explanatory) variable and response variable</td></tr>
+    <tr><td>\(n\)</td><td>number of \((X, Y)\) pairs</td></tr>
+    <tr><td>\(\overline{X},\ \overline{Y},\ S_X,\ S_Y\)</td><td>sample means and sample standard deviations of X and Y</td></tr>
+    <tr><td>\(\beta_0,\ \beta_1\)</td><td>true intercept and slope (unknown)</td></tr>
+    <tr><td>\(\hat\beta_0,\ \hat\beta_1\)</td><td>least-squares estimates of them</td></tr>
+    <tr><td>\(\hat Y_i\)</td><td>fitted value for observation \(i\): \(\hat\beta_0 + \hat\beta_1 X_i\)</td></tr>
+    <tr><td>\(e_i\)</td><td>residual: \(Y_i - \hat Y_i\)</td></tr>
+    <tr><td>\(SSX\)</td><td>\(\sum (X_i - \overline{X})^2\), the total spread of X</td></tr>
+    <tr><td>\(SST,\ SSR,\ SSE\)</td><td>total, explained, and unexplained sums of squares</td></tr>
+    <tr><td>\(S_e\)</td><td>standard error of the regression; estimates \(\sigma\)</td></tr>
+    <tr><td>\(h_{ii}\)</td><td>leverage of point \(i\)</td></tr>
+    <tr><td>\(x_p\)</td><td>the X value you want to predict at</td></tr>
+  </table></div>
+</section>
+
+<main class="pipeline">
+
+  <div class="part">RegressionOne: describe and fit</div>
+
+  <!-- 1 -->
+  <section class="stage panel">
+    <div class="num">1</div>
+    <h3>Load the data and frame the question</h3>
+    <div class="blk">
+      <p>Decide which variable you want to predict (Y) and which you'll predict it from (X). Swapping them gives a different line.</p>
+      <p>Everything after this answers three questions in turn: is there a relationship, how strong is it, and can it be used to predict?</p>
+    </div>
+    <div class="eqs">
+      <div class="eq"><span class="tag">The model</span><div class="m">\[ Y_i = \beta_0 + \beta_1 X_i + e_i \]</div></div>
+    </div>
+    <div class="code">
+      <div class="code-head"><span class="tag">R</span><button class="copy" type="button">Copy</button></div>
+<pre><code>library(mosaic)    <span class="c"># favstats(), cor() with formulas, rsquared()</span>
+library(ggplot2)   <span class="c"># plots</span>
+library(dplyr)     <span class="c"># %>% and mutate()</span>
+options(scipen = 999)   <span class="c"># decimals instead of scientific notation</span>
+
+regress_ex1.df = read.csv(
+  <span class="s">"https://raw.githubusercontent.com/Statman44/Data602/main/counties.csv"</span>  <span class="c"># file location</span>
+)
+
+head(regress_ex1.df, 4)   <span class="c"># first 4 rows: check column names</span>
+nrow(regress_ex1.df)      <span class="c"># n, the number of (X, Y) pairs</span></code></pre>
+    </div>
+    <div class="result">
+      <span class="tag">Read off</span>
+      <p>n = 200, so n − 2 = 198, which you'll need for every t and F calculation. Note the exact column names: <code class="i">Graduate.Degree</code> and <code class="i">Democrats.2016</code>. R is case-sensitive and the dots matter.</p>
+    </div>
+  </section>
+
+  <!-- 2 -->
+  <section class="stage panel">
+    <div class="num">2</div>
+    <h3>Look: the scatterplot</h3>
+    <div class="blk">
+      <p>Read four things: direction (positive or negative), form (straight or curved), strength (tight or loose), and unusual points.</p>
+    </div>
+    <div class="code">
+      <div class="code-head"><span class="tag">R</span><button class="copy" type="button">Copy</button></div>
+<pre><code>ggplot(regress_ex1.df,                 <span class="c"># data frame</span>
+       aes(x = Graduate.Degree,        <span class="c"># predictor on the horizontal axis</span>
+           y = Democrats.2016)) +      <span class="c"># response on the vertical axis</span>
+  geom_point(col = <span class="s">"blue"</span>,             <span class="c"># point colour</span>
+             size = 2) +               <span class="c"># point size</span>
+  xlab(<span class="s">"% with a Graduate Degree"</span>) +
+  ylab(<span class="s">"% Democrat Vote, 2016"</span>) +
+  ggtitle(<span class="s">"Graduate Degree vs Democrat Vote (n = 200)"</span>)</code></pre>
+    </div>
+    <div class="result">
+      <span class="tag">Counties</span>
+      <p>Positive, roughly linear, with a lot of vertical scatter. Most counties sit between X = 2 and X = 12, with a thin tail out to X = 23.7.</p>
+      <p>Watch the parentheses: <code class="i">aes()</code> must close before <code class="i">+ geom_point()</code>.</p>
+    </div>
+    <div class="gate">
+      <span class="tag">Gate</span>
+      <p>If the pattern is clearly curved, a straight line is the wrong model, and nothing downstream fixes that.</p>
+    </div>
+  </section>
+
+  <!-- 3 -->
+  <section class="stage panel">
+    <div class="num">3</div>
+    <h3>Quantify: the correlation r</h3>
+    <div class="blk">
+      <p>r runs from −1 to 1 and measures linear association only. An r near 0 means no <em>straight-line</em> relationship, not no relationship at all. Its sign is the sign the slope will have.</p>
+    </div>
+    <div class="eqs">
+      <div class="eq"><span class="tag">Correlation</span><div class="m">\[ r = \frac{\sum X_i Y_i - n\,\overline{X}\,\overline{Y}}{(n-1)\,S_X\,S_Y} \]</div></div>
+    </div>
+    <div class="code">
+      <div class="code-head"><span class="tag">R</span><button class="copy" type="button">Copy</button></div>
+<pre><code>favstats(~ Graduate.Degree,            <span class="c"># X variable</span>
+         data = regress_ex1.df)        <span class="c"># data frame</span>
+favstats(~ Democrats.2016,             <span class="c"># Y variable</span>
+         data = regress_ex1.df)
+
+cor(~ Graduate.Degree,                 <span class="c"># X</span>
+    ~ Democrats.2016,                  <span class="c"># Y</span>
+    data = regress_ex1.df)             <span class="c"># data frame</span></code></pre>
+    </div>
+    <div class="result">
+      <span class="tag">Read off</span>
+      <p>From the <code class="i">mean</code> and <code class="i">sd</code> columns of <code class="i">favstats</code>: \(\overline{X} = 7.695\), \(S_X = 4.7547\), \(\overline{Y} = 42.672\), \(S_Y = 19.376\).</p>
+      <p>From <code class="i">cor</code>: r = 0.5031, a moderate positive linear relationship.</p>
+    </div>
+  </section>
+
+  <!-- 4 -->
+  <section class="stage panel">
+    <div class="num">4</div>
+    <h3>Fit the least-squares line</h3>
+    <div class="blk">
+      <p>Minimising SSE by setting both partial derivatives to zero gives the two estimates below. The same two conditions force \(\sum e_i = 0\) and \(\sum e_i X_i = 0\).</p>
+    </div>
+    <div class="eqs">
+      <div class="eq"><span class="tag">Slope</span><div class="m">\[ \hat\beta_1 = r \cdot \frac{S_Y}{S_X} \]</div></div>
+      <div class="eq"><span class="tag">Intercept</span><div class="m">\[ \hat\beta_0 = \overline{Y} - \hat\beta_1\,\overline{X} \]</div></div>
+    </div>
+    <div class="blk">
+      <p>The slope: for each 1-unit increase in X, the <em>mean</em> of Y changes by \(\hat\beta_1\). The intercept is the mean Y when X = 0, meaningful only if X = 0 is realistic for the data.</p>
+      <p>A point prediction is just plugging in. It's a single number with no uncertainty attached; Stage 10 adds that.</p>
+    </div>
+    <div class="code">
+      <div class="code-head"><span class="tag">R</span><button class="copy" type="button">Copy</button></div>
+<pre><code>predictdemovote = lm(Democrats.2016 ~ Graduate.Degree,   <span class="c"># formula: Y ~ X (response first)</span>
+                     data = regress_ex1.df)              <span class="c"># data frame</span>
+
+coef(predictdemovote)   <span class="c"># [1] = intercept, [2] = slope</span>
+
+<span class="c"># Hand check from the Stage 3 numbers</span>
+r  = cor(~ Graduate.Degree, ~ Democrats.2016, data = regress_ex1.df)
+b1 = r * sd(regress_ex1.df$Democrats.2016) / sd(regress_ex1.df$Graduate.Degree)
+b0 = mean(regress_ex1.df$Democrats.2016) - b1 * mean(regress_ex1.df$Graduate.Degree)
+c(b0 = b0, b1 = b1)     <span class="c"># should match coef()</span>
+
+<span class="c"># Point prediction for Loudoun County</span>
+predict(predictdemovote,                             <span class="c"># fitted model</span>
+        newdata = data.frame(Graduate.Degree = 22))  <span class="c"># x_p, named exactly as in lm()</span></code></pre>
+    </div>
+    <div class="result">
+      <span class="tag">Counties</span>
+      <p>\(\hat Y = 26.8959 + 2.0501X\). Each extra percentage point of graduate degree share goes with a 2.05-point higher mean Democrat vote share.</p>
+      <p>No county is below 2%, so the intercept is the line's anchor rather than a real prediction.</p>
+      <p>Loudoun County at X = 22 gives \(\hat Y = 72.0\).</p>
+    </div>
+  </section>
+
+  <!-- 5 -->
+  <section class="stage panel">
+    <div class="num">5</div>
+    <h3>Split the variation and measure the scatter</h3>
+    <div class="blk">
+      <p>\(S_e\) is the typical vertical distance of a point from the line. r² is the share of the variation in Y explained by its linear relationship with X. The divisor is n − 2 because two estimates were used to build the line.</p>
+    </div>
+    <div class="eqs">
+      <div class="eq"><span class="tag">Decomposition</span><div class="m">\[ SST = SSE + SSR \]</div></div>
+      <div class="eq"><span class="tag">Scatter</span><div class="m">\[ S_e = \sqrt{\frac{SSE}{n-2}} \]</div></div>
+      <div class="eq"><span class="tag">Fit</span><div class="m">\[ r^2 = \frac{SSR}{SST} \]</div></div>
+    </div>
+    <div class="code">
+      <div class="code-head"><span class="tag">R</span><button class="copy" type="button">Copy</button></div>
+<pre><code>aov(predictdemovote)                                  <span class="c"># SSR and SSE</span>
+
+se.predictdemovote = summary(predictdemovote)$sigma   <span class="c"># S_e</span>
+se.predictdemovote
+
+rsquared(predictdemovote)                             <span class="c"># r² (mosaic)</span></code></pre>
+    </div>
+    <div class="result">
+      <span class="tag">Read off</span>
+      <p>In the <code class="i">aov</code> output, the <code class="i">Graduate.Degree</code> column is the regression row: SSR = 18,908.92. The <code class="i">Residuals</code> column: SSE = 55,802.67. So SST = 74,711.59.</p>
+      <p>\(S_e = 16.79\): a typical county sits about 16.8 points above or below the line.</p>
+      <p>r² = 0.2531: 25.3% of the county-to-county variation in Democrat vote share is explained by its linear relationship with graduate degree share.</p>
+    </div>
+  </section>
+
+  <!-- 6 -->
+  <section class="stage panel">
+    <div class="num">6</div>
+    <h3>Check the conditions</h3>
+    <div class="blk">
+      <p>Condition 1: at each value of X, Y is Normally distributed around the line, so the residuals are Normal.</p>
+      <p>Condition 2: the spread \(\sigma\) is the same at every X (homoscedasticity).</p>
+    </div>
+    <div class="slip">
+      <span class="tag">Notes</span>
+      <p>Condition 1 is written as "Y is Normal." It's Y <em>at each X</em>, not Y overall.</p>
+    </div>
+    <div class="blk">
+      <p>Standardise the residuals first. Points far from \(\overline{X}\) have high leverage.</p>
+    </div>
+    <div class="eqs">
+      <div class="eq"><span class="tag">Standardised residual</span><div class="m">\[ r_i = \frac{e_i}{S_e\sqrt{1 - h_{ii}}} \]</div></div>
+      <div class="eq"><span class="tag">Leverage</span><div class="m">\[ h_{ii} = \frac{1}{n} + \frac{(X_i - \overline{X})^2}{SSX} \]</div></div>
+    </div>
+    <div class="blk">
+      <p>QQ plot of the standardised residuals: points hugging the reference line means Normality holds.</p>
+      <p>Residuals against X: an even horizontal band around 0 means constant variance. A wedge means the variance changes with X; a curve means the straight-line form is wrong.</p>
+    </div>
+    <div class="code">
+      <div class="code-head"><span class="tag">R</span><button class="copy" type="button">Copy</button></div>
+<pre><code>hatvalues(predictdemovote)[1:5]   <span class="c"># leverage h_ii, first 5 counties</span>
+rstandard(predictdemovote)[1:5]   <span class="c"># standardised residuals r_i, first 5 counties</span>
+
+diagnostic.df = data.frame(
+  percent.graduatedegree = regress_ex1.df$Graduate.Degree,   <span class="c"># X</span>
+  eisdemovote            = predictdemovote$residuals,        <span class="c"># e_i = Y − Ŷ</span>
+  standardized.eis       = rstandard(predictdemovote)        <span class="c"># r_i</span>
+)
+
+<span class="c"># Normality: QQ plot</span>
+ggplot(diagnostic.df,
+       aes(sample = standardized.eis)) +   <span class="c"># values to compare with a Normal</span>
+  stat_qq(col = <span class="s">"blue"</span>) +                  <span class="c"># sample vs Normal quantiles</span>
+  stat_qqline(col = <span class="s">"red"</span>) +               <span class="c"># perfect-Normality reference line</span>
+  ggtitle(<span class="s">"Normal QQ Plot of Standardized Residuals"</span>)
+
+<span class="c"># Constant variance: residuals vs X</span>
+ggplot(diagnostic.df,
+       aes(x = percent.graduatedegree,       <span class="c"># X on the horizontal axis</span>
+           y = eisdemovote)) +               <span class="c"># residuals on the vertical axis</span>
+  geom_point(col = <span class="s">"blue"</span>, size = 2) +
+  geom_hline(yintercept = 0,                 <span class="c"># zero line</span>
+             col = <span class="s">"red"</span>,
+             linetype = <span class="s">"dashed"</span>) +
+  xlab(<span class="s">"% with a Graduate Degree"</span>) +
+  ylab(<span class="s">"Residual"</span>)</code></pre>
+    </div>
+    <div class="result">
+      <span class="tag">Counties</span>
+      <p>Warren County (row 1): \(h_{11} = 0.00893\), \(r_1 = -0.602\). No standardised residual goes past about ±2.7.</p>
+      <p>Both conditions are shaky. The QQ plot bends off the line in the lower-left, so the residual tails are shorter than Normal.</p>
+      <p>The residual plot is a reverse wedge: about −30 to +45 at low X, narrowing to about ±20 at high X. Constant variance looks violated, so the intervals below will be too narrow for low-X counties and too wide for high-X counties. The notes proceed regardless.</p>
+    </div>
+    <div class="slip">
+      <span class="tag">Notes</span>
+      <p>The residual plot's x-axis is labelled "Predicted % of Democratic Vote." It's X, the graduate degree share.</p>
+    </div>
+    <div class="gate">
+      <span class="tag">Gate</span>
+      <p>If a condition fails, the line from Stage 4 still describes the data, but every standard error, interval, and p-value from here on is unreliable.</p>
+    </div>
+  </section>
+
+  <div class="part">RegressionTwo: inference and prediction</div>
+
+  <!-- 7 -->
+  <section class="stage panel">
+    <div class="num">7</div>
+    <h3>Standard errors of the estimates</h3>
+    <div class="blk">
+      <p>Both estimates vary from sample to sample, are approximately Normal, and are unbiased. The slope is estimated more precisely when X is spread out (large SSX) and the scatter is small (small \(S_e\)).</p>
+    </div>
+    <div class="eqs">
+      <div class="eq"><span class="tag">Slope SE</span><div class="m">\[ S_{\hat\beta_1} = \frac{S_e}{\sqrt{SSX}} \]</div></div>
+      <div class="eq"><span class="tag">Intercept SE</span><div class="m">\[ S_{\hat\beta_0} = S_e\sqrt{\frac{1}{n} + \frac{\overline{X}^2}{SSX}} \]</div></div>
+    </div>
+    <div class="code">
+      <div class="code-head"><span class="tag">R</span><button class="copy" type="button">Copy</button></div>
+<pre><code>coef(summary(predictdemovote))   <span class="c"># full coefficient table</span>
+
+<span class="c"># Hand check of the slope SE</span>
+ssx = sum((regress_ex1.df$Graduate.Degree - mean(regress_ex1.df$Graduate.Degree))^2)   <span class="c"># SSX</span>
+se.predictdemovote / sqrt(ssx)   <span class="c"># should match Std. Error in row 2</span></code></pre>
+    </div>
+    <div class="result">
+      <span class="tag">Read off</span>
+      <p>Row <code class="i">(Intercept)</code> is β₀; row <code class="i">Graduate.Degree</code> is β₁. The <code class="i">Std. Error</code> column: \(S_{\hat\beta_0} = 2.2624\), \(S_{\hat\beta_1} = 0.2503\). SSX = 4498.875.</p>
+      <p>Refit on another 200 counties and the slope would typically land about 0.25 from 2.05.</p>
+    </div>
+    <div class="slip">
+      <span class="tag">Notes</span>
+      <p>\(S_{\hat\beta_1}\) is rounded to "0.2053." The correct rounding of 0.2502897 is 0.2503.</p>
+    </div>
+  </section>
+
+  <!-- 8 -->
+  <section class="stage panel">
+    <div class="num">8</div>
+    <h3>Inference on β₀ and β₁</h3>
+    <div class="blk">
+      <p>Each estimate converts to a t-statistic with n − 2 degrees of freedom, where \(\beta^*\) is the hypothesised value.</p>
+      <p>A two-sided test at level α rejects exactly when \(\beta^*\) falls outside the \((1-\alpha)\) confidence interval.</p>
+    </div>
+    <div class="eqs">
+      <div class="eq"><span class="tag">Test statistic</span><div class="m">\[ T = \frac{\hat\beta - \beta^*}{S_{\hat\beta}} \sim t_{n-2} \]</div></div>
+      <div class="eq"><span class="tag">95% CI</span><div class="m">\[ \hat\beta \pm t_{0.975,\,n-2}\cdot S_{\hat\beta} \]</div></div>
+    </div>
+    <div class="code">
+      <div class="code-head"><span class="tag">R · confidence intervals</span><button class="copy" type="button">Copy</button></div>
+<pre><code>qt(0.975,          <span class="c"># cumulative probability for a 95% two-sided interval</span>
+   df = 200 - 2)   <span class="c"># degrees of freedom n − 2</span>
+
+confint(predictdemovote,   <span class="c"># fitted model</span>
+        level = 0.95)      <span class="c"># the argument is 'level', not 'conf.level'</span></code></pre>
+    </div>
+    <div class="result">
+      <span class="tag">Read off</span>
+      <p>\(t_{0.975,\,198} = 1.972\).</p>
+      <p>β₀: 22.43 to 31.36. Among counties with 0% graduate degrees, the mean Democrat share is somewhere in that range.</p>
+      <p>β₁: 1.5566 to 2.5437. Each additional percentage point of graduate degree share raises the mean Democrat share by between 1.56 and 2.54 points.</p>
+    </div>
+    <div class="code">
+      <div class="code-head"><span class="tag">R · tests against zero</span><button class="copy" type="button">Copy</button></div>
+<pre><code>coef(summary(predictdemovote))   <span class="c"># 't value' and 'Pr(>|t|)' test H0: β = 0, two-sided</span></code></pre>
+    </div>
+    <div class="result">
+      <span class="tag">Read off</span>
+      <p>Row 1: T = 11.888, p ≈ 6.0 × 10⁻²⁵ (tests β₀ = 0).</p>
+      <p>Row 2: T = 8.191, p = 3.15 × 10⁻¹⁴ (tests β₁ = 0). This is the test that matters: strong evidence that X carries linear information about Y.</p>
+      <p>These columns only ever test against 0, two-sided. Anything else is done by hand.</p>
+    </div>
+    <div class="code">
+      <div class="code-head"><span class="tag">R · tests against other values</span><button class="copy" type="button">Copy</button></div>
+<pre><code>b1  = coef(summary(predictdemovote))[2, 1]   <span class="c"># β̂1: row 2, Estimate</span>
+sb1 = coef(summary(predictdemovote))[2, 2]   <span class="c"># S_β̂1: row 2, Std. Error</span>
+
+<span class="c"># H0: β1 ≤ 2 vs HA: β1 > 2 (right-tailed)</span>
+T_obs = (b1 - 2) / sb1
+pt(T_obs,               <span class="c"># observed test statistic</span>
+   df = 200 - 2,        <span class="c"># degrees of freedom</span>
+   lower.tail = FALSE)  <span class="c"># right tail: P(T > T_obs)</span>
+
+<span class="c"># H0: β1 = 1 vs HA: β1 ≠ 1 (two-tailed)</span>
+T_obs = (b1 - 1) / sb1
+2 * pt(abs(T_obs),      <span class="c"># absolute value so doubling works for either sign</span>
+       df = 200 - 2,
+       lower.tail = FALSE)</code></pre>
+    </div>
+    <div class="result">
+      <span class="tag">Read off</span>
+      <p>β₁ &gt; 2: T = 0.2003, p = 0.4207. Don't reject; no significant evidence the mean slope exceeds 2.</p>
+      <p>β₁ ≠ 1: T = 4.1957, p = 0.000041. Reject; consistent with 1 lying outside the 95% CI.</p>
+    </div>
+    <div class="slip">
+      <span class="tag">Notes</span>
+      <p>The hand-computed CI for β₁ (1.5574 to 2.5446) is slightly off; the <code class="i">confint</code> output is correct.</p>
+      <p><code class="i">confint(..., conf.level = 0.95)</code> silently ignores <code class="i">conf.level</code>; it only works because the default is 0.95.</p>
+      <p>After failing to reject β₁ ≤ 2, the notes conclude the slope "is equal to 2%." Failing to reject never proves the null.</p>
+      <p><code class="i">2*(1 - pt(11.888, 198))</code> prints 0 from floating-point rounding. Use <code class="i">lower.tail = FALSE</code>.</p>
+    </div>
+  </section>
+
+  <!-- 9 -->
+  <section class="stage panel">
+    <div class="num">9</div>
+    <h3>The F-test of linear appropriateness</h3>
+    <div class="blk">
+      <div class="tbl"><table>
+        <tr><th>Source</th><th>SS</th><th>df</th><th>Mean square</th></tr>
+        <tr><td>Regression</td><td>SSR</td><td>1</td><td>MSR = SSR / 1</td></tr>
+        <tr><td>Error</td><td>SSE</td><td>n − 2</td><td>MSE = SSE / (n − 2) = S<sub>e</sub>²</td></tr>
+        <tr><td>Total</td><td>SST</td><td>n − 1</td><td></td></tr>
+      </table></div>
+    </div>
+    <div class="eqs">
+      <div class="eq"><span class="tag">F statistic</span><div class="m">\[ F = \frac{MSR}{MSE} \sim F_{1,\,n-2} \]</div></div>
+      <div class="eq"><span class="tag">Links</span><div class="m">\[ F = T^2 = (n-2)\cdot\frac{r^2}{1-r^2} \]</div></div>
+    </div>
+    <div class="blk">
+      <p>Always right-tailed: only a large F counts as evidence against H₀: β₁ = 0. In simple regression it's the same test as the two-sided t-test on the slope.</p>
+    </div>
+    <div class="code">
+      <div class="code-head"><span class="tag">R</span><button class="copy" type="button">Copy</button></div>
+<pre><code>summary(aov(predictdemovote))   <span class="c"># ANOVA table with F and p-value</span>
+
+pf(67.09298,            <span class="c"># observed F</span>
+   df1 = 1,             <span class="c"># numerator df: regression</span>
+   df2 = 200 - 2,       <span class="c"># denominator df: error</span>
+   lower.tail = FALSE)  <span class="c"># right tail</span></code></pre>
+    </div>
+    <div class="result">
+      <span class="tag">Read off</span>
+      <p>Row <code class="i">Graduate.Degree</code> is Regression; row <code class="i">Residuals</code> is Error, whose Mean Sq (282) is MSE = \(S_e^2\).</p>
+      <p>F = 67.09 on 1 and 198 df, p = 3.15 × 10⁻¹⁴, identical to the slope's t-test (8.191² = 67.09). Reject H₀: Democrat vote share can be expressed as a linear function of graduate degree share.</p>
+    </div>
+    <div class="gate">
+      <span class="tag">Gate</span>
+      <p>If you can't reject β₁ = 0, stop. The line does no better than predicting \(\overline{Y}\) for everyone, so Stage 10 is pointless.</p>
+    </div>
+    <div class="slip">
+      <span class="tag">Notes</span>
+      <p>The notes say you must reject both β₀ = 0 and β₁ = 0 before predicting. Only β₁ matters.</p>
+      <p>The plotted curves are called "χ²-distributions"; they're F-distributions.</p>
+    </div>
+  </section>
+
+  <!-- summary -->
+  <section class="stage panel">
+    <div class="num">＋</div>
+    <h3>One-stop output: <code class="i">summary()</code></h3>
+    <div class="blk">
+      <p>A single call that prints most of Stages 4, 5, 8 and 9 at once.</p>
+    </div>
+    <div class="code">
+      <div class="code-head"><span class="tag">R</span><button class="copy" type="button">Copy</button></div>
+<pre><code>summary(predictdemovote)</code></pre>
+    </div>
+    <div class="result">
+      <span class="tag">Where each value lives</span>
+      <p><code class="i">Coefficients</code>: the same table as <code class="i">coef(summary())</code>.</p>
+      <p><code class="i">Residual standard error: 16.79 on 198 degrees of freedom</code>: \(S_e\) and n − 2.</p>
+      <p><code class="i">Multiple R-squared: 0.2531</code>: r². Ignore Adjusted R-squared for now.</p>
+      <p><code class="i">F-statistic: 67.09 on 1 and 198 DF</code>: the Stage 9 F-test and its p-value.</p>
+    </div>
+  </section>
+
+  <!-- 10 -->
+  <section class="stage panel">
+    <div class="num">10</div>
+    <h3>Predict at X = x<sub>p</sub>: the mean versus a single value <span class="new">new</span></h3>
+    <div class="blk">
+      <p>Both intervals are centred on the same point prediction, \(\hat Y_p = \hat\beta_0 + \hat\beta_1 x_p\). What differs is the target.</p>
+      <p>The <strong>confidence interval for the mean</strong>, \(\mu_{Y \mid X = x_p}\), targets the average Y of <em>every</em> unit with X = x<sub>p</sub>. Its only uncertainty is where the true line sits.</p>
+      <p>The <strong>prediction interval for a single value</strong> targets <em>one</em> new unit. It carries the line's uncertainty plus that unit's own scatter around the line: the extra 1.</p>
+    </div>
+    <div class="eqs">
+      <div class="eq"><span class="tag">Mean</span><div class="m">\[ \hat Y_p \pm t_{0.975,\,n-2}\cdot S_e\sqrt{\frac{1}{n} + \frac{(x_p - \overline{X})^2}{SSX}} \]</div></div>
+      <div class="eq"><span class="tag">Single value</span><div class="m">\[ \hat Y_p \pm t_{0.975,\,n-2}\cdot S_e\sqrt{1 + \frac{1}{n} + \frac{(x_p - \overline{X})^2}{SSX}} \]</div></div>
+    </div>
+    <div class="blk">
+      <p>\(1/n\): uncertainty in the line's height at \(\overline{X}\).</p>
+      <p>\((x_p - \overline{X})^2 / SSX\): uncertainty in the slope. Fitted lines pivot around \((\overline{X}, \overline{Y})\), so they disagree more the further you move from the centre. With \(1/n\), it's the Stage 6 leverage formula evaluated at x<sub>p</sub>.</p>
+      <p>1: the individual's own scatter, \(\sigma^2\), estimated by \(S_e^2\).</p>
+    </div>
+    <div class="code">
+      <div class="code-head"><span class="tag">R</span><button class="copy" type="button">Copy</button></div>
+<pre><code><span class="c"># 95% CI for the MEAN Y of all counties with X = 12</span>
+predict(predictdemovote,                               <span class="c"># fitted model</span>
+        newdata  = data.frame(Graduate.Degree = 12),   <span class="c"># x_p, named exactly as in lm()</span>
+        interval = <span class="s">"confidence"</span>,                       <span class="c"># interval for the mean</span>
+        level    = 0.95)                               <span class="c"># confidence level</span>
+
+<span class="c"># 95% prediction interval for ONE county with X = 12</span>
+predict(predictdemovote,
+        newdata  = data.frame(Graduate.Degree = 12),
+        interval = <span class="s">"prediction"</span>,                       <span class="c"># interval for a single value</span>
+        level    = 0.95)</code></pre>
+    </div>
+    <div class="result">
+      <span class="tag">Read off</span>
+      <p>Columns <code class="i">fit</code> (centre), <code class="i">lwr</code>, <code class="i">upr</code>. Both have \(\hat Y_p = 51.50\).</p>
+      <p>Mean: 48.34 to 54.66. We're 95% confident the average Democrat share across all counties with 12% graduate degrees is in that range.</p>
+      <p>Single: 18.24 to 84.75. We're 95% confident one such county's Democrat share falls in that range.</p>
+    </div>
+    <div class="blk">
+      <p>This is the individual-versus-mean fork again, the same one as \(\sigma\) versus \(\sigma/\sqrt{n}\). As n grows, the mean interval shrinks toward zero width; the prediction interval can never get narrower than roughly \(\pm t\cdot S_e\), about ±33 points here.</p>
+      <p>Both widen as x<sub>p</sub> moves away from \(\overline{X} = 7.695\). Outside the observed X range (2.0 to 23.7) is extrapolation: the formulas still give numbers, but there's no evidence the line holds there.</p>
+    </div>
+    <div class="slip">
+      <span class="tag">Notes</span>
+      <p>The second interval is called a "confidence interval" for a single value. The standard name is a prediction interval, which is why R's argument is <code class="i">"prediction"</code>. The notes' <code class="i">"conf"</code> and <code class="i">"predict"</code> work only because R accepts abbreviations.</p>
+    </div>
+  </section>
+
+</main>
+
+<footer>DATA 602, Fall 2026. Built from the Sept 24 RegressionOne and RegressionTwo notes; all counties figures verified in R.</footer>
+</div>
+<script>
+  document.querySelectorAll('.copy').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var code = btn.closest('.code').querySelector('code').innerText;
+      var done = function () { btn.textContent = 'Copied'; setTimeout(function () { btn.textContent = 'Copy'; }, 1500); };
+      try {
+        navigator.clipboard.writeText(code).then(done, function () { btn.textContent = 'Select and copy'; });
+      } catch (e) { btn.textContent = 'Select and copy'; }
+    });
+  });
+</script>
+</body>
+</html>

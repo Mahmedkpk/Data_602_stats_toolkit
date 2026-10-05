@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DATA 602 — R Distributions Cheatsheet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Serif:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F3F5F7;
+    --card:#FFFFFF;
+    --ink:#161B29;
+    --muted:#59627A;
+    --faint:#8A93A6;
+    --disc:#1F6E74;      /* discrete family */
+    --cont:#5A4B8A;      /* continuous family */
+    --amber:#A9520B;     /* gotchas */
+    --amber-bg:#FBF1E6;
+    --rule:#E2E6EC;
+    --code-bg:#141925;
+    --code-fg:#E7EBF2;
+    --code-c:#82BE9F;    /* comments */
+    --code-fn:#86B4E6;   /* function names */
+    --code-n:#E3B570;    /* numbers */
+    --code-kw:#C89BE0;   /* assignment / keywords */
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0;background:var(--paper);color:var(--ink);
+    font-family:"IBM Plex Sans",system-ui,sans-serif;
+    line-height:1.55;font-size:16px;
+    padding:40px 20px 72px;
+  }
+  .wrap{max-width:940px;margin:0 auto}
+
+  /* ---------- header ---------- */
+  .eyebrow{
+    font-family:"IBM Plex Mono",monospace;font-size:12px;letter-spacing:.18em;
+    text-transform:uppercase;color:var(--muted);margin:0 0 10px;
+  }
+  h1{
+    font-family:"IBM Plex Serif",Georgia,serif;font-weight:700;
+    font-size:clamp(30px,5.5vw,46px);line-height:1.05;margin:0 0 12px;letter-spacing:-.01em;
+  }
+  .lede{color:var(--muted);max-width:60ch;margin:0 0 4px;font-size:15.5px}
+  .hr{height:2px;background:var(--ink);border:0;margin:26px 0 30px}
+
+  /* ---------- legend / operator key ---------- */
+  .keys{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-bottom:34px}
+  @media(max-width:760px){.keys{grid-template-columns:1fr}}
+  .panel{
+    background:var(--card);border:1px solid var(--rule);border-radius:6px;padding:18px 20px;
+  }
+  .panel h2{
+    font-family:"IBM Plex Mono",monospace;font-size:12.5px;letter-spacing:.12em;text-transform:uppercase;
+    color:var(--ink);margin:0 0 14px;font-weight:600;
+  }
+  .prefix{display:flex;gap:12px;align-items:baseline;margin-bottom:9px}
+  .prefix:last-child{margin-bottom:0}
+  .prefix code{
+    font-family:"IBM Plex Mono",monospace;font-weight:600;color:var(--disc);
+    min-width:74px;display:inline-block;font-size:14px;
+  }
+  .prefix span{color:var(--muted);font-size:14.5px}
+  table.ops{width:100%;border-collapse:collapse;font-size:13.5px}
+  table.ops td{padding:6px 4px;border-bottom:1px solid var(--rule);vertical-align:top}
+  table.ops tr:last-child td{border-bottom:0}
+  table.ops td.stmt{font-family:"IBM Plex Mono",monospace;color:var(--ink);white-space:nowrap;padding-right:14px}
+  table.ops td.call{font-family:"IBM Plex Mono",monospace;color:var(--muted)}
+  .discnote{font-size:12px;color:var(--faint);margin-top:12px;font-style:italic}
+
+  /* ---------- distribution cards ---------- */
+  .card{
+    background:var(--card);border:1px solid var(--rule);border-radius:8px;
+    overflow:hidden;margin-bottom:22px;
+    display:grid;grid-template-columns:minmax(0,7fr) minmax(0,9fr);
+  }
+  @media(max-width:760px){.card{grid-template-columns:1fr}}
+  .meta{padding:20px 22px;border-right:1px solid var(--rule)}
+  @media(max-width:760px){.meta{border-right:0;border-bottom:1px solid var(--rule)}}
+  .tag{
+    font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;
+    font-weight:600;padding:3px 8px;border-radius:3px;display:inline-block;margin-bottom:12px;
+  }
+  .tag.d{color:var(--disc);background:#E6F1F1}
+  .tag.c{color:var(--cont);background:#EDEAF5}
+  .name{font-family:"IBM Plex Serif",serif;font-weight:600;font-size:24px;line-height:1.1;margin:0 0 3px}
+  .notation{font-family:"IBM Plex Mono",monospace;font-size:14px;color:var(--muted);margin:0 0 14px}
+  .use{font-size:14px;margin:0 0 14px}
+  .use b{font-weight:600}
+  .params{list-style:none;margin:0;padding:0}
+  .params li{font-size:13.5px;margin-bottom:6px;display:flex;gap:10px}
+  .params li:last-child{margin-bottom:0}
+  .params .sym{font-family:"IBM Plex Mono",monospace;font-weight:600;color:var(--ink);min-width:58px}
+  .params .def{color:var(--muted)}
+  .moments{margin-top:14px;font-family:"IBM Plex Mono",monospace;font-size:12.5px;color:var(--faint)}
+
+  .codewrap{padding:0;display:flex;flex-direction:column}
+  pre{
+    margin:0;background:var(--code-bg);color:var(--code-fg);
+    font-family:"IBM Plex Mono",monospace;font-size:13px;line-height:1.7;
+    padding:18px 20px;overflow-x:auto;flex:1;
+  }
+  pre .c{color:var(--code-c)}
+  pre .fn{color:var(--code-fn)}
+  pre .n{color:var(--code-n)}
+  pre .kw{color:var(--code-kw)}
+  .gotcha{
+    background:var(--amber-bg);border-top:1px solid #EAD9C4;
+    padding:12px 20px;font-size:13px;color:#5c3410;
+  }
+  .gotcha b{color:var(--amber);font-weight:600}
+  .gotcha code{font-family:"IBM Plex Mono",monospace;background:#F3E4D2;padding:1px 5px;border-radius:3px;font-size:12px}
+
+  /* ---------- CLT capstone ---------- */
+  .capstone{border:2px solid var(--cont)}
+  .split{
+    display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:14px 0;
+  }
+  @media(max-width:520px){.split{grid-template-columns:1fr}}
+  .split .box{border:1px solid var(--rule);border-radius:5px;padding:12px 14px}
+  .split .box h4{margin:0 0 6px;font-size:12px;font-family:"IBM Plex Mono",monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+  .split .box code{font-family:"IBM Plex Mono",monospace;font-size:12.5px;color:var(--ink);display:block}
+  .split .box.mean{border-color:var(--cont);background:#F6F4FB}
+
+  /* ---------- footer ---------- */
+  footer{margin-top:30px;padding-top:20px;border-top:1px solid var(--rule);font-size:12.5px;color:var(--faint)}
+  footer p{margin:0 0 8px}
+  footer b{color:var(--muted);font-weight:600}
+
+  /* ---------- decision tree ---------- */
+  .tree{margin-bottom:34px}
+  .tree-root{
+    background:var(--ink);color:#fff;border-radius:6px;padding:14px 18px;text-align:center;
+    font-family:"IBM Plex Serif",serif;font-size:18px;font-weight:600;margin-bottom:10px;
+  }
+  .tree-root span{display:block;font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:#AEB7C9;font-weight:500;margin-top:5px}
+  .branches{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:680px){.branches{grid-template-columns:1fr}}
+  .branch{border:1px solid var(--rule);border-radius:6px;overflow:hidden;background:var(--card)}
+  .branch-head{padding:11px 16px;font-family:"IBM Plex Mono",monospace;font-size:12px;letter-spacing:.06em;text-transform:uppercase;font-weight:600;color:#fff}
+  .branch.count .branch-head{background:var(--disc)}
+  .branch.meas .branch-head{background:var(--cont)}
+  .branch-sub{padding:8px 16px;font-size:12.5px;color:var(--muted);border-bottom:1px solid var(--rule);font-style:italic}
+  .leaf{display:flex;align-items:center;gap:12px;padding:11px 16px;border-bottom:1px solid var(--rule)}
+  .leaf:last-child{border-bottom:0}
+  .leaf .cond{flex:1;font-size:13px;color:var(--ink);line-height:1.4}
+  .leaf .cond .sub{display:block;font-size:11px;color:var(--faint);margin-top:2px}
+  .leaf .arrow{color:var(--faint);font-size:15px}
+  .leaf .dist{font-family:"IBM Plex Serif",serif;font-weight:600;font-size:14px;white-space:nowrap;text-align:right}
+  .branch.count .dist{color:var(--disc)}
+  .branch.meas .dist{color:var(--cont)}
+  .signposts{margin-top:14px;background:var(--card);border:1px solid var(--rule);border-radius:6px;padding:14px 18px}
+  .signposts h3{margin:0 0 11px;font-family:"IBM Plex Mono",monospace;font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink);font-weight:600}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{font-size:12px;padding:5px 10px;border-radius:4px;background:var(--paper);border:1px solid var(--rule)}
+  .chip b{font-family:"IBM Plex Mono",monospace;font-weight:600;color:var(--ink)}
+  .chip .p{color:var(--faint)}
+
+  /* ---------- bootstrap algorithm list ---------- */
+  .algo{list-style:none;counter-reset:s;margin:0;padding:0}
+  .algo li{counter-increment:s;position:relative;padding-left:30px;margin-bottom:8px;font-size:13px;line-height:1.4}
+  .algo li:last-child{margin-bottom:0}
+  .algo li::before{content:counter(s);position:absolute;left:0;top:1px;width:20px;height:20px;border-radius:50%;background:var(--cont);color:#fff;font-family:"IBM Plex Mono",monospace;font-size:11px;display:flex;align-items:center;justify-content:center;font-weight:600}
+
+  /* ---------- print ---------- */
+  @media print{
+    body{background:#fff;padding:0;font-size:11.5px}
+    .wrap{max-width:none}
+    .card,.panel{break-inside:avoid;border:1px solid #bbb}
+    pre{background:#f4f4f4;color:#111;border:1px solid #ccc}
+    pre .c{color:#256b45}pre .fn{color:#1a4d80}pre .n{color:#8a5a00}pre .kw{color:#6a3d8a}
+    .gotcha{background:#faf3e8}
+    .hr{background:#000}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <p class="eyebrow">DATA 602 · R Quick Reference</p>
+  <h1>Probability Distributions in R</h1>
+  <p class="lede">Every distribution from Modules II &amp; III — when it applies, what each parameter means, and the exact R call (with the argument conventions that trip people up).</p>
+  <hr class="hr">
+
+  <!-- DECISION TREE -->
+  <div class="tree">
+    <div class="tree-root">Which distribution is this?<span>Start here · read the problem first</span></div>
+    <div class="branches">
+      <div class="branch count">
+        <div class="branch-head">Counting things → Discrete</div>
+        <div class="branch-sub">then ask: what is held fixed?</div>
+        <div class="leaf"><span class="cond">Fixed interval of time or space, no ceiling on the count<span class="sub">"per hour", "per page", "per km²"</span></span><span class="arrow">→</span><span class="dist">Poisson</span></div>
+        <div class="leaf"><span class="cond">Fixed number of independent trials, count the successes<span class="sub">"n trials, each with probability p"</span></span><span class="arrow">→</span><span class="dist">Binomial</span></div>
+        <div class="leaf"><span class="cond">Fixed number of successes, count the trials it takes<span class="sub">"until the r-th success" — r = 1 gives Geometric</span></span><span class="arrow">→</span><span class="dist">Neg. Binomial</span></div>
+        <div class="leaf"><span class="cond">Fixed draws from a finite pool, without replacement<span class="sub">"without replacement"</span></span><span class="arrow">→</span><span class="dist">Hypergeometric</span></div>
+      </div>
+      <div class="branch meas">
+        <div class="branch-head">Measuring something → Continuous</div>
+        <div class="branch-sub">a quantity on a range: time, length, mass…</div>
+        <div class="leaf"><span class="cond">Waiting time until the next event in a Poisson process<span class="sub">"time until…", memoryless</span></span><span class="arrow">→</span><span class="dist">Exponential</span></div>
+        <div class="leaf"><span class="cond">A sample mean / large-n average, or a symmetric bell<span class="sub">"sample means", "large n" → CLT</span></span><span class="arrow">→</span><span class="dist">Normal</span></div>
+      </div>
+    </div>
+    <div class="signposts">
+      <h3>Keyword signposts</h3>
+      <div class="chips">
+        <span class="chip"><b>per interval</b> <span class="p">→ Poisson</span></span>
+        <span class="chip"><b>n independent trials</b> <span class="p">→ Binomial</span></span>
+        <span class="chip"><b>until the r-th success</b> <span class="p">→ Neg. Binomial</span></span>
+        <span class="chip"><b>without replacement</b> <span class="p">→ Hypergeometric</span></span>
+        <span class="chip"><b>time until</b> <span class="p">→ Exponential</span></span>
+        <span class="chip"><b>sample means / large n</b> <span class="p">→ Normal (CLT)</span></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- KEYS -->
+  <div class="keys">
+    <div class="panel">
+      <h2>The four prefixes</h2>
+      <div class="prefix"><code>d____()</code><span>density / PMF — <b>P(X = x)</b> (discrete) or the height of the curve (continuous)</span></div>
+      <div class="prefix"><code>p____()</code><span>cumulative — <b>P(X ≤ x)</b></span></div>
+      <div class="prefix"><code>q____()</code><span>quantile — the value <b>x</b> with P(X ≤ x) = given probability</span></div>
+      <div class="prefix"><code>r____()</code><span>random draws — generate simulated observations</span></div>
+    </div>
+    <div class="panel">
+      <h2>Turning a probability into a call</h2>
+      <table class="ops">
+        <tr><td class="stmt">P(X = k)</td><td class="call">d(k, …)&nbsp; <span style="color:var(--faint)">(discrete only)</span></td></tr>
+        <tr><td class="stmt">P(X ≤ k)</td><td class="call">p(k, …)</td></tr>
+        <tr><td class="stmt">P(X &lt; k)</td><td class="call">p(k−1, …) disc · p(k, …) cont</td></tr>
+        <tr><td class="stmt">P(X ≥ k)</td><td class="call">1 − p(k−1, …) disc · 1 − p(k, …) cont</td></tr>
+        <tr><td class="stmt">P(X &gt; k)</td><td class="call">1 − p(k, …)</td></tr>
+        <tr><td class="stmt">P(a ≤ X ≤ b)</td><td class="call">p(b, …) − p(a−1, …) disc</td></tr>
+      </table>
+      <p class="discnote">The −1 shifts only matter for discrete variables — for continuous ones the endpoints carry no probability, so ≤ and &lt; give the same answer.</p>
+    </div>
+  </div>
+
+  <!-- BINOMIAL -->
+  <div class="card">
+    <div class="meta">
+      <span class="tag d">Discrete · Bernoulli</span>
+      <p class="name">Binomial</p>
+      <p class="notation">X ~ B(n, p)</p>
+      <p class="use"><b>Use when:</b> a <b>fixed</b> number of independent trials, each with the same success probability, and you count the successes. (Sampling with replacement / effectively infinite population.)</p>
+      <ul class="params">
+        <li><span class="sym">n</span><span class="def">number of trials (fixed)</span></li>
+        <li><span class="sym">p</span><span class="def">probability of success on one trial</span></li>
+        <li><span class="sym">x</span><span class="def">number of successes, 0 … n</span></li>
+      </ul>
+      <p class="moments">E(X) = np &nbsp;·&nbsp; Var(X) = np(1−p)</p>
+    </div>
+    <div class="codewrap">
+<pre><span class="c"># n = 15 trials, p = 0.02</span>
+<span class="c"># P(X = 2)</span>
+<span class="fn">dbinom</span>(<span class="n">2</span>, size = <span class="n">15</span>, prob = <span class="n">0.02</span>)
+<span class="c"># P(X &lt; 2)  ->  P(X &lt;= 1)</span>
+<span class="fn">pbinom</span>(<span class="n">1</span>, <span class="n">15</span>, <span class="n">0.02</span>)
+<span class="c"># P(X &gt;= 31) with n=35, p=0.82  ->  1 - P(X &lt;= 30)</span>
+<span class="n">1</span> - <span class="fn">pbinom</span>(<span class="n">30</span>, <span class="n">35</span>, <span class="n">0.82</span>)</pre>
+      <div class="gotcha"><b>Watch:</b> <code>pbinom(q)</code> is P(X ≤ q). For P(X &lt; k) pass <code>k−1</code>; for P(X ≥ k) use <code>1 − pbinom(k−1, …)</code>.</div>
+    </div>
+  </div>
+
+  <!-- NEGATIVE BINOMIAL -->
+  <div class="card">
+    <div class="meta">
+      <span class="tag d">Discrete · Bernoulli</span>
+      <p class="name">Negative Binomial</p>
+      <p class="notation">X ~ NB(r, p)</p>
+      <p class="use"><b>Use when:</b> you keep running independent trials <b>until the r-th success</b> and count the <b>total trials</b> needed. The number of trials is random.</p>
+      <ul class="params">
+        <li><span class="sym">r</span><span class="def">target number of successes</span></li>
+        <li><span class="sym">p</span><span class="def">probability of success on one trial</span></li>
+        <li><span class="sym">x</span><span class="def">trial on which the r-th success lands (x = r, r+1, …)</span></li>
+      </ul>
+      <p class="moments">E(X) = r/p &nbsp;·&nbsp; Var(X) = r(1−p)/p²</p>
+    </div>
+    <div class="codewrap">
+<pre><span class="c"># r = 4 successes, p = 0.08</span>
+<span class="c"># P(4th success on trial 20)</span>
+<span class="c"># R counts FAILURES, so pass x - r = 20 - 4</span>
+<span class="fn">dnbinom</span>(<span class="n">20</span> - <span class="n">4</span>, size = <span class="n">4</span>, prob = <span class="n">0.08</span>)
+<span class="c"># Mean r/p  and  Variance r(1-p)/p^2</span>
+<span class="n">4</span> / <span class="n">0.08</span>
+<span class="n">4</span> * (<span class="n">1</span> - <span class="n">0.08</span>) / (<span class="n">0.08</span>^<span class="n">2</span>)</pre>
+      <div class="gotcha"><b>Watch:</b> R's <code>size</code> is r, but the first argument is the number of <b>failures before</b> the r-th success — not the trial number. Convert with <code>dnbinom(x − r, size = r, prob = p)</code>.</div>
+    </div>
+  </div>
+
+  <!-- GEOMETRIC -->
+  <div class="card">
+    <div class="meta">
+      <span class="tag d">Discrete · Bernoulli</span>
+      <p class="name">Geometric</p>
+      <p class="notation">X ~ Geom(p)&nbsp;&nbsp;(NB with r = 1)</p>
+      <p class="use"><b>Use when:</b> you run trials <b>until the first success</b> and count the trials. It's the r = 1 case of the negative binomial.</p>
+      <ul class="params">
+        <li><span class="sym">p</span><span class="def">probability of success on one trial</span></li>
+        <li><span class="sym">x</span><span class="def">trial of the first success (1, 2, 3, …)</span></li>
+      </ul>
+      <p class="moments">E(X) = 1/p &nbsp;·&nbsp; Var(X) = (1−p)/p²</p>
+    </div>
+    <div class="codewrap">
+<pre><span class="c"># p = 0.2</span>
+<span class="c"># P(first success on trial 5)</span>
+<span class="c"># R counts failures, so pass x - 1</span>
+<span class="fn">dgeom</span>(<span class="n">5</span> - <span class="n">1</span>, prob = <span class="n">0.2</span>)
+<span class="c"># P(first success within 5 trials) = P(X &lt;= 5)</span>
+<span class="fn">pgeom</span>(<span class="n">5</span> - <span class="n">1</span>, <span class="n">0.2</span>)</pre>
+      <div class="gotcha"><b>Watch:</b> same convention as the negative binomial — R's <code>dgeom</code> counts failures before the first success, so subtract 1 when x is the trial number. <b>Note:</b> the module treats this as the r = 1 negative binomial rather than a standalone slide; included here for completeness.</div>
+    </div>
+  </div>
+
+  <!-- HYPERGEOMETRIC -->
+  <div class="card">
+    <div class="meta">
+      <span class="tag d">Discrete · Finite population</span>
+      <p class="name">Hypergeometric</p>
+      <p class="notation">X ~ Hypergeometric(N, S, n)</p>
+      <p class="use"><b>Use when:</b> you draw a sample <b>without replacement</b> from a finite population and count successes. Each draw changes the composition, so trials aren't independent — this is the binomial's without-replacement cousin.</p>
+      <ul class="params">
+        <li><span class="sym">N</span><span class="def">population size</span></li>
+        <li><span class="sym">S</span><span class="def">successes in the population</span></li>
+        <li><span class="sym">N−S</span><span class="def">failures in the population</span></li>
+        <li><span class="sym">n</span><span class="def">sample size drawn</span></li>
+        <li><span class="sym">x</span><span class="def">successes in the sample</span></li>
+      </ul>
+      <p class="moments">support: max(0, n−(N−S)) … min(n, S)</p>
+    </div>
+    <div class="codewrap">
+<pre><span class="c"># N=15: S=8 successes, N-S=7 failures, draw n=4</span>
+<span class="c"># P(X = 4)</span>
+<span class="fn">dhyper</span>(<span class="n">4</span>, <span class="n">8</span>, <span class="n">7</span>, <span class="n">4</span>)
+<span class="c"># P(X &gt;= 2) = 1 - P(X &lt;= 1)</span>
+<span class="n">1</span> - <span class="fn">phyper</span>(<span class="n">1</span>, <span class="n">8</span>, <span class="n">7</span>, <span class="n">4</span>)
+<span class="c"># P(X &gt;= 3 | X &gt;= 1) = P(X&gt;=3) / P(X&gt;=1)</span>
+(<span class="n">1</span> - <span class="fn">phyper</span>(<span class="n">2</span>,<span class="n">8</span>,<span class="n">7</span>,<span class="n">4</span>)) / (<span class="n">1</span> - <span class="fn">phyper</span>(<span class="n">0</span>,<span class="n">8</span>,<span class="n">7</span>,<span class="n">4</span>))</pre>
+      <div class="gotcha"><b>Watch the argument order:</b> <code>dhyper(x, S, N−S, n)</code> — successes in population, then <b>failures</b> in population, then sample size. The second argument is <b>not</b> N.</div>
+    </div>
+  </div>
+
+  <!-- POISSON -->
+  <div class="card">
+    <div class="meta">
+      <span class="tag d">Discrete · Counts</span>
+      <p class="name">Poisson</p>
+      <p class="notation">X ~ Poisson(λ)</p>
+      <p class="use"><b>Use when:</b> counting how many events occur in a fixed interval of time or space, when events happen independently at a constant average rate and no two coincide.</p>
+      <ul class="params">
+        <li><span class="sym">λ</span><span class="def">expected number of events in the interval</span></li>
+        <li><span class="sym">x</span><span class="def">observed count, 0, 1, 2, …</span></li>
+      </ul>
+      <p class="moments">E(X) = λ &nbsp;·&nbsp; Var(X) = λ</p>
+    </div>
+    <div class="codewrap">
+<pre><span class="c"># P(X = 2) with lambda = 5.5</span>
+<span class="fn">dpois</span>(<span class="n">2</span>, <span class="n">5.5</span>)
+<span class="c"># P(X &gt;= 12) with lambda = 9  ->  1 - P(X &lt;= 11)</span>
+<span class="n">1</span> - <span class="fn">ppois</span>(<span class="n">11</span>, <span class="n">9</span>)
+<span class="c"># Rescale the rate to the interval:</span>
+<span class="c"># 5.5 per hour  ->  half hour uses 2.75</span>
+<span class="fn">dpois</span>(<span class="n">2</span>, <span class="n">2.75</span>)</pre>
+      <div class="gotcha"><b>Slide typo:</b> the module's R-implementation line writes <code>phyper(x, λ)</code> for the Poisson CDF. The correct cumulative function is <code>ppois(x, λ)</code>.</div>
+    </div>
+  </div>
+
+  <!-- EXPONENTIAL -->
+  <div class="card">
+    <div class="meta">
+      <span class="tag c">Continuous · Waiting time</span>
+      <p class="name">Exponential</p>
+      <p class="notation">X ~ Exp(β)&nbsp;&nbsp;<span style="color:var(--amber)">β = mean</span></p>
+      <p class="use"><b>Use when:</b> modelling the waiting time until the next event in a Poisson process. It's the only continuous distribution that is <b>memoryless</b>.</p>
+      <ul class="params">
+        <li><span class="sym">β</span><span class="def">the <b>mean</b> waiting time (the module's parameter)</span></li>
+        <li><span class="sym">x</span><span class="def">a waiting time ≥ 0</span></li>
+      </ul>
+      <p class="moments">E(X) = β &nbsp;·&nbsp; Var(X) = β² &nbsp;·&nbsp; SD(X) = β</p>
+    </div>
+    <div class="codewrap">
+<pre><span class="c"># X ~ Exp(21): mean beta = 21 minutes</span>
+<span class="c"># R wants a RATE, not a mean:  rate = 1/beta</span>
+<span class="c"># P(X &gt; 15)</span>
+<span class="n">1</span> - <span class="fn">pexp</span>(<span class="n">15</span>, <span class="n">1</span>/<span class="n">21</span>)
+<span class="c"># P(10 &lt;= X &lt;= 15)</span>
+<span class="fn">pexp</span>(<span class="n">15</span>, <span class="n">1</span>/<span class="n">21</span>) - <span class="fn">pexp</span>(<span class="n">10</span>, <span class="n">1</span>/<span class="n">21</span>)
+<span class="c"># Value x with P(X &lt;= x) = 0.10</span>
+<span class="fn">qexp</span>(<span class="n">0.10</span>, <span class="n">1</span>/<span class="n">21</span>)</pre>
+      <div class="gotcha"><b>Watch:</b> the module parameterises by the mean β, but <code>pexp</code>/<code>dexp</code>/<code>qexp</code> take <code>rate</code>. Always pass <code>rate = 1/β</code>.</div>
+    </div>
+  </div>
+
+  <!-- NORMAL -->
+  <div class="card">
+    <div class="meta">
+      <span class="tag c">Continuous · Bell curve</span>
+      <p class="name">Normal</p>
+      <p class="notation">X ~ N(μ, σ²)</p>
+      <p class="use"><b>Use when:</b> a symmetric, bell-shaped continuous quantity — many natural measurements, and the limiting shape the CLT delivers.</p>
+      <ul class="params">
+        <li><span class="sym">μ</span><span class="def">mean (centre)</span></li>
+        <li><span class="sym">σ</span><span class="def">standard deviation (spread) — <b>not</b> σ²</span></li>
+      </ul>
+      <p class="moments">Z-score: z = (x − μ) / σ</p>
+    </div>
+    <div class="codewrap">
+<pre><span class="c"># mu = 100, sigma = 15</span>
+<span class="c"># P(X &lt;= 105)</span>
+<span class="fn">pnorm</span>(<span class="n">105</span>, <span class="n">100</span>, <span class="n">15</span>)
+<span class="c"># P(80 &lt;= X &lt;= 105)</span>
+<span class="fn">pnorm</span>(<span class="n">105</span>,<span class="n">100</span>,<span class="n">15</span>) - <span class="fn">pnorm</span>(<span class="n">80</span>,<span class="n">100</span>,<span class="n">15</span>)
+<span class="c"># 90th percentile</span>
+<span class="fn">qnorm</span>(<span class="n">0.90</span>, <span class="n">100</span>, <span class="n">15</span>)
+<span class="c"># Standard normal: defaults mean=0, sd=1</span>
+<span class="n">1</span> - <span class="fn">pnorm</span>(<span class="n">2.15</span>)
+<span class="fn">qnorm</span>(<span class="n">0.10</span>)</pre>
+      <div class="gotcha"><b>Watch:</b> the third argument of <code>pnorm</code>/<code>qnorm</code> is the <b>standard deviation σ</b>, even though the notation N(μ, σ²) shows the variance. Pass σ, not σ².</div>
+    </div>
+  </div>
+
+  <!-- CLT CAPSTONE -->
+  <div class="card capstone">
+    <div class="meta">
+      <span class="tag c">Module III · Sampling distribution</span>
+      <p class="name">CLT — the sample mean X̄</p>
+      <p class="notation">X̄ ≈ N(μ, σ/√n)&nbsp;&nbsp;for large n</p>
+      <p class="use"><b>Use when:</b> the question is about an <b>average of n observations</b>, not a single one. Whatever the population shape, X̄ is centred at μ but only σ/√n wide — that σ/√n is the <b>standard error</b>.</p>
+      <ul class="params">
+        <li><span class="sym">μ</span><span class="def">population mean → centre of X̄</span></li>
+        <li><span class="sym">σ/√n</span><span class="def">standard error → spread of X̄</span></li>
+        <li><span class="sym">n</span><span class="def">sample size (shrinks the spread)</span></li>
+      </ul>
+      <p class="moments">proportion p̂: centre p, SE = √(p(1−p)/n)</p>
+    </div>
+    <div class="codewrap">
+      <div style="padding:18px 20px 4px">
+        <div class="split">
+          <div class="box"><h4>One individual</h4><code>pnorm(x, μ, σ)</code></div>
+          <div class="box mean"><h4>A sample mean</h4><code>pnorm(x, μ, σ/sqrt(n))</code></div>
+        </div>
+      </div>
+<pre><span class="c"># P(0 &lt; Xbar &lt; 3): mu=1.153846, sigma=0.9044116, n=15</span>
+<span class="fn">pnorm</span>(<span class="n">3</span>, <span class="n">1.153846</span>, <span class="n">0.9044116</span>/<span class="fn">sqrt</span>(<span class="n">15</span>)) -
+  <span class="fn">pnorm</span>(<span class="n">0</span>, <span class="n">1.153846</span>, <span class="n">0.9044116</span>/<span class="fn">sqrt</span>(<span class="n">15</span>))
+<span class="c"># P(Xbar &gt; 1100): mu=1200, sigma=250, n=50</span>
+<span class="n">1</span> - <span class="fn">pnorm</span>(<span class="n">1100</span>, <span class="n">1200</span>, <span class="n">250</span>/<span class="fn">sqrt</span>(<span class="n">50</span>))
+<span class="c"># Middle 95% of Xbar</span>
+<span class="kw">a</span> <- <span class="fn">qnorm</span>(<span class="n">.025</span>, <span class="n">1200</span>, <span class="n">250</span>/<span class="fn">sqrt</span>(<span class="n">50</span>))
+<span class="kw">b</span> <- <span class="fn">qnorm</span>(<span class="n">.975</span>, <span class="n">1200</span>, <span class="n">250</span>/<span class="fn">sqrt</span>(<span class="n">50</span>))
+<span class="c"># Sample proportion, p=0.3, n=64</span>
+<span class="fn">qnorm</span>(<span class="n">.025</span>, <span class="n">0.3</span>, <span class="fn">sqrt</span>(<span class="n">0.3</span>*<span class="n">0.7</span>)/<span class="fn">sqrt</span>(<span class="n">64</span>))</pre>
+      <div class="gotcha"><b>The one distinction to never miss:</b> an individual uses σ; a mean uses σ/√n. Reading a "sample mean" problem as an "individual" problem (or vice-versa) is the single most common slip.</div>
+    </div>
+  </div>
+
+  <!-- BOOTSTRAP -->
+  <div class="card capstone">
+    <div class="meta">
+      <span class="tag c">Module III · Resampling</span>
+      <p class="name">Bootstrapping</p>
+      <p class="notation">empirical sampling distribution</p>
+      <p class="use"><b>Use when:</b> you have <b>one</b> sample and want the sampling distribution of a statistic without a formula for it (or without assuming normality). You resample your own data <b>with replacement</b>, recompute the statistic many times, and read the spread straight off the results.</p>
+      <ol class="algo">
+        <li>Draw a bootstrap sample of size n, <b>with replacement</b></li>
+        <li>Compute the statistic (mean, proportion, …)</li>
+        <li>Repeat B times (e.g. 1000)</li>
+        <li>Analyse the resulting empirical distribution</li>
+      </ol>
+      <p class="moments">uses the <b>mosaic</b> package</p>
+    </div>
+    <div class="codewrap">
+<pre><span class="fn">library</span>(mosaic)
+<span class="c"># --- bootstrap the mean of a sample ---</span>
+height = <span class="fn">c</span>(<span class="n">162</span>,<span class="n">175</span>,<span class="n">180</span>,<span class="n">158</span>,<span class="n">170</span>,
+           <span class="n">185</span>,<span class="n">167</span>,<span class="n">172</span>,<span class="n">160</span>,<span class="n">178</span>)
+<span class="c"># 1000 resampled means</span>
+B = <span class="fn">do</span>(<span class="n">1000</span>) * <span class="fn">mean</span>(<span class="fn">resample</span>(height, replace = <span class="kw">TRUE</span>))
+<span class="fn">head</span>(B)                <span class="c"># each row is one bootstrap mean</span>
+<span class="fn">hist</span>(B$mean, col = <span class="n">"blue"</span>)
+
+<span class="c"># --- bootstrap a proportion ---</span>
+<span class="c"># 28 of 50 voters say "yes" -> code as 1s and 0s</span>
+vote = <span class="fn">c</span>(<span class="fn">rep</span>(<span class="n">1</span>, <span class="n">28</span>), <span class="fn">rep</span>(<span class="n">0</span>, <span class="n">50</span> - <span class="n">28</span>))
+P = <span class="fn">do</span>(<span class="n">1000</span>) * <span class="fn">mean</span>(<span class="fn">resample</span>(vote))
+<span class="fn">hist</span>(P$mean)</pre>
+      <div class="gotcha"><b>n vs B — the distinction to hold onto:</b> your real sample size <code>n</code> is baked into the data and sets how <b>wide</b> the bootstrap distribution is (the standard error). <code>B</code> (the 1000 repetitions) only sharpens the <b>resolution</b> of the histogram — raising B smooths the picture but never shrinks the spread. <code>resample()</code> means sample <b>with replacement</b> (its default); <code>do(B) *</code> repeats the line B times and stacks the results, read via <code>B$mean</code>.</div>
+    </div>
+  </div>
+
+  <footer>
+    <p><b>Scope.</b> The distribution-identification tree, every named distribution from Module II, and the full Module III sequence — CLT probability calculations and bootstrapping. Built to carry you through the rest of the course; we can add cards as new material lands.</p>
+    <p><b>Argument names are optional but safer.</b> <code style="font-family:'IBM Plex Mono',monospace">dbinom(2, 15, 0.02)</code> and <code style="font-family:'IBM Plex Mono',monospace">dbinom(2, size = 15, prob = 0.02)</code> are the same call; naming the arguments protects you from the ordering traps above.</p>
+    <p>All examples are taken directly from the module slides and verified against R's parameterisation.</p>
+  </footer>
+
+</div>
+</body>
+</html>

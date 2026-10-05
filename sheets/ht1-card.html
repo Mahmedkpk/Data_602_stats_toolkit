@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DATA 602 — HT1 Card</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F5F6F8;--card:#FFFFFF;--ink:#1B1E26;--ink-soft:#495062;--ink-faint:#727A8C;
+    --teal:#0B6E5F;--teal-deep:#075346;--teal-tint:#E4F1EE;--teal-line:#B6D9D0;
+    --red:#A6342E;--red-bg:#FAEBEA;--green:#0E6B4F;--green-bg:#E6F2EC;
+    --amber:#8A560A;--amber-bg:#FAF1DF;--amber-line:#E3C284;
+    --code-bg:#14171F;--code-ink:#E6E9F1;--code-com:#6E7590;--code-key:#8FB7FF;--code-str:#8FD6A9;--code-num:#E7B173;
+    --rule:#DBDFE7;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--paper);color:var(--ink);
+    font-family:"Newsreader",Georgia,serif;font-size:13px;line-height:1.42;}
+  .sheet{max-width:820px;margin:0 auto;padding:20px 22px 34px;}
+  header{display:flex;justify-content:space-between;align-items:baseline;
+    border-bottom:2px solid var(--ink);padding-bottom:8px;margin-bottom:12px;}
+  h1{font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:1.25rem;margin:0;letter-spacing:-.01em;}
+  header .sub{font-family:"Space Grotesk",sans-serif;font-size:.72rem;color:var(--teal);font-weight:600;}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .full{grid-column:1 / -1;}
+  .panel{background:var(--card);border:1px solid var(--rule);border-radius:8px;padding:10px 12px;}
+  .panel h2{font-family:"Space Grotesk",sans-serif;font-size:.82rem;font-weight:600;
+    color:var(--teal-deep);margin:0 0 6px;letter-spacing:.01em;}
+  var{font-style:italic;}
+  code{font-family:"JetBrains Mono",monospace;font-size:.82em;background:var(--teal-tint);
+    color:var(--teal-deep);padding:0 3px;border-radius:3px;}
+  pre{background:var(--code-bg);color:var(--code-ink);border-radius:6px;padding:9px 10px;margin:6px 0 0;
+    font-family:"JetBrains Mono",monospace;font-size:.72rem;line-height:1.5;overflow-x:auto;white-space:pre;}
+  pre .c{color:var(--code-com);}pre .k{color:var(--code-key);}pre .s{color:var(--code-str);}pre .num{color:var(--code-num);}
+  table{width:100%;border-collapse:collapse;font-size:.8rem;}
+  th,td{border:1px solid var(--rule);padding:5px 7px;text-align:left;vertical-align:top;}
+  th{background:var(--teal-tint);color:var(--teal-deep);font-family:"Space Grotesk",sans-serif;font-weight:600;font-size:.72rem;}
+  td code{background:#EEF1F5;color:var(--ink);}
+  .fx{font-size:.9rem;background:var(--teal-tint);border-radius:5px;padding:6px 9px;margin:5px 0;}
+  .mini{border-collapse:collapse;width:100%;font-family:"Space Grotesk",sans-serif;font-size:.72rem;}
+  .mini td{border:1px solid var(--rule);padding:6px;text-align:center;}
+  .mini .lbl{background:#F0F2F5;font-weight:600;text-align:left;}
+  .mini .err{background:var(--red-bg);color:var(--red);font-weight:600;}
+  .mini .ok{background:var(--green-bg);color:var(--green);font-weight:600;}
+  ul{margin:5px 0 0;padding-left:1.05rem;}
+  li{margin:2px 0;}
+  .trap{background:var(--amber-bg);border-color:var(--amber-line);}
+  .trap h2{color:var(--amber);}
+  .fill{background:var(--teal-tint);border-bottom:1px solid var(--teal);padding:0 1.4em;border-radius:2px;}
+  .tmpl{font-size:.82rem;line-height:1.6;}
+  @media print{body{background:#fff;font-size:10.5px;}.sheet{padding:0;max-width:100%;}
+    .panel{break-inside:avoid;}pre{border:1px solid #ccc;}}
+</style>
+</head>
+<body>
+<div class="sheet">
+  <header>
+    <h1>HT1 · Foundations &amp; One-Sample</h1>
+    <span class="sub">DATA 602 · QUICK CARD</span>
+  </header>
+
+  <div class="grid">
+
+    <div class="panel">
+      <h2>Which test?</h2>
+      <table>
+        <tr><th>Situation</th><th>R call</th></tr>
+        <tr><td>Proportion <var>p</var>, 1 sample</td><td><code>binom.test(x,n,p=p0,alternative=)</code></td></tr>
+        <tr><td>Mean <var>μ</var>, Normal-ish (check QQ)</td><td><code>t.test(~y,mu=mu0,alternative=,data=)</code></td></tr>
+        <tr><td>Mean <var>μ</var>, off the QQ line</td><td>Bootstrap the mean → percentile CI</td></tr>
+        <tr><td>Spread <var>σ²</var></td><td>Chi-square (Sept 3 sheet)</td></tr>
+      </table>
+    </div>
+
+    <div class="panel">
+      <h2>Decision grid</h2>
+      <table class="mini">
+        <tr><td class="lbl"></td><td>H₀ true</td><td>H₀ false</td></tr>
+        <tr><td class="lbl">Fail to reject</td><td class="ok">✓ 1−α</td><td class="err">Type II · β</td></tr>
+        <tr><td class="lbl">Reject</td><td class="err">Type I · α</td><td class="ok">Power · 1−β</td></tr>
+      </table>
+      <div class="fx"><var>α</var>=P(reject|H₀ true) · <var>β</var>=P(retain|H₀ false) · Power=1−<var>β</var></div>
+    </div>
+
+    <div class="panel">
+      <h2>Tail from wording</h2>
+      <table>
+        <tr><th>Says…</th><th>Hₐ</th></tr>
+        <tr><td>different / changed</td><td><var>θ</var> ≠ <var>θ₀</var> · two-tailed</td></tr>
+        <tr><td>increased / more / at least</td><td><var>θ</var> &gt; <var>θ₀</var> · right</td></tr>
+        <tr><td>decreased / less / at most</td><td><var>θ</var> &lt; <var>θ₀</var> · left</td></tr>
+      </table>
+      <p style="margin:6px 0 0;color:var(--ink-soft);">H₀ always carries <code>=</code>. Decide the tail <em>before</em> looking at data.</p>
+    </div>
+
+    <div class="panel">
+      <h2>Rule &amp; T-statistic</h2>
+      <div class="fx">Reject H₀ if <b>P-value &lt; α</b> (α = 0.05)</div>
+      <div class="fx"><var>T<sub>obs</sub></var> = (<var>X̄</var> − <var>μ₀</var>) / (<var>S</var>/√<var>n</var>), &nbsp; df = <var>n</var>−1</div>
+      <p style="margin:6px 0 0;color:var(--ink-soft);">P-value = P(data this extreme | H₀ true). <b>Not</b> P(H₀ true).</p>
+    </div>
+
+    <div class="panel full">
+      <h2>R — annotated one-liners</h2>
+      <pre><span class="k">binom.test</span>(x, n, p=p0, alternative=<span class="s">"less"</span>)   <span class="c"># x=successes, p0 under H0, alt = Ha direction</span>
+<span class="k">binom.test</span>(x, n, ci.method=<span class="s">"plus4"</span>)$conf     <span class="c"># plus-4 CI (already adjusted — don't re-add +2/+4)</span>
+<span class="k">t.test</span>(~y, mu=mu0, alternative=<span class="s">"greater"</span>, data=df) <span class="c"># mu0 under H0; formula form</span>
+<span class="k">favstats</span>(~y, data=df)                        <span class="c"># mean, sd, n → build T_obs by hand</span>
+<span class="k">pbinom</span>(q, n, p)        <span class="c"># P(X<=q).  Right tail: 1 - pbinom(q-1, n, p)   [mind the -1]</span>
+<span class="k">pt</span>(t, df)  <span class="c"># P(T<=t).  Right tail: 1 - pt(t, df).  Two-sided (T>0): *2</span></pre>
+    </div>
+
+    <div class="panel full">
+      <h2>Conclusion sentence — fill in</h2>
+      <p class="tmpl">P-value = <span class="fill"></span> (vs α=0.05) → we <span class="fill"></span> H₀. The data <span class="fill"></span> provide sufficient evidence that <span class="fill"></span> (Hₐ in context). If H₀ were true, a repeat sample gives evidence this strong ~<span class="fill"></span>% of the time. <em>(Significance ≠ practical importance.)</em></p>
+    </div>
+
+    <div class="panel full trap">
+      <h2>Traps — scan before you submit</h2>
+      <ul>
+        <li><b>σ vs σ/√n</b> — single obs uses σ; a mean uses σ/√n (pnorm bait).</li>
+        <li><b>Right-tail off-by-one</b> — P(X≥q)=1−pbinom(<b>q−1</b>,n,p).</li>
+        <li><b>plus4 double-add</b> — ci.method="plus4" already adjusted.</li>
+        <li><b>Tail count</b> — one vs two tails from wording; two-sided (T&gt;0)=right×2.</li>
+        <li><b>pchisq</b> — uses population σ + df, not sample S.</li>
+        <li><b>P-value</b> — P(data|H₀), never P(H₀|data).</li>
+      </ul>
+    </div>
+
+  </div>
+</div>
+</body>
+</html>

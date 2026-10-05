@@ -1,0 +1,979 @@
+<!-- ======================= prop-one ======================= -->
+<template data-tool="prop-one" data-tab="workflow">
+<h2>Signals that point here</h2>
+<div class="signal-grid">
+  <div class="box">
+    <p class="box-label">Question wording</p>
+    <ul>
+      <li>“What proportion of all ___ …?” with a yes/no answer per person.</li>
+      <li>“Has support increased from 38%?”, “Is the die weighted against a six?” (a claimed p₀)</li>
+      <li>“1290 of 1518 said yes.”</li>
+    </ul>
+  </div>
+  <div class="box">
+    <p class="box-label">Data layout</p>
+    <p>A count of successes X out of n trials, or one column of 0s and 1s (then X = <code>sum()</code> of the column).</p>
+  </div>
+</div>
+
+<h2>Conditions and how to check them</h2>
+<ol>
+  <li><b>One random sample of n independent yes/no outcomes</b>, each with the same chance p of a yes. Then the count X is Binomial(n, p). This comes from how the data were collected; R cannot check it.</li>
+  <li><b>The exact binomial test needs nothing more</b>: it uses the Binomial distribution itself.</li>
+  <li><b>The plus-four CI uses the Normal approximation.</b> It behaves well even for modest n and p near 0 or 1, which is why the notes prefer it to the plain Wald interval. The Sept 8 notes give the rule for the Normal approximation of \(\hat p\): \(np \ge 10\) and \(n(1-p) \ge 10\). With \(\hat p\) in place of p these are just the number of successes X and failures n − X.
+    <div class="chunk">
+<pre data-script="1 · Data and the size check"><code class="r">library(mosaic)                       # mosaic's binom.test has the ci.method argument
+x_regulate = 1290                     # successes: said AI should be regulated (Sept 8)
+n_cdn = 1518                          # sample size
+c(x_regulate, n_cdn - x_regulate)     # successes and failures: both should be at least 10</code></pre>
+<pre class="out" data-out>[1] 1290  228</pre>
+<p class="read"><b>Read:</b> 1290 successes and 228 failures, both far above 10. The Normal approximation is fine.</p>
+    </div>
+  </li>
+</ol>
+
+<h2 id="ci">Confidence interval (plus-four)</h2>
+<ol class="steps">
+  <li><b>Add 2 successes and 2 failures</b>: \(\tilde p = \dfrac{X + 2}{n + 4}\).
+    <div class="chunk">
+<pre data-script="2 · Plus-four estimate"><code class="r">phat_regulated = (x_regulate + 2) / (n_cdn + 4)   # (X + 2)/(n + 4)
+phat_regulated</code></pre>
+<pre class="out" data-out>[1] 0.848883</pre>
+<p class="read"><b>Read:</b> \(\tilde p = 0.8489\), a touch below \(\hat p = 1290/1518 = 0.8498\): the +2/+4 pulls the estimate toward 0.5.</p>
+    </div>
+  </li>
+  <li><b>Multiplier</b> \(z_{1-\alpha/2}\) = <code>qnorm(1 - alpha/2)</code>; 1.96 for 95%.
+    <div class="chunk" data-anchor="r-ai">
+<pre data-script="3 · z multiplier"><code class="r">qnorm(0.975)          # 1 − α/2 = 0.975 for 95% confidence</code></pre>
+<pre class="out" data-out>[1] 1.959964</pre>
+<p class="read"><b>Read:</b> \(z_{0.975} = 1.96\).</p>
+    </div>
+  </li>
+  <li><b>Compute</b>
+    \[\tilde p \pm z_{1-\alpha/2}\sqrt{\frac{\tilde p(1-\tilde p)}{n+4}}\]
+    <div class="chunk">
+<pre data-script="4 · Plus-four CI by hand"><code class="r">moe2 = qnorm(0.975) *                                         # z multiplier
+  sqrt(phat_regulated * (1 - phat_regulated) / (n_cdn + 4))   # SE uses n + 4
+moe2                                                          # margin of error
+c(phat_regulated - moe2, phat_regulated + moe2)               # lower, upper</code></pre>
+<pre class="out" data-out>[1] 0.01799373
+[1] 0.8308893 0.8668768</pre>
+<p class="read"><b>Read:</b> margin of error 0.0180; the interval is the second line, 0.8309 to 0.8669.</p>
+    </div>
+  </li>
+  <li><b>Check it with one call.</b> <code>binom.test</code> with <code>ci.method = "Plus4"</code> takes the raw x and n and does the +2/+4 itself.
+    <div class="chunk" data-anchor="r-binom">
+<pre data-script="5 · The same interval in one call"><code class="r">binom.test(x_regulate,          # x: raw count of successes (no +2)
+           n_cdn,               # n: raw sample size (no +4)
+           ci.method = "Plus4", # the argument name is ci.method
+           conf.level = 0.95)$conf</code></pre>
+<pre class="out" data-out>[1] 0.8308893 0.8668768
+attr(,"conf.level")
+[1] 0.95
+attr(,"method")
+[1] "plus4"</pre>
+<p class="read"><b>Read:</b> the first line, 0.8309 to 0.8669, the same as by hand. <code>"plus4"</code> at the bottom confirms which interval you got.</p>
+    </div>
+    <p class="note">Two near-identical alternatives from the notes: <code>binom.confint(1290, 1518, method = "agresti-coull")</code> (binom package) gives 0.8309 to 0.8669, using z² instead of 4; <code>prop.test(1290, 1518, correct = FALSE)$conf</code> gives the Wilson interval, 0.8309 to 0.8669. Leave out <code>correct = FALSE</code> and prop.test adds a continuity correction (0.8306 to 0.8672).</p>
+  </li>
+  <li><b>Interpret</b> as a range of plausible values for p, in context.</li>
+</ol>
+
+<div class="box example">
+  <p class="box-label">Sept 8 · CI · Canadians who want AI regulated</p>
+  <p>X = 1290 of n = 1518. \(\tilde p = 1292/1522 = 0.8489\); margin of error 0.0180.</p>
+  <p>95% CI for p: 0.8309 to 0.8669. Between about 83% and 87% of all Canadian adults hold this view.</p>
+</div>
+
+<h2 id="test">Exact binomial test</h2>
+<ol class="steps">
+  <li><b>Write H₀ and Hₐ about p</b> from the wording; the claim with the equality goes in H₀. Decide one- or two-sided now, from the question, not from the data.</li>
+  <li><b>Test statistic</b>: the count \(X_{obs}\). Under H₀, \(X \sim \text{Binomial}(n, p_0)\).</li>
+  <li><b>P-value as a probability</b>: right-tailed \(P(X \ge X_{obs} \mid p_0)\); left-tailed \(P(X \le X_{obs} \mid p_0)\); two-tailed: use <code>binom.test</code>.</li>
+  <li><b>Compute</b>: \(P(X \ge k)\) is <code>1 - pbinom(k - 1, n, p0)</code>; \(P(X \le k)\) is <code>pbinom(k, n, p0)</code>.
+    <div class="chunk">
+<pre data-script="6 · Die: left-tailed P-value"><code class="r">pbinom(13, 100, 1/6)               # P(X ≤ 13 | p = 1/6): left tail, no off-by-one
+
+binom.test(13, 100,                # x and n
+           p = 1/6,                # p0 from H0
+           alternative = "less")$p.value   # HA: p &lt; 1/6</code></pre>
+<pre class="out" data-out>[1] 0.2000052
+[1] 0.2000052</pre>
+<p class="read"><b>Read:</b> both lines give P = 0.2000.</p>
+    </div>
+    <div class="chunk">
+<pre data-script="7 · Sales tax: right-tailed P-value"><code class="r">1 - pbinom(13, 30, 0.38)           # P(X ≥ 14) = 1 − P(X ≤ 13): note the 13, not 14
+sum(dbinom(14:30, 30, 0.38))       # the same, adding P(X = 14) + … + P(X = 30)</code></pre>
+<pre class="out" data-out>[1] 0.2133279
+[1] 0.2133279</pre>
+<p class="read"><b>Read:</b> both lines give P = 0.2133.</p>
+    </div>
+  </li>
+  <li><b>Decide and conclude in context.</b> A CI can back up the verdict: for the die, the plus-four interval should contain 1/6 = 0.1667 if we fail to reject.
+    <div class="chunk">
+<pre data-script="8 · Die: plus-four CI as a check"><code class="r">binom.test(13, 100,                # raw x and n
+           ci.method = "Plus4")$conf   # plus-four interval for P(six)</code></pre>
+<pre class="out" data-out>[1] 0.07670979 0.21175175
+attr(,"conf.level")
+[1] 0.95
+attr(,"method")
+[1] "plus4"</pre>
+<p class="read"><b>Read:</b> 0.0767 to 0.2118. It contains 1/6, which agrees with failing to reject H₀.</p>
+    </div>
+  </li>
+</ol>
+
+<div class="box example" data-anchor="ex-die">
+  <p class="box-label">Sept 15 · Test · is the die weighted against a six?</p>
+  <p>\(\mathrm{H_0}: p = 1/6\) against \(\mathrm{H_A}: p &lt; 1/6\). 13 sixes in 100 rolls. Under H₀, E(X) = 16.67.</p>
+  <p>P-value \(= P(X \le 13 \mid p = 1/6) = 0.2000\). Not below 0.05: we fail to reject H₀. These data do not provide sufficient evidence that the die is weighted against a six. The plus-four CI for p is 0.0767 to 0.2118, which contains 1/6.</p>
+</div>
+<div class="box example" data-anchor="ex-pst">
+  <p class="box-label">Sept 15 · Test · has support for a provincial sales tax risen above 38%?</p>
+  <p>\(\mathrm{H_0}: p \le 0.38\) against \(\mathrm{H_A}: p > 0.38\). 14 of 30 support.</p>
+  <p>P-value \(= P(X \ge 14 \mid p = 0.38) = 1 - P(X \le 13) = 0.2133\). Not below 0.05: these data do not provide sufficient evidence that support has risen above 38%.</p>
+</div>
+
+<h2>Conclusion templates</h2>
+<div class="box tmpl">
+  <p class="box-label">Confidence interval</p>
+  <p>We are <span class="blank">95</span>% confident that the proportion of all <span class="blank">population</span> who <span class="blank">attribute</span> is between <span class="blank">lower</span> and <span class="blank">upper</span>.</p>
+  <p class="box-label">Meaning of the P-value</p>
+  <p>If H₀ were true (p = <span class="blank">p₀</span>), the probability that another random sample of <span class="blank">n</span> would give <span class="blank">X_obs</span> or a count even further in the direction of Hₐ is <span class="blank">P</span>.</p>
+  <p class="box-label">Decision</p>
+  <p>Since the P-value of <span class="blank">P</span> is <span class="blank">less than / not less than</span> α, we <span class="blank">reject / fail to reject</span> H₀. These data <span class="blank">provide / do not provide sufficient</span> evidence that the proportion of all <span class="blank">population</span> who <span class="blank">attribute</span> is <span class="blank">more than / less than / different from</span> <span class="blank">p₀</span>.</p>
+</div>
+
+<h2>Traps</h2>
+<div class="box traps">
+  <p class="box-label">Watch for these</p>
+  <ul>
+    <li><b>Right tails are off by one.</b> \(P(X \ge q) = 1 - \) <code>pbinom(q - 1, n, p)</code>: \(P(X \ge 14)\) is <code>1 - pbinom(13, n, p)</code>, not <code>pbinom(14, …)</code>. Left tails are not: \(P(X \le 13)\) = <code>pbinom(13, …)</code>.</li>
+    <li><b>Don’t add the +2/+4 twice.</b> <code>binom.test(x, n, ci.method = "Plus4")</code> takes the raw x and n and adjusts them itself. Add +2/+4 only when you compute \(\tilde p\) by hand.</li>
+    <li><b>It is <code>ci.method</code>, not <code>method</code>.</b> The wrong name gives a different interval without any warning.</li>
+    <li><b>Use p₀ from H₀ in the test</b>, not the sample proportion.</li>
+    <li><b>Tails come from the wording</b>, decided before you look at the data.</li>
+    <li><b>Verdict and P-value wording</b>: a small P-value means reject H₀. Never “accept H₀”; failing to reject does not show H₀ is true. The P-value sentence says “if H₀ were true” and “at least as extreme”.</li>
+  </ul>
+</div>
+</template>
+
+<template data-tool="prop-one" data-tab="r">
+<p class="lead">The script computes the Sept 8 plus-four interval for the AI survey (1290 of 1518) and the Sept 15 exact binomial P-values for the die (13 sixes in 100) and the sales-tax poll (14 of 30), from the numbers typed in the notes.</p>
+<div data-full-script></div>
+
+<h2>Function notes</h2>
+<pre><code class="r">qnorm(0.975)            # p: the area to the LEFT of the cut-off, 1 − α/2</code></pre>
+<p>Returns the z multiplier. For 90%, 95%, 99% use 0.95, 0.975, 0.995.</p>
+
+<pre><code class="r">binom.test(1290,                # x: raw number of successes
+           1518,                # n: raw number of trials
+           ci.method = "Plus4", # interval type; "Plus4" = Agresti-Coull plus-four
+           conf.level = 0.95)   # 1 − α</code></pre>
+<p>The <code>ci.method</code> argument belongs to mosaic’s version of <code>binom.test</code>, so load mosaic first. Without <code>ci.method</code>, mosaic returns the Score (Wilson) interval.</p>
+
+<pre><code class="r">binom.test(13,                  # x: observed count
+           100,                 # n
+           p = 1/6,             # p0 from H0
+           alternative = "less")  # "less", "greater" or "two.sided", from HA</code></pre>
+<p>The exact test. Its P-value is the Binomial tail probability, the same number <code>pbinom</code> gives.</p>
+
+<pre><code class="r">pbinom(13,                      # q: P(X ≤ q), the left tail including q
+       100,                     # size: n
+       1/6)                     # prob: p0</code></pre>
+<p>Always the left tail, including q itself. For a right tail \(P(X \ge q)\) use <code>1 - pbinom(q - 1, n, p0)</code>.</p>
+
+<pre><code class="r">dbinom(14:30,                   # x: one value or a range of values
+       30,                      # size: n
+       0.38)                    # prob: p0</code></pre>
+<p>The probability of each single count. Wrap in <code>sum()</code> to add a tail.</p>
+
+<pre><code class="r">prop.test(1290,                 # x
+          1518,                 # n
+          correct = FALSE)$conf # no continuity correction: the Wilson interval</code></pre>
+<p>The Wilson (score) interval, almost the same as plus-four for large n.</p>
+
+<h2>Pulling out the numbers</h2>
+<pre><code class="r">ai = binom.test(1290, 1518, ci.method = "Plus4", conf.level = 0.95)
+ai$conf.int      # the interval
+ai$estimate      # the raw p-hat = X/n, NOT the plus-four p-tilde</code></pre>
+<pre class="out">[1] 0.8308893 0.8668768
+attr(,"conf.level")
+[1] 0.95
+attr(,"method")
+[1] "plus4"
+probability of success
+             0.8498024 </pre>
+<pre><code class="r">die = binom.test(13, 100, p = 1/6, alternative = "less")
+die$p.value      # the P-value
+die$statistic    # the observed count X</code></pre>
+<pre class="out">[1] 0.2000052
+number of successes
+                 13 </pre>
+<p class="note"><code>$conf</code> works as a short form of <code>$conf.int</code>, as in the notes.</p>
+</template>
+
+<template data-tool="prop-one" data-tab="theory">
+<h2>The idea</h2>
+<p>Code each person as 1 (has the attribute) or 0. The count X of 1s in n independent trials is Binomial(n, p), and \(\hat p = X/n\) is the mean of the 0s and 1s, so it behaves like any sample mean: centred on p, with spread shrinking like \(1/\sqrt n\).</p>
+<p>Symbols: p is the population proportion, p₀ its value under H₀, X the number of successes, n the number of trials, \(\hat p = X/n\), \(\tilde p = (X+2)/(n+4)\).</p>
+
+<h2>The exact test</h2>
+<p>If H₀ is true, X is exactly Binomial(n, p₀). There is nothing to approximate: the P-value adds up the Binomial probabilities of the observed count and every count further toward Hₐ. For the die,</p>
+\[P(X \le 13 \mid p = \tfrac16) = \sum_{x=0}^{13}\binom{100}{x}\left(\tfrac16\right)^x\left(\tfrac56\right)^{100-x} = 0.2000\]
+
+<h2 data-anchor="wilson">The interval: from the pivot to plus-four</h2>
+<p>For large n the CLT gives the pivot</p>
+\[\frac{\hat p - p}{\sqrt{p(1-p)/n}} \sim N(0, 1)\]
+<p>p appears in the denominator too, so solving \(|\text{pivot}| \le z\) for p means solving a quadratic. Its solution is the Wilson (score) interval, the long formula in the Sept 8 notes and what <code>prop.test(x, n, correct = FALSE)</code> returns. Its centre is not \(\hat p\) but</p>
+\[\frac{X + z^2/2}{n + z^2}\]
+<p>With z = 1.96, \(z^2 \approx 4\), so the centre is about \((X+2)/(n+4)\): add two successes and two failures. Agresti and Coull’s idea is to use that centre in the simple Wald-style formula, which gives the plus-four interval. <span class="src-inline">New — check me</span> on the quadratic.</p>
+
+<h2>Why not just \(\hat p \pm z\sqrt{\hat p(1-\hat p)/n}\)?</h2>
+<p>That Wald interval is centred at \(\hat p\) and is too narrow when p is near 0 or 1. The Sept 8 notes give the two reasons to prefer plus-four: a tighter interval for the same n and confidence, and no negative lower bound when the true proportion is small.</p>
+</template>
+
+<!-- ======================= prop-boot ======================= -->
+<template data-tool="prop-boot" data-tab="workflow">
+<h2>Signals that point here</h2>
+<div class="signal-grid">
+  <div class="box">
+    <p class="box-label">Question wording</p>
+    <ul>
+      <li>“Compute a 95% bootstrap percentile confidence interval for p.”</li>
+      <li>“Using 1000 bootstraps …” with yes/no data.</li>
+    </ul>
+  </div>
+  <div class="box">
+    <p class="box-label">Data layout</p>
+    <p>A 0/1 vector. If you only have the count, build the vector: X ones and n − X zeros.</p>
+  </div>
+</div>
+
+<h2>Conditions and how to check them</h2>
+<ol>
+  <li><b>One random sample of yes/no outcomes</b> that is a fair picture of the population. This comes from the design; R cannot check it.</li>
+  <li><b>No Normal approximation needed.</b> With very few yes (or no) answers the bootstrap distribution is lumpy; the interval is then rough. The <code>table()</code> in step 1 shows the two counts.</li>
+</ol>
+
+<h2>Steps</h2>
+<ol class="steps">
+  <li><b>Build the 0/1 vector</b> with exactly X ones and n − X zeros, and check <code>table()</code> and <code>length()</code>.
+    <div class="chunk">
+<pre data-script="1 · Data"><code class="r">library(mosaic)          # qdata(), favstats(), shuffle()
+library(ggplot2)         # the histogram
+
+userofmari = c(0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 1, 0,
+               0, 0, 0, 0, 0, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0,
+               0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0,
+               1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0,
+               1, 1, 0, 0, 0, 0, 0, 0, 0)   # 1 = used marijuana (Sept 8)
+table(userofmari)        # counts of 0s and 1s
+length(userofmari)       # n
+mean(userofmari)         # p-hat: the mean of 0s and 1s</code></pre>
+<pre class="out" data-out>userofmari
+ 0  1 
+86 23 
+[1] 109
+[1] 0.2110092</pre>
+<p class="read"><b>Read:</b> 86 zeros and 23 ones, n = 109, \(\hat p = 0.2110\).</p>
+    </div>
+    <p>Only have a count or a percentage? Build the vector from it (Sept 8, Time to Play 3):</p>
+    <div class="chunk">
+<pre data-script="2 · A vector from a count"><code class="r">n_healthcare = 1001
+x_success = floor(0.71 * n_healthcare)                     # 710 ones
+x_failure = n_healthcare - x_success                       # 291 zeros
+senhc = shuffle(c(rep(0, x_failure), rep(1, x_success)))   # order doesn't matter for a bootstrap
+length(senhc)                                              # check: n
+sum(senhc)                                                 # check: X</code></pre>
+<pre class="out" data-out>[1] 1001
+[1] 710</pre>
+<p class="read"><b>Read:</b> 1001 values, 710 of them ones. If <code>length()</code> is not n, the <code>rep()</code> counts are wrong.</p>
+    </div>
+  </li>
+  <li><b>Resample n values with replacement</b>, compute the proportion of 1s (<code>mean()</code>), and store it. Repeat B times.
+    <div class="chunk">
+<pre data-script="3 · Bootstrap loop"><code class="r">set.seed(109929)                           # the seed from the Sept 1 notes
+N_bootstraps = 1000                        # B, the number of resamples
+phats_mariuse = numeric(N_bootstraps)      # storage for B proportions
+for(i in 1:N_bootstraps){
+  temp.data = sample(userofmari,           # the 0/1 vector
+                     length(userofmari),   # resample size n = 109, not B
+                     replace = TRUE)       # or resample(userofmari)
+  phats_mariuse[i] = mean(temp.data)       # [i]: store this round's proportion
+}
+boot_phat.df = data.frame(phats_mariuse)
+favstats(~ phats_mariuse, data = boot_phat.df)</code></pre>
+<pre class="out" data-out>        min        Q1    median        Q3       max      mean         sd    n
+ 0.08256881 0.1834862 0.2110092 0.2385321 0.3486239 0.2111651 0.03866564 1000
+ missing
+       0</pre>
+<p class="read"><b>Read:</b> the mean of the 1000 bootstrap proportions sits near \(\hat p = 0.211\), and their sd (about 0.039) is close to \(\sqrt{0.211 \times 0.789/109} = 0.039\). Without the seed your numbers will differ slightly.</p>
+    </div>
+  </li>
+  <li><b>Plot</b> the B proportions as a density histogram (binwidth 0.01 works well).
+    <div class="chunk">
+<pre data-script="4 · Histogram"><code class="r">ggplot(boot_phat.df, aes(x = phats_mariuse, y = after_stat(density))) +
+  geom_histogram(col = "red", fill = "sky blue", binwidth = 0.01) +   # bars 0.01 wide
+  geom_vline(xintercept = mean(userofmari), col = "purple") +         # the observed p-hat
+  xlab("Values of the Bootstrap Sample Proportion") +
+  ylab("Density")</code></pre>
+<p class="read"><b>Read:</b> a roughly bell-shaped set of spikes centred on the purple line at 0.211. Gaps between bars are normal here: a proportion out of 109 can only take the values 0, 1/109, 2/109, ….</p>
+    </div>
+  </li>
+  <li><b>Take the percentiles</b> at α/2 and 1 − α/2 with <code>qdata()</code>.
+    <div class="chunk">
+<pre data-script="5 · Percentile interval"><code class="r">qdata(~ phats_mariuse,           # the column of bootstrap proportions
+      c(0.025, 0.975),           # α/2 and 1 − α/2 for 95%
+      data = boot_phat.df)</code></pre>
+<pre class="out" data-out>     2.5%     97.5% 
+0.1376147 0.2935780 </pre>
+<p class="read"><b>Read:</b> 0.1376 to 0.2936, the notes’ interval. Without the seed your numbers will differ slightly, most at the upper end because the distribution is lumpy.</p>
+    </div>
+  </li>
+  <li><b>Interpret in context</b>, and compare with the plus-four interval.
+    <div class="chunk">
+<pre data-script="6 · Compare: plus-four"><code class="r">binom.test(23, 109,                  # raw x and n (no +2/+4)
+           ci.method = "Plus4")$conf # plus-four interval</code></pre>
+<pre class="out" data-out>[1] 0.1447072 0.2977707
+attr(,"conf.level")
+[1] 0.95
+attr(,"method")
+[1] "plus4"</pre>
+<p class="read"><b>Read:</b> 0.1447 to 0.2978, close to the bootstrap interval.</p>
+    </div>
+  </li>
+</ol>
+
+<h2>Worked example from the notes</h2>
+<div class="box example" data-anchor="ex-mari">
+  <p class="box-label">Sept 8 · first-year students who used marijuana</p>
+  <p>23 of 109 students, \(\hat p = 0.2110\).</p>
+  <p>The notes’ 1000-resample run gives 0.1376 to 0.2936 (the steps above reproduce it with <code>set.seed(109929)</code>). The plus-four interval is 0.1447 to 0.2978.</p>
+</div>
+
+<h2>More examples from the notes (Sept 15), corrected</h2>
+<p>The die example: 13 sixes in 100 rolls. Here the 0/1 values are drawn with the observed chances instead of resampling a stored vector; it comes to the same thing.</p>
+<div class="chunk" data-anchor="r-die">
+<pre data-script="7 · Die bootstrap"><code class="r">set.seed(2026)                                     # no seed printed in the notes
+sampleprop = numeric(1000)                         # B = 1000
+for(i in 1:1000){
+  sampleprop[i] = mean(sample(c(0, 1),             # outcomes: not six, six
+                              100,                 # n = 100 rolls
+                              prob = c(87, 13)/100,  # P(not six), P(six) from the data
+                              replace = TRUE))
+}
+qdata(~ sampleprop, c(0.025, 0.975), data = data.frame(sampleprop))</code></pre>
+<pre class="out" data-out> 2.5% 97.5% 
+ 0.07  0.20 </pre>
+<p class="read"><b>Read:</b> about 0.07 to 0.20; the notes printed 0.07 to 0.21 from their version. Your numbers will differ slightly without the seed.</p>
+</div>
+<p>The sales-tax example: 14 of 30 support. Build the vector with 30 − 14 = 16 zeros.</p>
+<div class="chunk" data-anchor="r-pst">
+<pre data-script="8 · Sales-tax vector"><code class="r">pstsurveydata = shuffle(c(rep(0, 30 - 14), rep(1, 14)))   # 16 zeros, 14 ones
+length(pstsurveydata)                                      # check: 30
+sum(pstsurveydata)                                         # check: 14</code></pre>
+<pre class="out" data-out>[1] 30
+[1] 14</pre>
+<p class="read"><b>Read:</b> 30 values with 14 ones, matching the survey.</p>
+</div>
+
+<h2>Conclusion template</h2>
+<div class="box tmpl">
+  <p>Based on <span class="blank">B</span> bootstrap resamples, we are <span class="blank">95</span>% confident that the proportion of all <span class="blank">population</span> who <span class="blank">attribute</span> is between <span class="blank">lower</span> and <span class="blank">upper</span>.</p>
+</div>
+
+<h2>Traps</h2>
+<div class="box traps">
+  <p class="box-label">Watch for these</p>
+  <ul>
+    <li><b>n is not B.</b> Resample size = the sample’s own n (109); B = the number of resamples (1000).</li>
+    <li><b>Build the vector with the right counts.</b> <code>c(rep(0, n - x), rep(1, x))</code>; check that <code>length()</code> is n. Two of the notes’ examples get this wrong (the Sept 15 examples above).</li>
+    <li><b><code>resample()</code> or <code>replace = TRUE</code></b>; <code>shuffle()</code> only reorders.</li>
+    <li><b>Store with <code>[i]</code></b> inside the loop, or every round overwrites the last.</li>
+    <li><b>A bootstrap does not give a P-value for H₀.</b> It does not assume H₀; for a test, use the exact binomial test.</li>
+  </ul>
+</div>
+</template>
+
+<template data-tool="prop-boot" data-tab="r">
+<p class="lead">The script runs the Sept 8 marijuana bootstrap (23 of 109 students, 1000 resamples), builds the Sept 8 health-care vector from a count, and runs the corrected Sept 15 die and sales-tax pieces, all on data typed in the notes.</p>
+<div data-full-script></div>
+
+<h2>Function notes</h2>
+<pre><code class="r">sample(userofmari,              # x: the 0/1 vector to draw from
+       length(userofmari),      # size: n, the sample's own size
+       replace = TRUE)          # with replacement: a bootstrap resample</code></pre>
+<p>One bootstrap resample. <code>resample(userofmari)</code> (mosaic) does the same in one word.</p>
+
+<pre><code class="r">sample(c(0, 1),                 # x: the possible outcomes
+       100,                     # size: n
+       prob = c(87, 13)/100,    # chance of each outcome, same order as x
+       replace = TRUE)</code></pre>
+<p>Draws 0/1 values with set chances. The probabilities must match the data (87 and 13 here); R rescales whatever you give it without a warning.</p>
+
+<pre><code class="r">c(rep(0, n - x),                # n − x zeros
+  rep(1, x))                    # x ones</code></pre>
+<p>Builds the 0/1 vector from a count. Wrap in <code>shuffle()</code> if you want the order mixed; the bootstrap doesn’t need it.</p>
+
+<pre><code class="r">qdata(~ phats_mariuse,          # formula: ~ column
+      c(0.025, 0.975),          # the two percentiles: α/2 and 1 − α/2
+      data = boot_phat.df)      # data frame holding the column</code></pre>
+<p>The percentile cut-offs. For 98% use <code>c(0.01, 0.99)</code>; for 90% use <code>c(0.05, 0.95)</code>.</p>
+
+<pre><code class="r">ggplot(boot_phat.df,                          # data frame
+       aes(x = phats_mariuse,                 # column to plot
+           y = after_stat(density))) +        # density, not counts, on the y axis
+  geom_histogram(col = "red",                 # bar outline
+                 fill = "sky blue",           # bar fill
+                 binwidth = 0.01)             # bar width, as the question says</code></pre>
+
+<h2>Pulling out the numbers</h2>
+<pre><code class="r">ci = qdata(~ phats_mariuse, c(0.025, 0.975), data = boot_phat.df)
+ci[[1]]          # lower bound
+ci[[2]]          # upper bound</code></pre>
+<pre class="out">[1] 0.1376147
+[1] 0.293578</pre>
+<p class="note">With <code>set.seed(109929)</code> before the loop, as in the script.</p>
+</template>
+
+<template data-tool="prop-boot" data-tab="theory">
+<h2>The idea</h2>
+<p>A proportion is a mean of 0s and 1s, so the bootstrap for p is the bootstrap for a mean applied to a 0/1 column. Resampling the 109 students with replacement imitates drawing a fresh class, and the spread of the resampled proportions imitates the spread of \(\hat p\).</p>
+<p>Symbols: n is the sample size, B the number of resamples, \(\hat p^*\) the proportion in one resample.</p>
+
+<h2>What it shows, and what it doesn’t</h2>
+<p>The B values of \(\hat p^*\) centre on the observed \(\hat p\), with a spread close to \(\sqrt{\hat p(1-\hat p)/n}\). The percentile interval is their middle 95%. Because \(\hat p^*\) can only take the values 0, 1/n, 2/n, …, the histogram is a set of spikes; with small n or extreme p the percentiles jump in steps.</p>
+<p>Nothing in the resampling assumes a value for p, so the bootstrap estimates p; it does not test a claimed p₀. That is why the notes call the bootstrap “P-value” of 0.70 in the sales-tax example less accurate than the exact binomial 0.2133: only the latter is computed assuming H₀.</p>
+</template>
+
+<!-- ======================= props-z ======================= -->
+<template data-tool="props-z" data-tab="workflow">
+<h2>Signals that point here</h2>
+<div class="signal-grid">
+  <div class="box">
+    <p class="box-label">Question wording</p>
+    <ul>
+      <li>“Is the proportion of 18–29 year-olds who … higher than the proportion of 30–44 year-olds?”</li>
+      <li>“Compute a 95% CI for \(p_M - p_F\).”</li>
+      <li>Two separate groups, a yes/no answer in each.</li>
+    </ul>
+  </div>
+  <div class="box">
+    <p class="box-label">Data layout</p>
+    <p>Two counts and two sample sizes (x₁ of n₁, x₂ of n₂), or a 2×2 table of counts.</p>
+  </div>
+</div>
+
+<h2>Conditions and how to check them</h2>
+<ol>
+  <li><b>Two independent random samples</b>, one from each population. This comes from the design; R cannot check it.</li>
+  <li><b>Normal approximation</b>: each group needs a fair number of yes and no answers. <span class="src-inline">New — check me</span> A common rule is at least 10 of each in each group, under the pooled \(\hat p\) for the test.
+    <div class="chunk">
+<pre data-script="1 · Data and the size check"><code class="r">library(mosaic)
+n_1829 = 344;  x_1829 = 76               # group 1: 18 to 29 (Sept 22)
+n_3044 = 424;  x_3044 = 51               # group 2: 30 to 44
+c(x_1829, n_1829 - x_1829,               # yes and no, group 1
+  x_3044, n_3044 - x_3044)               # yes and no, group 2</code></pre>
+<pre class="out" data-out>[1]  76 268  51 373</pre>
+<p class="read"><b>Read:</b> 76 and 268 yes/no in group 1, 51 and 373 in group 2. All far above 10.</p>
+    </div>
+  </li>
+</ol>
+
+<h2 id="ci">Confidence interval (plus-1/plus-2)</h2>
+<ol class="steps">
+  <li><b>Adjust each group</b>: \(\tilde p_1 = \dfrac{X_1+1}{n_1+2}\), \(\tilde p_2 = \dfrac{X_2+1}{n_2+2}\). Sept 15 example: 17 of 44 males, 9 of 56 females.
+    <div class="chunk">
+<pre data-script="2 · Plus-1/plus-2 estimates"><code class="r">ptilde_M = (17 + 1) / (44 + 2)           # males: (X1 + 1)/(n1 + 2)
+ptilde_F = (9 + 1) / (56 + 2)            # females: (X2 + 1)/(n2 + 2)
+c(ptilde_M, ptilde_F, ptilde_M - ptilde_F)</code></pre>
+<pre class="out" data-out>[1] 0.3913043 0.1724138 0.2188906</pre>
+<p class="read"><b>Read:</b> \(\tilde p_M = 0.3913\), \(\tilde p_F = 0.1724\), difference 0.2189.</p>
+    </div>
+  </li>
+  <li><b>Compute</b>
+    \[(\tilde p_1 - \tilde p_2) \pm z_{1-\alpha/2}\sqrt{\frac{\tilde p_1(1-\tilde p_1)}{n_1+2} + \frac{\tilde p_2(1-\tilde p_2)}{n_2+2}}\]
+    <div class="chunk">
+<pre data-script="3 · CI by hand"><code class="r">moe_MF = qnorm(0.975) *                                    # z for 95%
+  sqrt(ptilde_M * (1 - ptilde_M) / (44 + 2) +              # each SE uses n + 2
+       ptilde_F * (1 - ptilde_F) / (56 + 2))
+moe_MF
+c(ptilde_M - ptilde_F - moe_MF, ptilde_M - ptilde_F + moe_MF)</code></pre>
+<pre class="out" data-out>[1] 0.1712931
+[1] 0.04759749 0.39018362</pre>
+<p class="read"><b>Read:</b> margin of error 0.1713; the interval is 0.0476 to 0.3902.</p>
+    </div>
+    <p>The same interval with prop.test: give it the counts already +1 and the sizes already +2, and ask for a two-sided interval.</p>
+    <div class="chunk">
+<pre data-script="4 · CI with prop.test"><code class="r">prop.test(c(17 + 1, 9 + 1),              # each count + 1
+          c(44 + 2, 56 + 2),             # each size + 2
+          conf.level = 0.95,
+          correct = FALSE)$conf          # Sept 15, male vs female
+
+prop.test(c(x_1829 + 1, x_3044 + 1),     # Sept 22, political violence
+          c(n_1829 + 2, n_3044 + 2),
+          alternative = "two.sided",     # a two-sided interval
+          correct = FALSE)$conf</code></pre>
+<pre class="out" data-out>[1] 0.04759749 0.39018362
+attr(,"conf.level")
+[1] 0.95
+[1] 0.04674407 0.15421118
+attr(,"conf.level")
+[1] 0.95</pre>
+<p class="read"><b>Read:</b> male vs female 0.0476 to 0.3902 (same as by hand); political violence 0.0467 to 0.1542. Neither contains 0.</p>
+    </div>
+  </li>
+  <li><b>Interpret</b>; check whether 0 is inside.</li>
+</ol>
+
+<div class="box example">
+  <p class="box-label">Sept 15 · CI · marijuana use, male vs female students</p>
+  <p>17 of 44 males, 9 of 56 females. \(\tilde p_M = 18/46 = 0.3913\), \(\tilde p_F = 10/58 = 0.1724\).</p>
+  <p>95% CI for \(p_M - p_F\): 0.2189 ± 0.1713, so 0.0476 to 0.3902. The whole interval is above 0: male students’ proportion appears higher, by somewhere between about 5 and 39 percentage points.</p>
+</div>
+
+<h2 id="test" data-anchor="hyp">Pooled z-test</h2>
+<ol class="steps">
+  <li><b>Hypotheses</b>: H₀: \(p_1 \le p_2\), \(p_1 \ge p_2\) or \(p_1 = p_2\), with Hₐ \(p_1 > p_2\) (right-tailed), \(p_1 &lt; p_2\) (left-tailed) or \(p_1 \ne p_2\) (two-tailed). Pick the tail from the wording, before looking at the data.</li>
+  <li><b>Pool</b>: under H₀ the two groups share one proportion, estimated by
+    \[\hat p = \frac{X_1 + X_2}{n_1 + n_2}\]
+    <div class="chunk">
+<pre data-script="5 · Pooled proportion"><code class="r">pooled.phat = (x_1829 + x_3044) / (n_1829 + n_3044)   # all yes / all people
+pooled.phat</code></pre>
+<pre class="out" data-out>[1] 0.1653646</pre>
+<p class="read"><b>Read:</b> \(\hat p = 127/768 = 0.1654\).</p>
+    </div>
+  </li>
+  <li><b>Test statistic</b>
+    \[Z_{obs} = \frac{(\hat p_1 - \hat p_2) - 0}{\sqrt{\hat p(1-\hat p)\left(\dfrac{1}{n_1} + \dfrac{1}{n_2}\right)}}\]
+    <div class="chunk">
+<pre data-script="6 · Z by hand"><code class="r">phat_1829 = x_1829 / n_1829
+phat_3044 = x_3044 / n_3044
+phat_1829 - phat_3044                                       # observed difference
+z_obs = (phat_1829 - phat_3044 - 0) /                       # 0 = p1 − p2 under H0
+  sqrt(pooled.phat * (1 - pooled.phat) * (1/n_1829 + 1/n_3044))   # pooled SE
+z_obs</code></pre>
+<pre class="out" data-out>[1] 0.1006472
+[1] 3.733478</pre>
+<p class="read"><b>Read:</b> the difference is 0.1006 (0.2209 − 0.1203), and \(Z_{obs} = 3.7335\).</p>
+    </div>
+  </li>
+  <li><b>P-value</b>: \(P(Z \ge Z_{obs})\), \(P(Z \le Z_{obs})\), or \(2P(Z \ge |Z_{obs}|)\).
+    <div class="chunk">
+<pre data-script="7 · P-value"><code class="r">1 - pnorm(z_obs)                         # right tail, as in the notes
+pnorm(z_obs, lower.tail = FALSE)         # the same, safer for tiny tails</code></pre>
+<pre class="out" data-out>[1] 9.442671e-05
+[1] 9.442671e-05</pre>
+<p class="read"><b>Read:</b> P = 9.44 × 10⁻⁵ = 0.000094.</p>
+    </div>
+    <p>The same test with prop.test, on the raw counts:</p>
+    <div class="chunk">
+<pre data-script="8 · The same test with prop.test"><code class="r">pv.test = prop.test(c(x_1829, x_3044),   # raw counts of "yes" (no +1)
+                    c(n_1829, n_3044),   # raw sample sizes (no +2)
+                    alternative = "greater",   # HA: p1 &gt; p2
+                    correct = FALSE)     # no continuity correction
+pv.test
+sqrt(pv.test$statistic)                  # Z_obs = +sqrt(X-squared): + because phat1 − phat2 &gt; 0</code></pre>
+<pre class="out" data-out>
+	2-sample test for equality of proportions without continuity correction
+
+data:  c out of cx_1829 out of n_1829x_3044 out of n_3044
+X-squared = 13.939, df = 1, p-value = 9.443e-05
+alternative hypothesis: greater
+95 percent confidence interval:
+ 0.05560366 1.00000000
+sample estimates:
+   prop 1    prop 2 
+0.2209302 0.1202830 
+
+X-squared 
+ 3.733478 </pre>
+<p class="read"><b>Read:</b> X-squared = 13.939 and p-value = 9.443e-05, the same P as by hand. (The jumbled <code>data:</code> line is how mosaic’s prop.test prints; ignore it.) The last line turns χ² back into \(Z_{obs} = 3.7335\). Ignore the CI printed here: it is one-sided (step 2 of the CI above gives the two-sided one).</p>
+    </div>
+  </li>
+  <li><b>Decide and conclude in context.</b></li>
+</ol>
+
+<div class="box example" data-anchor="ex-violence">
+  <p class="box-label">Sept 22 · Test · views on political violence by age</p>
+  <p>\(\mathrm{H_0}: p_{18\text{–}29} \le p_{30\text{–}44}\) against \(\mathrm{H_A}: p_{18\text{–}29} > p_{30\text{–}44}\). 76 of 344 and 51 of 424 said yes. Pooled \(\hat p = 127/768 = 0.1654\).</p>
+  <p>\(Z_{obs} = \dfrac{0.2209 - 0.1203}{\sqrt{0.1654(0.8346)(1/344 + 1/424)}} = 3.7335\); P-value \(= P(Z \ge 3.7335) = 0.000094\).</p>
+  <p>We reject H₀: these data provide evidence that a higher proportion of 18–29 year-olds than 30–44 year-olds think political violence can be justified. 95% plus-1/plus-2 CI for the difference: 0.0467 to 0.1542.</p>
+</div>
+
+<h2>Conclusion templates</h2>
+<div class="box tmpl">
+  <p class="box-label">Confidence interval</p>
+  <p>We are <span class="blank">95</span>% confident that the proportion of all <span class="blank">population 1</span> who <span class="blank">attribute</span> minus the proportion of all <span class="blank">population 2</span> is between <span class="blank">lower</span> and <span class="blank">upper</span>.</p>
+  <p class="box-label">Decision</p>
+  <p>Since the P-value of <span class="blank">P</span> is <span class="blank">less than / not less than</span> α, we <span class="blank">reject / fail to reject</span> H₀. These data <span class="blank">provide / do not provide sufficient</span> evidence that the proportion of <span class="blank">population 1</span> who <span class="blank">attribute</span> is <span class="blank">higher / lower / different</span> than that of <span class="blank">population 2</span>.</p>
+</div>
+
+<h2>Traps</h2>
+<div class="box traps">
+  <p class="box-label">Watch for these</p>
+  <ul>
+    <li><b>Raw counts for the test, +1/+2 for the CI.</b> <code>prop.test(c(x1, x2), c(n1, n2), …)</code> for the test; <code>prop.test(c(x1 + 1, x2 + 1), c(n1 + 2, n2 + 2), …)$conf</code> for the interval. Don’t mix them, and don’t add the +1/+2 twice.</li>
+    <li><b><code>correct = FALSE</code></b> in every prop.test call, as in the notes.</li>
+    <li><b>prop.test reports χ², not Z.</b> \(Z_{obs} = \pm\sqrt{\chi^2_{obs}}\), with the sign of \(\hat p_1 - \hat p_2\).</li>
+    <li><b>The CI from a one-sided prop.test is one-sided.</b> Run the CI call with <code>alternative = "two.sided"</code>.</li>
+    <li><b>Pooled for the test, unpooled for the CI.</b> The pooled \(\hat p\) only makes sense when H₀ says the proportions are equal.</li>
+    <li><b>Verdict and P-value wording</b>: never “accept H₀”; failing to reject does not show H₀ is true. Say “if H₀ were true” and “at least as extreme”.</li>
+    <li><b>Three or more groups?</b> That is a table of counts: use the <a href="#/method/chisq-indep">χ² test of independence</a>.</li>
+  </ul>
+</div>
+</template>
+
+<template data-tool="props-z" data-tab="r">
+<p class="lead">The script runs the Sept 22 political-violence test by hand and with prop.test, and the plus-1/plus-2 intervals for that example and for the Sept 15 male vs female example, from the counts in the notes.</p>
+<div data-full-script></div>
+
+<h2>Function notes</h2>
+<pre><code class="r">prop.test(c(x_1829, x_3044),    # x: the two raw counts of "yes"
+          c(n_1829, n_3044),    # n: the two raw sample sizes, same order
+          alternative = "greater",  # from HA, for p1 − p2 in this order
+          correct = FALSE)      # no continuity correction</code></pre>
+<p>The pooled test. It prints χ² (“X-squared”), which is \(Z_{obs}^2\).</p>
+
+<pre><code class="r">prop.test(c(x1 + 1, x2 + 1),   # x: each count + 1
+          c(n1 + 2, n2 + 2),    # n: each size + 2
+          alternative = "two.sided",  # always two-sided for the CI
+          conf.level = 0.95,    # 1 − α
+          correct = FALSE)$conf # keep just the interval</code></pre>
+<p>The plus-1/plus-2 interval. The +1/+2 go in by hand here: prop.test does not add them.</p>
+
+<pre><code class="r">pnorm(z_obs,                    # q: the cut-off
+      lower.tail = FALSE)       # FALSE: area to the right, P(Z ≥ q)</code></pre>
+<p>The right-tail P-value. For a left tail use <code>pnorm(z_obs)</code>; for two tails <code>2 * pnorm(abs(z_obs), lower.tail = FALSE)</code>.</p>
+
+<h2>Pulling out the numbers</h2>
+<pre><code class="r">pv.test$statistic        # chi-squared
+pv.test$parameter        # df
+pv.test$p.value          # P-value
+pv.test$estimate         # the two sample proportions
+sqrt(pv.test$statistic)  # Z_obs (give it the sign of phat1 − phat2)</code></pre>
+<pre class="out">X-squared
+ 13.93886
+df
+ 1
+[1] 9.442671e-05
+   prop 1    prop 2
+0.2209302 0.1202830
+X-squared
+ 3.733478 </pre>
+<pre><code class="r">prop.test(c(x_1829 + 1, x_3044 + 1), c(n_1829 + 2, n_3044 + 2),
+          alternative = "two.sided", correct = FALSE)$conf.int</code></pre>
+<pre class="out">[1] 0.04674407 0.15421118
+attr(,"conf.level")
+[1] 0.95</pre>
+</template>
+
+<template data-tool="props-z" data-tab="theory">
+<h2>The idea</h2>
+<p>Each sample proportion wobbles around its own p. Their difference wobbles around \(p_1 - p_2\), and because the samples are independent the wobbles add up. Measure the observed difference in standard errors, as for two means.</p>
+<p>Symbols: \(p_1, p_2\) are the population proportions; \(X_i\), \(n_i\), \(\hat p_i = X_i/n_i\) the counts, sizes and sample proportions; \(\hat p\) the pooled proportion.</p>
+
+<h2>Centre and spread</h2>
+\[\begin{aligned}
+E(\hat p_1 - \hat p_2) &= p_1 - p_2 \\
+\operatorname{Var}(\hat p_1 - \hat p_2) &= \frac{p_1(1-p_1)}{n_1} + \frac{p_2(1-p_2)}{n_2}
+\end{aligned}\]
+<p>With large samples the difference is close to Normal (CLT).</p>
+
+<h2>Why pool for the test</h2>
+<p>The test assumes H₀: \(p_1 = p_2\). Then there is one common proportion, and the best estimate of it uses both samples together: \(\hat p = (X_1+X_2)/(n_1+n_2)\). Putting that single value into both variance terms gives</p>
+\[\sqrt{\hat p(1-\hat p)\left(\frac{1}{n_1} + \frac{1}{n_2}\right)}\]
+<p>The CI makes no such assumption, so it keeps the two proportions separate (with the +1/+2 adjustment, which works like plus-four for one proportion).</p>
+
+<h2 data-anchor="chisq-link">Z² is the 2×2 χ²</h2>
+<p>The same data form a 2×2 table: age group by answer. The χ² test of independence on that table gives \(\chi^2_{obs} = 13.939\) with 1 df, and \(3.7335^2 = 13.939\). The two-sided z P-value, \(2P(Z \ge 3.7335) = 0.000189\), equals the χ² P-value (Oct 1). That is why prop.test reports “X-squared”. Only the z-test can be one-sided.</p>
+</template>
+
+<!-- ======================= props-boot ======================= -->
+<template data-tool="props-boot" data-tab="workflow">
+<h2>Signals that point here</h2>
+<div class="signal-grid">
+  <div class="box">
+    <p class="box-label">Question wording</p>
+    <ul>
+      <li>“Carry out a bootstrap to compute a 98% CI for \(p_{AB} - p_{ON}\).”</li>
+      <li>“Use 2000 bootstraps and binwidth = 0.02.”</li>
+    </ul>
+  </div>
+  <div class="box">
+    <p class="box-label">Data layout</p>
+    <p>Two 0/1 vectors, one per group (build them from the counts), or a data frame with a 0/1 column and a group label.</p>
+  </div>
+</div>
+
+<h2>Conditions and how to check them</h2>
+<ol>
+  <li><b>Two independent random samples</b> of yes/no outcomes. This comes from the design; R cannot check it.</li>
+  <li><b>No Normal approximation needed</b>, but very small groups give a lumpy bootstrap distribution. The <code>tally()</code> in step 1 shows how many yes and no answers each group has.</li>
+</ol>
+
+<h2>Steps</h2>
+<ol class="steps">
+  <li><b>Build each group’s 0/1 vector</b> with the right counts; check lengths.
+    <div class="chunk">
+<pre data-script="1 · Data"><code class="r">library(mosaic)                              # tally(), qdata()
+library(dplyr)                               # filter()
+library(ggplot2)                             # the histogram
+
+m.data = rep(c(0, 1), c(44 - 17, 17))        # males: 27 zeros, 17 ones (Sept 15)
+f.data = rep(c(0, 1), c(56 - 9, 9))          # females: 47 zeros, 9 ones
+sex  = c(rep("male", 44), rep("female", 56)) # group label for each person
+used = c(m.data, f.data)                     # 0/1 answer for each person
+twosampleex2.df = data.frame(sex, used)
+males   = filter(twosampleex2.df, sex == "male")
+females = filter(twosampleex2.df, sex == "female")
+
+tally(used ~ sex, data = twosampleex2.df)    # check the counts
+mean(~ used | sex, data = twosampleex2.df)   # the two sample proportions</code></pre>
+<pre class="out" data-out>    sex
+used female male
+   0     47   27
+   1      9   17
+   female      male 
+0.1607143 0.3863636 </pre>
+<p class="read"><b>Read:</b> 17 of 44 males and 9 of 56 females used; \(\hat p_M = 0.3864\), \(\hat p_F = 0.1607\), a difference of 0.2257.</p>
+    </div>
+  </li>
+  <li><b>Resample each group separately</b>, with replacement, at its own size. Compute \(\hat p_1^* - \hat p_2^*\). Repeat B times.
+    <div class="chunk">
+<pre data-script="2 · Bootstrap loop"><code class="r">set.seed(109929)                             # reproduces the notes' interval
+n.males = length(m.data)                     # resample size for males: 44
+n.females = length(f.data)                   # resample size for females: 56
+Nsims = 2000                                 # B, the number of resamples
+prop.male = numeric(Nsims)
+prop.female = numeric(Nsims)
+diff.male_female = numeric(Nsims)
+for(i in 1:Nsims) {
+  prop.male[i] = sum(sample(males$used, n.males, replace = TRUE)) / n.males          # resample males
+  prop.female[i] = sum(sample(females$used, n.females, replace = TRUE)) / n.females  # resample females
+  diff.male_female[i] = prop.male[i] - prop.female[i]                                # male − female
+}
+bootstraptwoprop.df = data.frame(prop.male, prop.female, diff.male_female)</code></pre>
+<p class="read"><b>Read:</b> nothing prints. <code>bootstraptwoprop.df</code> now has 2000 rows, one per round.</p>
+    </div>
+  </li>
+  <li><b>Plot</b> the B differences.
+    <div class="chunk">
+<pre data-script="3 · Histogram"><code class="r">ggplot(data = bootstraptwoprop.df, aes(x = diff.male_female)) +
+  geom_histogram(aes(y = after_stat(density)),         # density on the y axis
+                 fill = "blue", col = "red", binwidth = 0.025) +
+  xlab("SamProp(Male) - SamProp(Female)") +
+  ylab("Density")</code></pre>
+<p class="read"><b>Read:</b> a roughly bell-shaped histogram centred near 0.23, with almost nothing at or below 0.</p>
+    </div>
+  </li>
+  <li><b>Take the percentiles</b> at α/2 and 1 − α/2.
+    <div class="chunk">
+<pre data-script="4 · Percentile interval"><code class="r">qdata(~ diff.male_female,                    # the column of differences
+      c(0.025, 0.975),                       # 95%; for 98% use c(0.01, 0.99)
+      data = bootstraptwoprop.df)</code></pre>
+<pre class="out" data-out>      2.5%      97.5% 
+0.06814123 0.39772727 </pre>
+<p class="read"><b>Read:</b> 0.0681 to 0.3977, the notes’ interval. Without the seed your numbers will differ slightly.</p>
+    </div>
+  </li>
+  <li><b>Interpret</b>, and check whether 0 is inside.</li>
+</ol>
+
+<h2>Worked example from the notes</h2>
+<div class="box example" data-anchor="ex-mf">
+  <p class="box-label">Sept 15 · marijuana use, male vs female students</p>
+  <p>17 of 44 males and 9 of 56 females; observed difference 0.2257. With B = 2000, the 95% bootstrap percentile CI for \(p_M - p_F\) is 0.0681 to 0.3977, close to the plus-1/plus-2 interval 0.0476 to 0.3902.</p>
+</div>
+
+<h2>Conclusion template</h2>
+<div class="box tmpl">
+  <p>Based on <span class="blank">B</span> bootstrap resamples, we are <span class="blank">95</span>% confident that the proportion of all <span class="blank">population 1</span> who <span class="blank">attribute</span> minus that of all <span class="blank">population 2</span> is between <span class="blank">lower</span> and <span class="blank">upper</span>.</p>
+</div>
+
+<h2>Traps</h2>
+<div class="box traps">
+  <p class="box-label">Watch for these</p>
+  <ul>
+    <li><b>Resample within each group</b>; pooling is the permutation test.</li>
+    <li><b>Each group keeps its own n</b> (44 and 56); B is the number of rounds.</li>
+    <li><b>Store with <code>[i]</code></b> inside the loop.</li>
+    <li><b>Same subtraction order</b> in the loop and in your sentence.</li>
+    <li><b>98% means 0.01 and 0.99</b>, not 0.025 and 0.975.</li>
+  </ul>
+</div>
+</template>
+
+<template data-tool="props-boot" data-tab="r">
+<p class="lead">The script runs the Sept 15 bootstrap for male vs female marijuana use (17 of 44, 9 of 56; 2000 resamples), with the seed that reproduces the notes’ interval.</p>
+<div data-full-script></div>
+
+<h2>Function notes</h2>
+<pre><code class="r">rep(c(0, 1),                    # the values
+    c(44 - 17, 17))             # how many of each: n − x zeros, x ones</code></pre>
+<p>Builds one group’s 0/1 vector from its count.</p>
+
+<pre><code class="r">filter(twosampleex2.df,         # data frame
+       sex == "male")           # keep rows where this is TRUE (==, not =)</code></pre>
+<p>Splits out one group so it can be resampled on its own.</p>
+
+<pre><code class="r">sample(males$used,              # x: one group's 0/1 column (the column, not the data frame)
+       n.males,                 # size: that group's own n
+       replace = TRUE)          # with replacement: a bootstrap resample</code></pre>
+<p>One group’s resample. <code>sum()/n</code> or <code>mean()</code> of it is the resampled proportion.</p>
+
+<pre><code class="r">qdata(~ diff.male_female,       # formula: ~ column
+      c(0.025, 0.975),          # α/2 and 1 − α/2
+      data = bootstraptwoprop.df)</code></pre>
+<p>The percentile cut-offs of the bootstrap differences.</p>
+
+<h2>Pulling out the numbers</h2>
+<pre><code class="r">boot_ci_p = qdata(~ diff.male_female, c(0.025, 0.975), data = bootstraptwoprop.df)
+boot_ci_p[[1]]   # lower bound
+boot_ci_p[[2]]   # upper bound</code></pre>
+<pre class="out">[1] 0.06814123
+[1] 0.3977273</pre>
+</template>
+
+<template data-tool="props-boot" data-tab="theory">
+<h2>The idea</h2>
+<p>It is the two-sample bootstrap for means, run on 0/1 data. Each group stands in for its own population; resampling each separately, at its own size, imitates drawing two fresh independent samples. The spread of the B differences imitates the spread of \(\hat p_1 - \hat p_2\), and its middle 95% is the percentile interval.</p>
+<p>Symbols: \(\hat p_1^*\), \(\hat p_2^*\) are the proportions of 1s in one pair of resamples; B is the number of resamples.</p>
+<h2>Plus-1/plus-2 version</h2>
+<p>The Sept 15 Time to Play part II replaces each resampled proportion with \((X^* + 1)/(n + 2)\). That pulls each resampled proportion slightly toward 0.5, as the plus-1/plus-2 CI does, which helps when a group has very few yes or no answers.</p>
+</template>
+
+<!-- ======================= props-perm ======================= -->
+<template data-tool="props-perm" data-tab="workflow">
+<p><span class="src-inline sessions">From our sessions</span> Assignment 3 practice, using the Sept 22 permutation method on the Sept 22 lecture data.</p>
+<h2>Signals that point here</h2>
+<div class="signal-grid">
+  <div class="box">
+    <p class="box-label">Question wording</p>
+    <ul>
+      <li>“Carry out a permutation test of \(p_1 = p_2\) …”</li>
+      <li>A test of two proportions where the z-test’s Normal approximation is doubtful (few yes answers).</li>
+    </ul>
+  </div>
+  <div class="box">
+    <p class="box-label">Data layout</p>
+    <p>One 0/1 column plus a group label, one row per person.</p>
+  </div>
+</div>
+
+<h2>Conditions and how to check them</h2>
+<ol>
+  <li><b>Two independent groups</b>, or a randomised experiment. This comes from the design; R cannot check it.</li>
+  <li><b>No Normal approximation.</b> Under H₀ the group labels are interchangeable, which for 0/1 data is exactly “same proportion”.</li>
+</ol>
+
+<h2>Steps</h2>
+<ol class="steps">
+  <li><b>Hypotheses</b> about \(p_1 - p_2\), from the wording. Here H₀: \(p_{18\text{–}29} \le p_{30\text{–}44}\), Hₐ: \(p_{18\text{–}29} > p_{30\text{–}44}\) (right-tailed).</li>
+  <li><b>Observed difference</b> \(\hat p_1 - \hat p_2\), in Hₐ’s order.
+    <div class="chunk">
+<pre data-script="1 · Data and observed difference"><code class="r">library(mosaic)                             # mean(~ y, data = )
+library(dplyr)                              # filter()
+n1 = 344; x1 = 76                           # 18 to 29 (Sept 22)
+n2 = 424; x2 = 51                           # 30 to 44
+age  = c(rep("18-29", n1), rep("30-44", n2))
+just = c(rep(1, x1), rep(0, n1 - x1),       # group 1: 76 ones, 268 zeros
+         rep(1, x2), rep(0, n2 - x2))       # group 2: 51 ones, 373 zeros
+pv.df = data.frame(age, just)
+
+obs = mean(~ just, data = filter(pv.df, age == "18-29")) -
+      mean(~ just, data = filter(pv.df, age == "30-44"))   # group 1 − group 2, as in HA
+obs</code></pre>
+<pre class="out" data-out>[1] 0.1006472</pre>
+<p class="read"><b>Read:</b> observed difference 0.1006 (0.2209 − 0.1203).</p>
+    </div>
+  </li>
+  <li><b>Shuffle the labels N times</b>: pick n₁ rows of the pooled data without replacement as group 1, the rest as group 2, and store the difference in proportions.
+    <div class="chunk">
+<pre data-script="2 · Permutation loop"><code class="r">set.seed(2026)                              # no seed in the notes for this example
+N = 4999                                    # number of shuffles
+perm = numeric(N)
+n.total = nrow(pv.df)                       # 768; nrow, not length, for a data frame
+for (i in 1:N) {
+  index = sample(n.total,                   # positions 1 to 768
+                 n1,                        # 344 of them get the "18-29" label
+                 replace = FALSE)           # a reshuffle, not a resample
+  perm[i] = mean(pv.df$just[index]) - mean(pv.df$just[-index])   # [i]: store it
+}
+sum(perm &gt;= obs)                            # shuffles at least as extreme as obs</code></pre>
+<pre class="out" data-out>[1] 1</pre>
+<p class="read"><b>Read:</b> how many of the 4999 shuffled differences reached 0.1006. Here it is 1: chance alone almost never produces a gap this big.</p>
+    </div>
+  </li>
+  <li><b>Empirical P-value</b>: \((\#\{\text{perm} \ge \text{obs}\} + 1)/(N + 1)\) for a right-tailed Hₐ; both tails for two-sided.
+    <div class="chunk">
+<pre data-script="3 · Empirical P-value"><code class="r">(sum(perm &gt;= obs) + 1)/(N + 1)              # right-tailed, the +1 on top and bottom
+(sum(abs(perm) &gt;= abs(obs)) + 1)/(N + 1)    # two-tailed</code></pre>
+<pre class="out" data-out>[1] 4e-04
+[1] 4e-04</pre>
+<p class="read"><b>Read:</b> P = 0.0004 for both. Your numbers will differ slightly without the seed (0.0002 to 0.0006).</p>
+    </div>
+  </li>
+  <li><b>Decide and conclude.</b></li>
+</ol>
+
+<h2>Worked example</h2>
+<div class="box example">
+  <p class="box-label">Sept 22 data · views on political violence by age</p>
+  <p>Observed difference 0.2209 − 0.1203 = 0.1006. N = 4999 shuffles of the 768 people. In the run above (<code>set.seed(2026)</code>) one shuffled difference reached 0.1006, so P = (1 + 1)/5000 = 0.0004.</p>
+  <p>Reject H₀, as with the z-test (P = 0.000094). The permutation P-value cannot go below 1/5000 = 0.0002 with N = 4999: it can show that the evidence is strong, not exactly how strong.</p>
+</div>
+
+<h2>Conclusion template</h2>
+<div class="box tmpl">
+  <p>Since the P-value of <span class="blank">P</span> is <span class="blank">less than / not less than</span> α, we <span class="blank">reject / fail to reject</span> H₀. These data <span class="blank">provide / do not provide sufficient</span> evidence that the proportion of <span class="blank">population 1</span> who <span class="blank">attribute</span> is <span class="blank">higher / lower / different</span> than that of <span class="blank">population 2</span>.</p>
+</div>
+
+<h2>Traps</h2>
+<div class="box traps">
+  <p class="box-label">Watch for these</p>
+  <ul>
+    <li><b><code>replace = FALSE</code></b>: shuffle labels, never resample values.</li>
+    <li><b><code>(count + 1)/(N + 1)</code></b>, with the parentheses.</li>
+    <li><b>Smallest possible P-value is 1/(N + 1).</b> Don’t report “P = 0”.</li>
+    <li><b>Order of subtraction</b> must match Hₐ.</li>
+    <li><b><code>nrow()</code>, not <code>length()</code></b>, for the number of rows of a data frame; <code>[i]</code> inside the loop.</li>
+    <li><b>Verdict wording</b>: never “accept H₀”; failing to reject does not show H₀ is true.</li>
+  </ul>
+</div>
+</template>
+
+<template data-tool="props-perm" data-tab="r">
+<p class="lead">The script builds the Sept 22 political-violence data as one 0/1 column with an age label (344 and 424 people), then runs 4999 label shuffles and the empirical P-values.</p>
+<div data-full-script></div>
+
+<h2>Function notes</h2>
+<pre><code class="r">sample(n.total,                 # x: a single number n means "the positions 1 to n"
+       n1,                      # size: how many positions get the group-1 label
+       replace = FALSE)         # no repeats: a reshuffle of labels</code></pre>
+<p>Picks which rows are group 1 in this shuffle. <code>-index</code> then means “every other row”.</p>
+
+<pre><code class="r">mean(pv.df$just[index]) -       # proportion of 1s among the shuffled group 1
+  mean(pv.df$just[-index])      # minus the proportion among the rest</code></pre>
+<p>The shuffled difference in proportions, in the same order as <code>obs</code>.</p>
+
+<pre><code class="r">(sum(perm &gt;= obs) + 1) /        # shuffles at least as extreme, plus the observed one
+  (N + 1)                       # all shuffles, plus the observed one</code></pre>
+<p>The right-tailed empirical P-value. For a left-tailed Hₐ use <code>perm &lt;= obs</code>.</p>
+
+<h2>Pulling out the numbers</h2>
+<pre><code class="r">sum(perm &gt;= obs)                 # the count that goes into the P-value
+mean(perm)                       # centre of the shuffled differences: near 0, as H0 says</code></pre>
+<pre class="out">[1] 1
+[1] -0.0002414151</pre>
+</template>
+
+<template data-tool="props-perm" data-tab="theory">
+<h2>The idea</h2>
+<p>If age group has nothing to do with the answer, then each person’s 0 or 1 would have been the same whatever group label they carried. Shuffle the labels, recompute the difference in proportions, and see how often chance alone produces a gap as big as the real one. It is the <a href="#/method/means-perm">permutation test for means</a> applied to a 0/1 column, because a proportion is the mean of 0s and 1s.</p>
+<h2>Why it suits proportions</h2>
+<p>For 0/1 data, “same distribution” and “same proportion” are the same statement: a 0/1 variable’s whole distribution is fixed by its proportion. So the caveat for means (equal means but unequal spreads) does not arise here.</p>
+<h2>Resolution</h2>
+<p>With N shuffles the empirical P-value moves in steps of 1/(N + 1). Very small true P-values all show up as one or two counts. Use more shuffles if the exact size matters, or report it as “below 0.001”.</p>
+</template>
