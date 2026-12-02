@@ -2,7 +2,7 @@
 
 An interactive study site for DATA 602 (Statistical Data Analysis, University of Calgary, Fall 2026). Describe your problem, and it tells you which statistical method fits and how to run it in R.
 
-**Live site:** https://mahmedkpk.github.io/data602-stats-toolkit/
+**Live site:** https://mahmedkpk.github.io/Data_602_stats_toolkit/ (once GitHub Pages is on)
 
 ## What it does
 

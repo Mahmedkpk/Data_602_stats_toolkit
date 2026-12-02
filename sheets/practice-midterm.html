@@ -90,10 +90,6 @@ window.MathJax = { tex: { inlineMath: [['$','$'],['\\(','\\)']], displayMath: [[
   reasoning is where the marks are.
 </div>
 
-<div class="controls">
-  <button id="toggle" class="key off">Reveal Answer Key</button>
-  <span class="keynote">Attempt each question first, then check. Answers were computed numerically; your bootstrap bounds will land near the conventional ones, not exactly on them.</span>
-</div>
 
 <!-- ================= Q1 ================= -->
 <section class="q">
@@ -112,27 +108,6 @@ parcels = data.frame(delivery)</pre>
         the conventional $t$-interval or a bootstrap percentile interval? Justify in one or two sentences.</li>
   </ol>
   <div class="ansspace tall"></div>
-  <div class="solution" data-sol>
-    <h4>Answer key</h4>
-<pre>ggplot(parcels, aes(x = delivery, y = after_stat(density))) +
-  geom_histogram(col="red", fill="blue", bins=8) +
-  xlab("Delivery time (hrs)") + ylab("density") + ggtitle("Delivery Times")
-
-ggplot(parcels, aes(x = "", y = delivery)) +
-  geom_boxplot(col="red", fill="orange") + xlab("") + coord_flip()
-
-ggplot(parcels, aes(sample = delivery)) +
-  stat_qq(col="blue") + stat_qq_line(col="red") + ggtitle("Normal Probability")</pre>
-    <p>(b) <b>No.</b> The histogram is strongly <b>right-skewed</b> with a long upper tail;
-    the boxplot shows outliers well above the upper whisker (the 6.8, 9.4, 12.1 values);
-    the QQ plot bows <b>away from the red line at the upper end</b> (points curve up), the
-    signature of right skew.</p>
-    <p>(c) Use the <b>bootstrap percentile interval</b>. The $t$-interval assumes the underlying
-    population (or at least the sampling distribution at this small $n=15$) is roughly Normal, and
-    the QQ plot says it is not. Resample with replacement and take the 2.5% / 97.5% quantiles.</p>
-    <div class="trap"><b>Why it's here:</b> the QQ plot is the gatekeeper for the whole exam.
-    Every "which method?" decision traces back to reading it correctly.</div>
-  </div>
 </section>
 
 <!-- ================= Q2 ================= -->
@@ -147,18 +122,6 @@ ggplot(parcels, aes(sample = delivery)) +
     <li>Find the weight $w$ such that the sample mean of 16 bags exceeds $w$ only 5% of the time.</li>
   </ol>
   <div class="ansspace"></div>
-  <div class="solution" data-sol>
-    <h4>Answer key</h4>
-<pre>pnorm(330, 340, 8)          # (a)
-pnorm(337, 340, 8/sqrt(16)) # (b)  SE = 8/4 = 2
-qnorm(0.95, 340, 2)         # (c)</pre>
-    <p>(a) $P(X &lt; 330) = $ <span class="num">0.1056</span>&nbsp; (uses $\sigma = 8$).</p>
-    <p>(b) $SE = \sigma/\sqrt{n} = 8/4 = 2$, so $P(\bar X &lt; 337) = $ <span class="num">0.0668</span>.</p>
-    <p>(c) $w = $ <span class="num">343.29</span> g.</p>
-    <div class="trap"><b>Your recurring trap:</b> single observation uses $\sigma = 8$;
-    the sample mean uses $\sigma/\sqrt{n} = 2$. Using 8 in part (b) gives 0.354 &mdash; wrong.
-    The word "sample mean" is the switch.</div>
-  </div>
 </section>
 
 <!-- ================= Q3 ================= -->
@@ -171,19 +134,6 @@ qnorm(0.95, 340, 2)         # (c)</pre>
     <li>Find the value $v$ such that $P(S^2 &gt; v) = 0.05$.</li>
   </ol>
   <div class="ansspace"></div>
-  <div class="solution" data-sol>
-    <h4>Answer key</h4>
-    <p>(a) $P(S &gt; 10) = P(S^2 &gt; 100) = P\!\left(\chi^2_{15} &gt; \dfrac{15 \cdot 100}{8^2}\right)
-    = P(\chi^2_{15} &gt; 23.4375)$.</p>
-<pre>1 - pchisq(15*100/8^2, 15)   # (a)  -> 0.0753
-8^2 * qchisq(0.95, 15) / 15  # (b)  v</pre>
-    <p>(a) <span class="num">0.0753</span>.</p>
-    <p>(b) $v = \dfrac{\sigma^2 \cdot \chi^2_{15,\,0.95}}{n-1} = \dfrac{64 \times 24.996}{15} = $
-    <span class="num">106.65</span> (so $S &gt; 10.33$).</p>
-    <div class="trap"><b>Your recurring trap:</b> the denominator of the transform is the
-    <b>population $\sigma^2 = 64$</b>, not $S^2$. Substituting the sample value collapses the
-    whole statement.</div>
-  </div>
 </section>
 
 <!-- ================= Q4 ================= -->
@@ -203,22 +153,6 @@ cafe = data.frame(wait)</pre>
     <li>State your decision and interpret it in the context of the caf&eacute;'s claim.</li>
   </ol>
   <div class="ansspace tall"></div>
-  <div class="solution" data-sol>
-    <h4>Answer key</h4>
-<pre>ggplot(cafe, aes(sample=wait)) + stat_qq(col="blue") + stat_qq_line(col="red")
-favstats(~wait, data=cafe)                       # xbar=4.85, s=0.728, n=12
-t.test(~wait, mu=4, alternative="greater", data=cafe)
-(1 - pt(4.0446, 11))                             # hand-check p-value</pre>
-    <p>(a) Points fall close to the line &mdash; Normal condition is reasonable, so the $t$-test is fine.</p>
-    <p>(b) $H_0: \mu \le 4$ vs. $H_A: \mu &gt; 4$. <b>One-tailed (upper)</b>, because "suspects it is
-    longer" points in one direction.</p>
-    <p>(c) $\bar X = 4.85,\ S = 0.728,\ n = 12$:
-    $\;T_{obs} = \dfrac{4.85 - 4}{0.728/\sqrt{12}} = $ <span class="num">4.045</span>,
-    df $= 11$, one-sided $P = $ <span class="num">0.0010</span>.</p>
-    <p>(d) 95% CI for $\mu$: <span class="num">(4.39, 5.31)</span> minutes.</p>
-    <p>(e) $P = 0.001 &lt; 0.05$: <b>reject $H_0$</b>. There is strong evidence the true mean wait
-    exceeds the advertised 4 minutes; the interval lies entirely above 4.</p>
-  </div>
 </section>
 
 <!-- ================= Q5 ================= -->
@@ -247,30 +181,6 @@ for(i in 1:nsims){
     <li>Do the brands differ in mean battery life? Which is longer, and by roughly how much?</li>
   </ol>
   <div class="ansspace tall"></div>
-  <div class="solution" data-sol>
-    <h4>Answer key</h4>
-<pre>favstats(~battery | brand, data=laptops)
-ggplot(laptops, aes(x=brand, y=battery)) +
-  geom_violin(fill="blue") + geom_boxplot(width=0.1, fill="orange") + coord_flip()
-
-for(i in 1:nsims){
-  mA = mean(sample(a.s$battery, length(a.s$battery), replace=TRUE))
-  mB = mean(sample(b.s$battery, length(b.s$battery), replace=TRUE))
-  diffmeans[i] = mA - mB
-}
-boot.df = data.frame(diffmeans)
-qdata(~diffmeans, c(0.025, 0.975), data=boot.df)
-
-t.test(~battery | brand, data=laptops, var.equal=FALSE)$conf</pre>
-    <p>(a) $\bar X_A = 9.99,\ S_A = 0.77,\ n_A = 14$; $\;\bar X_B = 8.58,\ S_B = 0.62,\ n_B = 16$.</p>
-    <p>(b) The percentile interval lands close to the Welch interval below.</p>
-    <p>(c) Welch 95% CI for $\mu_A - \mu_B$: <span class="num">(0.88, 1.94)</span> hours
-    (df $\approx 24.9$, $t = 5.48$, $P \approx 0.00001$).</p>
-    <p>(d) <b>Yes</b> &mdash; the interval excludes 0. Brand&nbsp;A lasts longer, by roughly 0.9 to
-    1.9 hours on average.</p>
-    <div class="trap"><b>Watch the $n$ vs. $B$ dials:</b> resample <b>the same size as each group</b>
-    ($n_A=14$, $n_B=16$) inside the loop; the 2000 is the number of iterations, not the sample size.</div>
-  </div>
 </section>
 
 <!-- ================= Q6 ================= -->
@@ -289,23 +199,6 @@ essays = data.frame(Grader1, Grader2)</pre>
     <li>Conclude in plain language.</li>
   </ol>
   <div class="ansspace tall"></div>
-  <div class="solution" data-sol>
-    <h4>Answer key</h4>
-<pre>essays = essays %>% mutate(Diff = Grader1 - Grader2)
-ggplot(essays, aes(sample=Diff)) + stat_qq(col="blue") + stat_qq_line(col="red")
-t.test(~Diff, mu=0, alternative="two.sided", data=essays)</pre>
-    <p>(a) <b>Matched pairs</b> &mdash; the same essay is scored by both graders, so the two columns
-    are linked. $n = 10$ pairs (not 20).</p>
-    <p>(c) $H_0: \mu_d = 0$ vs. $H_A: \mu_d \ne 0$ (two-tailed).</p>
-    <p>(d) $\bar d = 3.8,\ S_d = 1.75,\ T_{obs} = \dfrac{3.8}{1.75/\sqrt{10}} = $
-    <span class="num">6.86</span>, df $= 9$, $P \approx $ <span class="num">0.00007</span>;
-    95% CI for $\mu_d$: <span class="num">(2.55, 5.05)</span>.</p>
-    <p>(e) Reject $H_0$: Grader&nbsp;1 scores significantly higher on average, by about 2.5 to 5
-    points. The interval excludes 0.</p>
-    <div class="trap"><b>The discrimination that trips people up:</b> matched pairs collapse two
-    columns into one column of differences, then it's a <b>one-sample</b> $t$-test. Treating this as
-    two independent samples ($n=20$) is the classic wrong turn.</div>
-  </div>
 </section>
 
 <!-- ================= Q7 ================= -->
@@ -323,19 +216,6 @@ t.test(~Diff, mu=0, alternative="two.sided", data=essays)</pre>
     <li>What does your interval in (a) say about the councillor's claim?</li>
   </ol>
   <div class="ansspace"></div>
-  <div class="solution" data-sol>
-    <h4>Answer key</h4>
-<pre>binom.test(x=88, n=150, method="Plus4")            # (a) 95% CI
-1 - pbinom(87, 150, 0.5)                            # (c) alpha = P(X>=88 | p=0.5)</pre>
-    <p>(a) Plus-four CI $\approx$ <span class="num">(0.507, 0.662)</span>
-    ($\tilde p = (88+2)/(150+4) = 0.584$).</p>
-    <p>(b) $H_0: p \le 0.5$ vs. $H_A: p &gt; 0.5$ (one-tailed).</p>
-    <p>(c) $\alpha = P(X \ge 88 \mid p = 0.5) = 1 - P(X \le 87) = $ <span class="num">0.0204</span>.</p>
-    <p>(d) The entire interval sits above 0.5, so the data support the councillor: a majority appears
-    to back the levy.</p>
-    <div class="trap"><b>Off-by-one:</b> $P(X \ge 88) = 1 - \texttt{pbinom(87,...)}$, not
-    <code>1 - pbinom(88,...)</code>. The lower cutoff drops by one for a "$\ge$" event.</div>
-  </div>
 </section>
 
 <!-- ================= Q8 ================= -->
@@ -355,28 +235,6 @@ r2 = shuffle(c(rep(1, x2), rep(0, n2 - x2)))</pre>
     <li>Is there evidence of a real difference between the two residences?</li>
   </ol>
   <div class="ansspace tall"></div>
-  <div class="solution" data-sol>
-    <h4>Answer key</h4>
-<pre>N = 2000
-d = numeric(N)
-for(i in 1:N){
-  p1 = sum(sample(r1, n1, replace=TRUE))/n1
-  p2 = sum(sample(r2, n2, replace=TRUE))/n2
-  d[i] = p1 - p2
-}
-boot.df = data.frame(d)
-qdata(~d, c(0.025, 0.975), data=boot.df)            # (a) percentile CI
-
-prop.test(c(54+1, 49+1), c(120+2, 140+2), conf.level=0.95, correct=FALSE)$conf  # (b)</pre>
-    <p>(a) Read the lower and upper bounds as the 2.5% and 97.5% quantiles of <code>d</code>.</p>
-    <p>(b) Agresti-Coull 95% CI for $p_1 - p_2$: <span class="num">(&minus;0.020, 0.217)</span>
-    ($\tilde p_1 = 0.451$, $\tilde p_2 = 0.352$, difference $\approx 0.099$).</p>
-    <p>(c) <b>No</b> &mdash; the interval <b>contains 0</b>, so there is not enough evidence of a
-    real difference in shuttle-use rates between the two residences.</p>
-    <div class="trap"><b>Don't double-adjust:</b> the plus-1/plus-2 correction is already inside the
-    <code>c(x1+1, x2+1)</code> / <code>c(n1+2, n2+2)</code> arguments. Don't also feed in
-    pre-adjusted counts, and keep <code>correct=FALSE</code>.</div>
-  </div>
 </section>
 
 <!-- ================= Q9 ================= -->
@@ -391,19 +249,6 @@ prop.test(c(54+1, 49+1), c(120+2, 140+2), conf.level=0.95, correct=FALSE)$conf  
         $t$-interval questionable here, and what would you do instead?</li>
   </ol>
   <div class="ansspace"></div>
-  <div class="solution" data-sol>
-    <h4>Answer key</h4>
-<pre>1 - pexp(8, 1/5)     # (a)  rate = 1/beta
-qexp(0.9, 1/5)       # (b)</pre>
-    <p>(a) $P(X &gt; 8) = $ <span class="num">0.2019</span>.</p>
-    <p>(b) 90th percentile $= $ <span class="num">11.51</span> minutes.</p>
-    <p>(c) The Exponential is <b>heavily right-skewed</b>, and $n = 10$ is far too small for the CLT
-    to make $\bar X$ approximately Normal. A $t$-interval would be unreliable. Instead,
-    <b>bootstrap</b> the sample mean (resample with replacement, take the 2.5%/97.5% quantiles).</p>
-    <div class="trap"><b>Your recurring trap:</b> the course parameterizes by the mean $\beta$, but
-    R's <code>pexp</code>/<code>qexp</code> take <b>rate $= 1/\beta = 1/5$</b>. Passing 5 into the
-    rate slot silently gives the wrong answer.</div>
-  </div>
 </section>
 
 <footer>
@@ -421,18 +266,5 @@ qexp(0.9, 1/5)       # (b)</pre>
 
 </div>
 
-<script>
-  var btn = document.getElementById('toggle');
-  var shown = false;
-  btn.addEventListener('click', function(){
-    shown = !shown;
-    document.querySelectorAll('[data-sol]').forEach(function(el){
-      el.classList.toggle('show', shown);
-    });
-    btn.textContent = shown ? 'Hide Answer Key' : 'Reveal Answer Key';
-    btn.classList.toggle('off', !shown);
-    if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise();
-  });
-</script>
 </body>
 </html>
