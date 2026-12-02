@@ -29,13 +29,16 @@ main{--acc:var(--accent,var(--ink));--acc-soft:var(--accent-tint,var(--hover))}
 .course-switch a[aria-current]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px #0000000f}
 
 /* ---------- home ---------- */
-.card-fig{position:relative;min-height:110px}
-.card-fig .fig{min-height:110px}
-.card-fig .fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.card-fig text{display:none}
-.card-fig .grid{display:none}
-.chapter-body{grid-template-columns:1fr 170px}
-.head-fig{width:240px;flex-shrink:0;margin-right:24px}
+.chapter-body{grid-template-columns:1fr 150px}
+/* track-card drawings: the 602 sketch style; still until the card or drawing is hovered */
+@media (prefers-reduced-motion: no-preference){
+  :is(.chapter-card:hover,.chapter-card:focus-visible) .sketch-linear .pt,.sketch-linear:hover .pt{animation:sk-jiggle 1.8s ease-in-out infinite alternate;animation-delay:calc(var(--d) * -1)}
+  :is(.chapter-card:hover,.chapter-card:focus-visible) .sketch-linear .fit,.sketch-linear:hover .fit{animation:sk-settle 3.4s ease-in-out infinite alternate}
+  :is(.chapter-card:hover,.chapter-card:focus-visible) .sketch-logistic .s-curve,.sketch-logistic:hover .s-curve{animation:sk-steepen 3.2s ease-in-out infinite alternate}
+  :is(.chapter-card:hover,.chapter-card:focus-visible) .sketch-logistic :is(.pt0,.pt1),.sketch-logistic:hover :is(.pt0,.pt1){animation:sk-slide 1.9s ease-in-out infinite alternate;animation-delay:calc(var(--d) * -1)}
+}
+@keyframes sk-steepen{from{transform:scaleX(1.12)}to{transform:scaleX(.6)}}
+@keyframes sk-slide{from{transform:translateX(calc(var(--dx) * -4))}to{transform:translateX(calc(var(--dx) * 4))}}
 .home-more{margin-top:48px;border-top:1px solid var(--rule);padding-top:28px}
 .home-more h2{font-size:.78rem;font-family:var(--f-head);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);font-weight:500;margin:0 0 16px}
 .more-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
@@ -180,3 +183,4 @@ svg .ln2{stroke:var(--ink-2);stroke-width:2;fill:none;stroke-dasharray:5 5}
 @media(max-width:800px){.chapter-body{grid-template-columns:1fr 110px}.head-fig{display:none}.more-grid{grid-template-columns:minmax(0,1fr)}.part-index ol{columns:1}.concept-index{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:700px){.grid-2,.fig-explain{grid-template-columns:minmax(0,1fr)}.flow{grid-template-columns:minmax(0,1fr)}.lecture-block{grid-template-columns:minmax(0,1fr);gap:8px}input[type=range]{width:140px}.symbols{grid-template-columns:minmax(0,1fr)}.symbols dt{margin-top:6px}.course-switch{margin-left:0}}
 @media print{.figure .controls,.course-switch,.part-index{display:none!important}.answer{display:block}}
+.chapter-heading :is(.sketch-linear,.sketch-logistic) circle{r:4.5px}

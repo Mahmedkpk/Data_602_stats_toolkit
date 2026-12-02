@@ -77,13 +77,30 @@ const para = s => !s ? '' : /^\s*<(p|ul|ol|table|div|h\d)\b/.test(s) ? rich(s) :
 const pager = (url, label, dir) => `<a class="pager-${dir}" href="${esc(url)}"><span>${dir === 'prev' ? '← Previous' : 'Next →'}</span><strong>${esc(label)}</strong></a>`;
 const dot = tid => `<i class="ch-dot ${fam(tid)}" aria-hidden="true"></i>`;
 
+/* Small drawings for the track cards, in the DATA 602 sketch style: still until hovered,
+   then a slow loop (the motion is CSS; off for anyone who prefers reduced motion). */
+function sketch(tid) {
+  let g = '';
+  if (tid === 'linear') {
+    const ys = [5.2, 7.1, 8.4, 8.0, 10.9, 12.2, 11.4, 14.6, 15.1, 17.8, 18.4, 21.0];
+    g = '<path d="M40 20v105h335" fill="none" stroke="currentColor" opacity=".3"/><path class="fit" d="M55 107L355 40" stroke="currentColor" stroke-width="3.2" fill="none"/>';
+    ys.forEach((y, i) => { g += `<circle class="pt" style="--d:${((i * 7) % 12 * .45).toFixed(2)}s;--dy:${i % 2 ? 3 : -3}px" cx="${(55 + i * 27.27).toFixed(1)}" cy="${(132 - y * 4.55).toFixed(1)}" r="6.5" opacity=".9"/>`; });
+  } else {
+    const zero = [62, 84, 103, 121, 140, 163, 188, 236], one = [176, 214, 247, 268, 291, 318, 340];
+    g = '<path d="M40 20v105h335" fill="none" stroke="currentColor" opacity=".3"/><path d="M40 28h335M40 120h335" stroke="currentColor" stroke-dasharray="2 5" opacity=".25"/><path class="s-curve" d="M55 119C150 119 170 115 205 74S260 29 355 29" stroke="currentColor" stroke-width="3.2" fill="none"/>';
+    zero.forEach((x, i) => { g += `<circle class="pt0" style="--d:${(i * .37).toFixed(2)}s;--dx:${i % 2 ? 2 : -2}px" cx="${x}" cy="120" r="6.5" opacity=".9"/>`; });
+    one.forEach((x, i) => { g += `<circle class="pt1" style="--d:${(i * .41).toFixed(2)}s;--dx:${i % 2 ? -2 : 2}px" cx="${x}" cy="28" r="6.5" opacity=".9"/>`; });
+  }
+  return `<figure class="concept-sketch mini-sketch sketch-${tid}" aria-hidden="true"><svg viewBox="30 12 355 122">${g}</svg></figure>`;
+}
+
 /* ---------- pages ---------- */
 function home() {
   main.className = 'course-home wide';
   const last = store.get('d603.last', null), ls = last && SEG[last.id];
   const resume = ls ? `<a class="resume ${fam(ls.track)}" href="${learnURL(last.id, last.view || 'explain')}"><span>Continue where you left off</span><strong>${esc(LEC[firstLec(ls)] ? firstLec(ls) : '')} · ${esc(ls.title)}</strong><b aria-hidden="true">→</b></a>` : '';
   const card = (tid, i) => { const t = TR[tid];
-    return `<a class="chapter-card ${fam(tid)}" href="#/track/${tid}"><div class="chapter-top"><span class="chapter-number">0${i + 1}</span><span class="chapter-dates">${t.lectures.join(' · ')}</span><span class="card-arrow" aria-hidden="true">↗</span></div><div class="chapter-body"><div><h2>${esc(t.title)}</h2><p>${esc(t.question)}</p><span class="chapter-meta">${t.segments.length} segments</span></div><div class="card-fig" data-fig="${tid === 'linear' ? 'mini-lin' : 'mini-log'}" data-bare="1"></div></div></a>`; };
+    return `<a class="chapter-card ${fam(tid)}" href="#/track/${tid}"><div class="chapter-top"><span class="chapter-number">0${i + 1}</span><span class="chapter-dates">${t.lectures.join(' · ')}</span><span class="card-arrow" aria-hidden="true">↗</span></div><div class="chapter-body"><div><h2>${esc(t.title)}</h2><p>${esc(t.question)}</p><span class="chapter-meta">${t.segments.length} segments</span></div>${sketch(tid)}</div></a>`; };
   main.innerHTML = `<div class="home-intro"><p class="eyebrow">DATA 603 · REGRESSION</p>${heading('Two models. One way of working.', 'Linear regression for a number, logistic regression for a yes or no. Each one is a workflow you can follow step by step, in the order we studied it.')}</div>${resume}
   <div class="chapter-grid">${card('linear', 0)}${card('logistic', 1)}</div>
   <div class="date-shortcuts"><span>Jump to a lecture</span><div>${Object.keys(LEC).map(l => `<a href="#/lectures/${l}">${dot(l >= 'L07' ? 'logistic' : 'linear')}${l}</a>`).join('')}</div></div>
@@ -101,7 +118,7 @@ function track(tid) {
   const tree = t.lectures.filter(l => byLec[l]).map(l => `<section class="tree-lecture"><div class="tree-date">${l}</div><div class="tree-content"><h2>${a('#/lectures/' + l, LEC[l].title)}</h2><ol>${byLec[l].map(id => `<li><a href="${learnURL(id)}"><em>${String(SEG[id].n).padStart(2, '0')}</em>${esc(SEG[id].title)}</a><span class="kind">${esc(SEG[id].lec)}</span><span aria-hidden="true">→</span></li>`).join('')}</ol></div></section>`).join('');
   const flow = `<div class="flow" style="--cols:${t.flow.length}">${t.flow.map((p, i) => `<div class="flow-phase"><p class="flow-name"><b>${i + 1}</b>${esc(p.name)}</p><p class="flow-note">${esc(p.note)}</p><ol>${p.steps.map(([id, label]) => `<li><a href="${learnURL(id)}">${esc(label)}</a></li>`).join('')}</ol></div>`).join('')}</div><p class="flow-loop">${rich(t.loop)}</p>`;
   const which = `<table class="which"><thead><tr><th>The question you're asking</th><th>Tool</th><th>In R</th><th>Decide</th><th>Segment</th></tr></thead><tbody>${t.which.map(r => `<tr><td>${rich(r[0])}</td><td>${rich(r[1])}</td><td><code>${esc(r[2])}</code></td><td>${rich(r[3])}</td><td><a href="${learnURL(r[4])}">${String(SEG[r[4]].n).padStart(2, '0')} · ${esc(SEG[r[4]].title)}</a></td></tr>`).join('')}</tbody></table>`;
-  main.innerHTML = crumbs([a('#/', 'Course'), esc(t.title)]) + `<div class="chapter-heading"><div><p class="eyebrow">TRACK 0${tid === 'linear' ? 1 : 2} · ${esc(t.lec)}</p>${heading(t.title, esc(t.description))}</div><div class="card-fig head-fig" data-fig="${tid === 'linear' ? 'mini-lin' : 'mini-log'}" data-bare="1"></div></div>
+  main.innerHTML = crumbs([a('#/', 'Course'), esc(t.title)]) + `<div class="chapter-heading"><div><p class="eyebrow">TRACK 0${tid === 'linear' ? 1 : 2} · ${esc(t.lec)}</p>${heading(t.title, esc(t.description))}</div>${sketch(tid)}</div>
   <section class="track-section"><h2 class="section-title">Work a problem in this order</h2><p class="section-sub">The order you use on an exam question, which isn't quite the teaching order. Each step opens the segment that teaches it.</p>${flow}</section>
   <section class="track-section"><h2 class="section-title">Segments, lecture by lecture</h2><div class="lecture-tree">${tree}</div></section>
   <section class="track-section"><h2 class="section-title">Which tool answers which question?</h2><p class="section-sub">The decisions in this track on one page.</p><div class="prose wide-prose">${which}</div></section>
