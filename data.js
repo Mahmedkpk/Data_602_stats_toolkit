@@ -2971,7 +2971,7 @@ const SHEETS = [
         "distributions"
       ]
     },
-    "description": "Nine original practice questions with revealable answers, covering pre-midterm methods.",
+    "description": "Nine original practice questions covering pre-midterm methods (answer key not published).",
     "local": false
   },
   {
