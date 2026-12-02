@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DATA Toolkit · 602 and 603</title>
+<meta name="description" content="Study toolkits for DATA 602 (statistical data analysis) and DATA 603 (linear and logistic regression).">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231A1D27'/%3E%3Cpath d='M9 8v8h7M9 16v8h7' stroke='%23fff' stroke-width='2.4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='21' cy='16' r='3.2' fill='%235CC4BE'/%3E%3Ccircle cx='21' cy='24' r='3.2' fill='%23A9A6F5'/%3E%3Ccircle cx='21' cy='8' r='3.2' fill='%23E58BA6'/%3E%3C/svg%3E">
+<script>
+/* Old links like index.html#/method/... belonged to the DATA 602 app: send them there. */
+if (/^#\//.test(location.hash)) location.replace('602.html' + location.hash);
+try { var t = localStorage.getItem("d602.theme"); if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t); } catch (e) {}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/*STYLE*/
+</style>
+</head>
+<body class="hub">
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header"><div class="in">
+<a class="brand" href="index.html">DATA <span>Toolkit</span></a>
+<nav class="course-switch" aria-label="Course"><a href="602.html">602</a><a href="603.html">603</a></nav>
+<span class="hub-spacer"></span>
+<button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch theme">☾</button>
+</div></header>
+<main id="main" class="wide" tabindex="-1">
+<section class="hub-hero">
+  <p class="eyebrow">University of Calgary · Fall 2026</p>
+  <h1 class="view-title">Two courses.<br>One place to study them.</h1>
+  <p class="view-sub">DATA 602 builds the toolkit: sampling, intervals, tests and a first regression line. DATA 603 takes regression all the way, for numbers and for yes-or-no outcomes. Pick a course to start.</p>
+</section>
+
+<div class="hub-grid">
+  <a class="hub-card" href="602.html">
+    <div class="hub-top"><span class="hub-code">602</span><span>Sept 1 – Oct 8 · 8 lectures</span><span class="card-arrow" aria-hidden="true">↗</span></div>
+    <h2>Statistical Data Analysis</h2>
+    <p>How samples tell us about a population, which test to reach for, and how to run it in R.</p>
+    <svg class="hub-art" viewBox="0 0 240 90" aria-hidden="true">
+      <path d="M10 80 C 60 80, 80 12, 120 12 S 180 80, 230 80" fill="none" stroke="var(--ch-basics)" stroke-width="2.5"/>
+      <path d="M90 80 L90 30 M150 80 L150 30" stroke="var(--ch-testing)" stroke-width="2" stroke-dasharray="4 4"/>
+      <rect x="90" y="30" width="60" height="50" fill="var(--ch-estimation)" opacity=".14"/>
+    </svg>
+    <ul class="hub-pills">
+      <li class="fam-basics"><i class="ch-dot"></i>Basics</li>
+      <li class="fam-estimation"><i class="ch-dot"></i>Estimation</li>
+      <li class="fam-testing"><i class="ch-dot"></i>Hypothesis testing</li>
+      <li class="fam-regression"><i class="ch-dot"></i>Regression</li>
+    </ul>
+    <span class="hub-go">Open DATA 602 <span aria-hidden="true">→</span></span>
+  </a>
+  <a class="hub-card" href="603.html">
+    <div class="hub-top"><span class="hub-code">603</span><span>L01 – L09 · 23 segments</span><span class="card-arrow" aria-hidden="true">↗</span></div>
+    <h2>Regression Analysis</h2>
+    <p>Multiple linear regression from model building to Box-Cox, then logistic regression for binary outcomes.</p>
+    <svg class="hub-art" viewBox="0 0 240 90" aria-hidden="true">
+      <g fill="var(--ch-linear)" opacity=".7"><circle cx="20" cy="70" r="3"/><circle cx="40" cy="62" r="3"/><circle cx="58" cy="64" r="3"/><circle cx="76" cy="50" r="3"/><circle cx="94" cy="46" r="3"/></g>
+      <path d="M12 74 L104 40" stroke="var(--ch-linear)" stroke-width="2.5"/>
+      <path d="M132 80 C 170 80, 172 12, 230 12" fill="none" stroke="var(--ch-logistic)" stroke-width="2.5"/>
+      <g fill="var(--ch-logistic)" opacity=".7"><circle cx="140" cy="80" r="3"/><circle cx="156" cy="80" r="3"/><circle cx="182" cy="12" r="3"/><circle cx="170" cy="80" r="3"/><circle cx="204" cy="12" r="3"/><circle cx="222" cy="12" r="3"/></g>
+    </svg>
+    <ul class="hub-pills">
+      <li class="fam-linear"><i class="ch-dot"></i>Linear regression · L01–L06</li>
+      <li class="fam-logistic"><i class="ch-dot"></i>Logistic regression · L07–L09</li>
+    </ul>
+    <span class="hub-go">Open DATA 603 <span aria-hidden="true">→</span></span>
+  </a>
+</div>
+
+<div class="hub-resume" id="hub-resume" hidden></div>
+
+<section class="hub-how">
+  <div><h2>Find it by lecture</h2><p>Each course follows the order it was taught, so the page you need sits under the lecture you remember.</p></div>
+  <div><h2>Idea, then steps, then R</h2><p>Every topic explains the idea first, then works an example, then gives the full R script with each argument commented.</p></div>
+  <div><h2>Links back to the basics</h2><p>Underlined terms open a quick explanation, so a 603 idea can always point back to what it builds on.</p></div>
+</section>
+</main>
+<footer class="site-footer"><div class="in"><span>DATA 602 and DATA 603 study toolkit</span><span>Updated /*UPDATED*/</span><span>Study aid, University of Calgary. Not official course material.</span></div></footer>
+<script>
+(() => {
+  const $ = s => document.querySelector(s);
+  const theme = () => { const d = document.documentElement.dataset.theme ? document.documentElement.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme:dark)').matches; $('#theme-toggle').textContent = d ? '☀' : '☾'; $('#theme-toggle').setAttribute('aria-label', `Switch to ${d ? 'light' : 'dark'} theme`); return d; };
+  $('#theme-toggle').addEventListener('click', () => { const n = theme() ? 'light' : 'dark'; document.documentElement.dataset.theme = n; try { localStorage.setItem('d602.theme', n); } catch (e) {} theme(); });
+  theme();
+  /* "Continue where you left off" for whichever course was opened last. */
+  const get = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
+  const r603 = get('d603.last'), r602 = get('d602.last'), out = [];
+  if (r603 && r603.id) out.push(`<a href="603.html#/learn/${encodeURIComponent(r603.id)}/${encodeURIComponent(r603.view || 'explain')}"><span>Continue DATA 603</span><b aria-hidden="true">→</b></a>`);
+  if (r602 && r602.date) out.push(`<a href="602.html#/learn/${encodeURIComponent(r602.date)}/${+r602.index || 0}/explain"><span>Continue DATA 602</span><b aria-hidden="true">→</b></a>`);
+  if (out.length) { const box = $('#hub-resume'); box.innerHTML = out.join(''); box.hidden = false; }
+})();
+</script>
+</body>
+</html>
